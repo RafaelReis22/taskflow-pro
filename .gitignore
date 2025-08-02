@@ -1,0 +1,52 @@
+# ==================== SEGREDOS E CONFIGURAÇÕES LOCAIS ====================
+# NUNCA commitar estes arquivos
+
+# Variáveis de ambiente
+.env
+.env.local
+.env.production
+.env.staging
+.env.*.local
+
+# Chaves RSA (geradas por generate-keys.sh)
+taskflow-api/src/main/resources/keys/private.pem
+taskflow-api/src/main/resources/keys/public.pem
+
+# ==================== JAVA / MAVEN ====================
+taskflow-api/target/
+taskflow-api/*.class
+taskflow-api/*.jar
+taskflow-api/.mvn/wrapper/maven-wrapper.jar
+!taskflow-api/.mvn/wrapper/maven-wrapper.properties
+
+# ==================== NODE / NEXT.JS ====================
+taskflow-web/node_modules/
+taskflow-web/.next/
+taskflow-web/out/
+taskflow-web/.turbo/
+taskflow-web/coverage/
+taskflow-web/playwright-report/
+taskflow-web/test-results/
+
+# ==================== IDE ====================
+.idea/
+*.iml
+.vscode/settings.json
+*.swp
+*.swo
+.DS_Store
+
+# ==================== DOCKER VOLUMES (dados locais) ====================
+docker/volumes/
+
+# ==================== OBSERVABILIDADE (dados gerados) ====================
+observability/grafana/data/
+observability/prometheus/data/
+observability/loki/data/
+
+# ==================== SONARQUBE ====================
+taskflow-api/.scannerwork/
+
+# ==================== LOGS ====================
+*.log
+logs/
