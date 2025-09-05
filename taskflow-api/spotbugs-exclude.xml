@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter>
+    <!-- DTOs e entidades Lombok podem gerar falsos positivos -->
+    <Match>
+        <Class name="~.*\\.dto\\..*"/>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    </Match>
+
+    <!-- Builders gerados pelo Lombok -->
+    <Match>
+        <Bug pattern="RCN_REDUNDANT_NULLCHECK_WOULD_HAVE_BEEN_A_NPE"/>
+    </Match>
+
+    <!-- Falso positivo em uso de Optional com Lombok -->
+    <Match>
+        <Bug pattern="NP_OPTIONAL_RETURN_NULL"/>
+    </Match>
+</FindBugsFilter>
