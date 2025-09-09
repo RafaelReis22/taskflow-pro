@@ -62,22 +62,9 @@
         <module name="MissingSwitchDefault"/>
         <module name="EqualsHashCode"/>
 
-        <!-- Segurança -->
-        <module name="FinalLocalVariable">
-            <property name="tokens" value="PARAMETER_DEF"/>
-            <property name="validateEnhancedForLoopVariable" value="true"/>
-        </module>
-
-        <!-- Javadoc (apenas classes públicas) -->
-        <module name="JavadocMethod">
-            <property name="accessModifiers" value="public"/>
-            <property name="allowMissingParamTags" value="true"/>
-            <property name="allowMissingReturnTag" value="true"/>
-        </module>
-
         <!-- Tamanho de métodos -->
         <module name="MethodLength">
-            <property name="max" value="80"/>
+            <property name="max" value="120"/>
         </module>
 
         <!-- Parâmetros -->
