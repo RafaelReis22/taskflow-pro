@@ -61,24 +61,21 @@ public class SecurityConfig {
                 .anyRequest().authenticated())
             .authenticationProvider(authenticationProvider())
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
-            .headers(headers -> headers
-                .frameOptions(frame -> frame.deny())
-                .xssProtection(xss -> xss.disable()) // relying on CSP instead
-                .contentTypeOptions(cto -> {})
-                .httpStrictTransportSecurity(hsts -> hsts
+            .headers(headers -> {
+                headers.frameOptions(frame -> frame.deny());
+                headers.xssProtection(xss -> xss.disable());
+                headers.contentTypeOptions(cto -> {});
+                headers.httpStrictTransportSecurity(hsts -> hsts
                     .maxAgeInSeconds(31536000)
                     .includeSubDomains(true)
-                    .preload(true))
-                .referrerPolicy(referrer -> referrer
-                    .policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
-                .permissionsPolicy(pp -> pp
-                    .policy("camera=(), microphone=(), geolocation=(), payment=()"))
-                .contentSecurityPolicy(csp -> csp
-                    .policyDirectives(
-                        "default-src 'none'; " +
-                        "frame-ancestors 'none'; " +
-                        "base-uri 'self'"
-                    )))
+                    .preload(true));
+                headers.referrerPolicy(referrer -> referrer
+                    .policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN));
+                headers.permissionsPolicy(pp -> pp
+                    .policy("camera=(), microphone=(), geolocation=(), payment=()"));
+                headers.contentSecurityPolicy(csp -> csp
+                    .policyDirectives("default-src 'none'; frame-ancestors 'none'; base-uri 'self'"));
+            })
             .exceptionHandling(ex -> ex
                 .authenticationEntryPoint((request, response, authException) -> {
                     response.setStatus(401);

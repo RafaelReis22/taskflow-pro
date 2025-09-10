@@ -1,17 +1,20 @@
 package com.taskflowpro.shared.security.jwt;
 
-import io.jsonwebtoken.*;
-import io.jsonwebtoken.security.Keys;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtException;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.MalformedJwtException;
 import io.jsonwebtoken.security.SignatureException;
 import lombok.extern.slf4j.Slf4j;
 import org.bouncycastle.util.io.pem.PemReader;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.stereotype.Component;
 
 import jakarta.annotation.PostConstruct;
 import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.security.KeyFactory;
 import java.security.PrivateKey;
 import java.security.PublicKey;
@@ -99,7 +102,7 @@ public class JwtTokenProvider {
     private PrivateKey loadPrivateKey(String path) throws Exception {
         Resource resource = resourceLoader.getResource(path);
         try (PemReader pemReader = new PemReader(
-                new InputStreamReader(resource.getInputStream()))) {
+                new InputStreamReader(resource.getInputStream(), StandardCharsets.UTF_8))) {
             byte[] content = pemReader.readPemObject().getContent();
             PKCS8EncodedKeySpec spec = new PKCS8EncodedKeySpec(content);
             return KeyFactory.getInstance("RSA").generatePrivate(spec);
@@ -109,7 +112,7 @@ public class JwtTokenProvider {
     private PublicKey loadPublicKey(String path) throws Exception {
         Resource resource = resourceLoader.getResource(path);
         try (PemReader pemReader = new PemReader(
-                new InputStreamReader(resource.getInputStream()))) {
+                new InputStreamReader(resource.getInputStream(), StandardCharsets.UTF_8))) {
             byte[] content = pemReader.readPemObject().getContent();
             X509EncodedKeySpec spec = new X509EncodedKeySpec(content);
             return KeyFactory.getInstance("RSA").generatePublic(spec);
