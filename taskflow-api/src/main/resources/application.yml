@@ -221,6 +221,7 @@ resilience4j:
 
 # Application custom properties
 app:
+  frontend-url: ${FRONTEND_URL:http://localhost:3000}
   jwt:
     private-key-path: classpath:keys/private.pem
     public-key-path: classpath:keys/public.pem
