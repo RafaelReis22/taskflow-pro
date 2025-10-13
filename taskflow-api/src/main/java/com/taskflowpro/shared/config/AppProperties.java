@@ -7,6 +7,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "app")
 public class AppProperties {
 
+    private String frontendUrl = "http://localhost:3000";
     private Jwt jwt = new Jwt();
     private Security security = new Security();
     private Opa opa = new Opa();
