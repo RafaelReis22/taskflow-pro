@@ -5,7 +5,7 @@ WORKDIR /build
 
 # Copy Maven wrapper and POM first (leverage layer cache)
 COPY .mvn/ .mvn/
-COPY mvnw pom.xml ./
+COPY mvnw pom.xml checkstyle.xml spotbugs-exclude.xml ./
 
 # Download dependencies (cached layer if pom.xml unchanged)
 RUN ./mvnw dependency:go-offline -B -q
