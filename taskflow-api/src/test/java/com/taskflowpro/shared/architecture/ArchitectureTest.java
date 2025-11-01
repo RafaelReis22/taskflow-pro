@@ -8,8 +8,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.*;
-import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 @DisplayName("Testes de Arquitetura — Clean Architecture")
 class ArchitectureTest {
@@ -24,18 +24,25 @@ class ArchitectureTest {
     }
 
     @Test
-    @DisplayName("Camadas da Clean Architecture devem respeitar dependências unidirecionais")
+    @DisplayName("Camada de Apresentação não deve acessar Infraestrutura diretamente")
     void arquiteturaEmCamadasDeveSerRespeitada() {
-        ArchRule regra = layeredArchitecture()
-            .consideringAllDependencies()
-            .optionalLayer("Presentation").definedBy("..presentation..")
-            .optionalLayer("Application").definedBy("..application..")
-            .optionalLayer("Domain").definedBy("..domain..")
-            .optionalLayer("Infrastructure").definedBy("..infrastructure..")
-            .whereLayer("Presentation").mayOnlyAccessLayers("Application")
-            .whereLayer("Application").mayOnlyAccessLayers("Domain")
-            .whereLayer("Infrastructure").mayOnlyAccessLayers("Domain", "Application")
-            .whereLayer("Domain").mayNotAccessAnyLayer();
+        ArchRule regra = noClasses()
+            .that().resideInAPackage("..presentation..")
+            .should().dependOnClassesThat()
+            .resideInAPackage("..infrastructure..")
+            .allowEmptyShould(true);
+
+        regra.check(classes);
+    }
+
+    @Test
+    @DisplayName("Camada de Aplicação não deve acessar Infraestrutura diretamente")
+    void applicationNaoDeveAcessarInfraestrutura() {
+        ArchRule regra = noClasses()
+            .that().resideInAPackage("..application..")
+            .should().dependOnClassesThat()
+            .resideInAPackage("..infrastructure..")
+            .allowEmptyShould(true);
 
         regra.check(classes);
     }

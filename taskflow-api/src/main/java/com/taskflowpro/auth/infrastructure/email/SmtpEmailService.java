@@ -1,0 +1,108 @@
+package com.taskflowpro.auth.infrastructure.email;
+
+import com.taskflowpro.auth.application.port.out.EmailServicePort;
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
+import io.github.resilience4j.retry.annotation.Retry;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Service;
+
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.MimeMessage;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class SmtpEmailService implements EmailServicePort {
+
+    private final JavaMailSender mailSender;
+
+    @Value("${spring.mail.username:noreply@taskflowpro.com}")
+    private String fromEmail;
+
+    @Value("${app.frontend-url:http://localhost:3000}")
+    private String frontendUrl;
+
+    @Async
+    @Override
+    @CircuitBreaker(name = "emailService")
+    @Retry(name = "emailRetry")
+    public void sendEmailVerification(String toEmail, String firstName, String verificationToken) {
+        String verificationUrl = frontendUrl + "/auth/verify-email?token=" + verificationToken;
+        String html = buildVerificationEmail(firstName, verificationUrl);
+        sendHtmlEmail(toEmail, "Confirme seu e-mail — TaskFlow Pro", html);
+    }
+
+    @Async
+    @Override
+    @CircuitBreaker(name = "emailService")
+    @Retry(name = "emailRetry")
+    public void sendPasswordReset(String toEmail, String firstName, String resetToken) {
+        String resetUrl = frontendUrl + "/auth/reset-password?token=" + resetToken;
+        String html = buildPasswordResetEmail(firstName, resetUrl);
+        sendHtmlEmail(toEmail, "Redefinição de senha — TaskFlow Pro", html);
+    }
+
+    private void sendHtmlEmail(String to, String subject, String htmlBody) {
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(fromEmail);
+            helper.setTo(to);
+            helper.setSubject(subject);
+            helper.setText(htmlBody, true);
+            mailSender.send(message);
+            log.debug("E-mail enviado para: {}", to);
+        } catch (MessagingException e) {
+            log.error("Falha ao enviar e-mail para {}: {}", to, e.getMessage());
+            throw new RuntimeException("Falha ao enviar e-mail", e);
+        }
+    }
+
+    private String buildVerificationEmail(String firstName, String verificationUrl) {
+        return """
+            <!DOCTYPE html>
+            <html lang="pt-BR">
+            <head><meta charset="UTF-8"><title>Confirme seu e-mail</title></head>
+            <body style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px">
+              <h1 style="color:#1e293b">Olá, %s!</h1>
+              <p>Obrigado por se cadastrar no <strong>TaskFlow Pro</strong>.</p>
+              <p>Clique no botão abaixo para confirmar seu e-mail:</p>
+              <a href="%s"
+                 style="display:inline-block;padding:12px 24px;background:#6366f1;color:#fff;
+                        text-decoration:none;border-radius:6px;font-weight:600">
+                Confirmar e-mail
+              </a>
+              <p style="margin-top:24px;color:#64748b;font-size:14px">
+                O link expira em 24 horas. Se não foi você, ignore este e-mail.
+              </p>
+            </body>
+            </html>
+            """.formatted(firstName, verificationUrl);
+    }
+
+    private String buildPasswordResetEmail(String firstName, String resetUrl) {
+        return """
+            <!DOCTYPE html>
+            <html lang="pt-BR">
+            <head><meta charset="UTF-8"><title>Redefinição de senha</title></head>
+            <body style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px">
+              <h1 style="color:#1e293b">Olá, %s!</h1>
+              <p>Recebemos uma solicitação para redefinir sua senha no <strong>TaskFlow Pro</strong>.</p>
+              <a href="%s"
+                 style="display:inline-block;padding:12px 24px;background:#6366f1;color:#fff;
+                        text-decoration:none;border-radius:6px;font-weight:600">
+                Redefinir senha
+              </a>
+              <p style="margin-top:24px;color:#64748b;font-size:14px">
+                O link expira em 1 hora. Se não foi você, ignore este e-mail e sua senha permanecerá inalterada.
+              </p>
+            </body>
+            </html>
+            """.formatted(firstName, resetUrl);
+    }
+}

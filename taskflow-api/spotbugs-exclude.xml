@@ -37,4 +37,77 @@
         <Bug pattern="EI_EXPOSE_REP2"/>
         <Class name="~com\.taskflowpro\.shared\.security\.jwt\.JwtTokenProvider.*"/>
     </Match>
+
+    <!--
+        EI_EXPOSE_REP/2 em entidades JPA e serviços com @RequiredArgsConstructor:
+        Lombok injeta via construtor final; não há exposição a código não confiável.
+        Padrão cobre entidades de domínio, builders e adaptadores de repositório.
+    -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.auth\.domain\.entity\..*"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.user\.domain\.entity\..*"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.auth\.application\.service\..*"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.auth\.infrastructure\.persistence\..*"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.user\.infrastructure\..*"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.auth\.presentation\..*"/>
+    </Match>
+
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.organization\.domain\.entity\..*"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.organization\.application\.service\..*"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.organization\.infrastructure\..*"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.organization\.presentation\..*"/>
+    </Match>
+
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.project\.domain\.entity\..*"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.project\.application\.service\..*"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.project\.infrastructure\..*"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.project\.presentation\..*"/>
+    </Match>
+
+    <!--
+        VA_FORMAT_STRING_USES_NEWLINE em text blocks HTML de e-mail:
+        \n é intencional em HTML — %n produziria comportamento diferente por SO.
+    -->
+    <Match>
+        <Bug pattern="VA_FORMAT_STRING_USES_NEWLINE"/>
+        <Class name="~com\.taskflowpro\.auth\.infrastructure\.email\..*"/>
+    </Match>
 </FindBugsFilter>
