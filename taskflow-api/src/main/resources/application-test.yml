@@ -31,8 +31,10 @@ logging:
 
 management:
   tracing:
-    sampling:
-      probability: 0.0  # disable tracing in tests
+    enabled: false  # desabilita Micrometer Tracing e OTel autoconfiguration nos testes
+  otlp:
+    tracing:
+      endpoint: ""  # evita tentativa de conexão com exportador OTLP
 
 springdoc:
   swagger-ui:
