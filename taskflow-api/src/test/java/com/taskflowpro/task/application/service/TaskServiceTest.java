@@ -120,7 +120,6 @@ class TaskServiceTest {
             when(projectRepository.findById(projectId)).thenReturn(Optional.of(project));
             when(projectMemberRepository.findByProjectIdAndUserId(projectId, reporterId))
                 .thenReturn(Optional.of(manager));
-            when(taskRepository.findAllByProjectId(projectId)).thenReturn(List.of());
             when(userRepository.findById(outsideUserId)).thenReturn(Optional.of(outsideUser));
             when(projectMemberRepository.existsByProjectIdAndUserId(projectId, outsideUserId))
                 .thenReturn(false);

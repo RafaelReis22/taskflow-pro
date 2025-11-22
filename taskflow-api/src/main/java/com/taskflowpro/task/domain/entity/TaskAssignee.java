@@ -51,6 +51,8 @@ public class TaskAssignee {
 
     @PrePersist
     void prePersist() {
-        if (assignedAt == null) assignedAt = Instant.now();
+        if (assignedAt == null) {
+            assignedAt = Instant.now();
+        }
     }
 }

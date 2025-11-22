@@ -16,7 +16,8 @@ interface TaskCommentJpaRepository extends JpaRepository<TaskComment, UUID> {
     @Query("SELECT c FROM TaskComment c JOIN FETCH c.author WHERE c.id = :id AND c.task.id = :taskId")
     Optional<TaskComment> findByIdAndTaskId(@Param("id") UUID id, @Param("taskId") UUID taskId);
 
-    @Query("SELECT c FROM TaskComment c JOIN FETCH c.author WHERE c.task.id = :taskId AND c.deletedAt IS NULL ORDER BY c.createdAt")
+    @Query("SELECT c FROM TaskComment c JOIN FETCH c.author"
+        + " WHERE c.task.id = :taskId AND c.deletedAt IS NULL ORDER BY c.createdAt")
     List<TaskComment> findAllByTaskId(@Param("taskId") UUID taskId);
 
     @Modifying

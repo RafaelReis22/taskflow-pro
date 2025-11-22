@@ -96,9 +96,15 @@ public class Task {
         Instant now = Instant.now();
         createdAt = now;
         updatedAt = now;
-        if (status == null) status = TaskStatus.TODO;
-        if (priority == null) priority = TaskPriority.NONE;
-        if (position == null) position = 0;
+        if (status == null) {
+            status = TaskStatus.TODO;
+        }
+        if (priority == null) {
+            priority = TaskPriority.NONE;
+        }
+        if (position == null) {
+            position = 0;
+        }
     }
 
     @PreUpdate

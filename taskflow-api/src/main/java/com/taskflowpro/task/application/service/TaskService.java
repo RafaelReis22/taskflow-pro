@@ -88,13 +88,27 @@ public class TaskService {
 
         Task task = loadTask(taskId, projectId);
 
-        if (request.title() != null) task.setTitle(request.title());
-        if (request.description() != null) task.setDescription(request.description());
-        if (request.status() != null) task.setStatus(request.status());
-        if (request.priority() != null) task.setPriority(request.priority());
-        if (request.dueDate() != null) task.setDueDate(request.dueDate());
-        if (request.estimatedHours() != null) task.setEstimatedHours(request.estimatedHours());
-        if (request.actualHours() != null) task.setActualHours(request.actualHours());
+        if (request.title() != null) {
+            task.setTitle(request.title());
+        }
+        if (request.description() != null) {
+            task.setDescription(request.description());
+        }
+        if (request.status() != null) {
+            task.setStatus(request.status());
+        }
+        if (request.priority() != null) {
+            task.setPriority(request.priority());
+        }
+        if (request.dueDate() != null) {
+            task.setDueDate(request.dueDate());
+        }
+        if (request.estimatedHours() != null) {
+            task.setEstimatedHours(request.estimatedHours());
+        }
+        if (request.actualHours() != null) {
+            task.setActualHours(request.actualHours());
+        }
 
         return TaskResponse.from(taskRepository.save(task));
     }
@@ -131,7 +145,8 @@ public class TaskService {
         boolean isManager = member.getRole() == ProjectMemberRole.MANAGER;
         boolean isReporter = task.isReportedBy(requesterId);
         if (!isManager && !isReporter) {
-            throw new BusinessException("Apenas o criador ou um MANAGER pode excluir esta tarefa", HttpStatus.FORBIDDEN);
+            throw new BusinessException(
+                "Apenas o criador ou um MANAGER pode excluir esta tarefa", HttpStatus.FORBIDDEN);
         }
 
         taskRepository.softDelete(taskId, requesterId);
@@ -159,7 +174,8 @@ public class TaskService {
     private ProjectMember assertProjectMemberCanWrite(Project project, UUID userId) {
         return projectMemberRepository.findByProjectIdAndUserId(project.getId(), userId)
             .filter(m -> m.getRole().canWriteTasks())
-            .orElseThrow(() -> new BusinessException("Permissão insuficiente para criar ou editar tarefas", HttpStatus.FORBIDDEN));
+            .orElseThrow(() -> new BusinessException(
+                "Permissão insuficiente para criar ou editar tarefas", HttpStatus.FORBIDDEN));
     }
 
     private void assertProjectMemberExists(Project project, UUID userId) {

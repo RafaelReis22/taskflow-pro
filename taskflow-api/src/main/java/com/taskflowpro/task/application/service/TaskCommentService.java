@@ -78,7 +78,8 @@ public class TaskCommentService {
         boolean isManager = member.getRole().canManageProject();
         boolean isAuthor = comment.isAuthor(requesterId);
         if (!isManager && !isAuthor) {
-            throw new BusinessException("Apenas o autor ou um MANAGER pode excluir este comentário", HttpStatus.FORBIDDEN);
+            throw new BusinessException(
+                "Apenas o autor ou um MANAGER pode excluir este comentário", HttpStatus.FORBIDDEN);
         }
 
         commentRepository.softDelete(commentId);
