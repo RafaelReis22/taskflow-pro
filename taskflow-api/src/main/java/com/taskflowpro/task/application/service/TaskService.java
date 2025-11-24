@@ -1,0 +1,187 @@
+package com.taskflowpro.task.application.service;
+
+import com.taskflowpro.project.application.port.out.ProjectMemberRepositoryPort;
+import com.taskflowpro.project.application.port.out.ProjectRepositoryPort;
+import com.taskflowpro.project.domain.entity.Project;
+import com.taskflowpro.project.domain.entity.ProjectMember;
+import com.taskflowpro.project.domain.enums.ProjectMemberRole;
+import com.taskflowpro.task.application.dto.request.CreateTaskRequest;
+import com.taskflowpro.task.application.dto.request.UpdateTaskRequest;
+import com.taskflowpro.task.application.dto.response.TaskResponse;
+import com.taskflowpro.task.application.port.out.TaskRepositoryPort;
+import com.taskflowpro.task.domain.entity.Task;
+import com.taskflowpro.task.domain.enums.TaskPriority;
+import com.taskflowpro.task.domain.enums.TaskStatus;
+import com.taskflowpro.shared.exception.BusinessException;
+import com.taskflowpro.shared.exception.ResourceNotFoundException;
+import com.taskflowpro.user.application.port.out.UserRepositoryPort;
+import com.taskflowpro.user.domain.entity.User;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.UUID;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class TaskService {
+
+    private final TaskRepositoryPort taskRepository;
+    private final ProjectRepositoryPort projectRepository;
+    private final ProjectMemberRepositoryPort projectMemberRepository;
+    private final UserRepositoryPort userRepository;
+
+    @Transactional
+    public TaskResponse create(UUID orgId, UUID projectId, CreateTaskRequest request, UUID reporterId) {
+        Project project = loadProject(projectId);
+        assertProjectBelongsToOrg(project, orgId);
+        ProjectMember reporter = assertProjectMemberCanWrite(project, reporterId);
+
+        User assignee = null;
+        if (request.assigneeId() != null) {
+            assignee = userRepository.findById(request.assigneeId())
+                .orElseThrow(() -> new ResourceNotFoundException("Usuário assignee não encontrado"));
+            boolean assigneeIsMember = projectMemberRepository
+                .existsByProjectIdAndUserId(projectId, request.assigneeId());
+            if (!assigneeIsMember) {
+                throw new BusinessException("Assignee não é membro do projeto", HttpStatus.UNPROCESSABLE_ENTITY);
+            }
+        }
+
+        if (request.parentTaskId() != null) {
+            boolean parentExists = taskRepository.existsByProjectIdAndId(projectId, request.parentTaskId());
+            if (!parentExists) {
+                throw new ResourceNotFoundException("Tarefa pai não encontrada neste projeto");
+            }
+        }
+
+        int position = taskRepository.findAllByProjectId(projectId).size();
+
+        Task task = Task.builder()
+            .projectId(projectId)
+            .parentTaskId(request.parentTaskId())
+            .title(request.title())
+            .description(request.description())
+            .status(TaskStatus.TODO)
+            .priority(request.priority() != null ? request.priority() : TaskPriority.NONE)
+            .assignee(assignee)
+            .reporterId(reporterId)
+            .dueDate(request.dueDate())
+            .estimatedHours(request.estimatedHours())
+            .position(position)
+            .build();
+
+        Task saved = taskRepository.save(task);
+        log.info("Tarefa criada: id={} projeto={} reporter={}", saved.getId(), projectId, reporterId);
+        return TaskResponse.from(saved);
+    }
+
+    @Transactional
+    public TaskResponse update(UUID orgId, UUID projectId, UUID taskId, UpdateTaskRequest request, UUID requesterId) {
+        Project project = loadProject(projectId);
+        assertProjectBelongsToOrg(project, orgId);
+        assertProjectMemberCanWrite(project, requesterId);
+
+        Task task = loadTask(taskId, projectId);
+
+        if (request.title() != null) {
+            task.setTitle(request.title());
+        }
+        if (request.description() != null) {
+            task.setDescription(request.description());
+        }
+        if (request.status() != null) {
+            task.setStatus(request.status());
+        }
+        if (request.priority() != null) {
+            task.setPriority(request.priority());
+        }
+        if (request.dueDate() != null) {
+            task.setDueDate(request.dueDate());
+        }
+        if (request.estimatedHours() != null) {
+            task.setEstimatedHours(request.estimatedHours());
+        }
+        if (request.actualHours() != null) {
+            task.setActualHours(request.actualHours());
+        }
+
+        return TaskResponse.from(taskRepository.save(task));
+    }
+
+    @Transactional(readOnly = true)
+    public TaskResponse findById(UUID orgId, UUID projectId, UUID taskId, UUID requesterId) {
+        Project project = loadProject(projectId);
+        assertProjectBelongsToOrg(project, orgId);
+        assertProjectMemberExists(project, requesterId);
+        return TaskResponse.from(loadTask(taskId, projectId));
+    }
+
+    @Transactional(readOnly = true)
+    public List<TaskResponse> listByProject(UUID orgId, UUID projectId, UUID requesterId) {
+        Project project = loadProject(projectId);
+        assertProjectBelongsToOrg(project, orgId);
+        assertProjectMemberExists(project, requesterId);
+        return taskRepository.findAllByProjectId(projectId).stream()
+            .filter(t -> !t.isDeleted())
+            .map(TaskResponse::from)
+            .toList();
+    }
+
+    @Transactional
+    public void delete(UUID orgId, UUID projectId, UUID taskId, UUID requesterId) {
+        Project project = loadProject(projectId);
+        assertProjectBelongsToOrg(project, orgId);
+        Task task = loadTask(taskId, projectId);
+
+        ProjectMember member = projectMemberRepository
+            .findByProjectIdAndUserId(projectId, requesterId)
+            .orElseThrow(() -> new BusinessException("Acesso negado", HttpStatus.FORBIDDEN));
+
+        boolean isManager = member.getRole() == ProjectMemberRole.MANAGER;
+        boolean isReporter = task.isReportedBy(requesterId);
+        if (!isManager && !isReporter) {
+            throw new BusinessException(
+                "Apenas o criador ou um MANAGER pode excluir esta tarefa", HttpStatus.FORBIDDEN);
+        }
+
+        taskRepository.softDelete(taskId, requesterId);
+        log.info("Tarefa excluída: id={} por={}", taskId, requesterId);
+    }
+
+    private Project loadProject(UUID projectId) {
+        return projectRepository.findById(projectId)
+            .filter(p -> !p.isDeleted())
+            .orElseThrow(() -> new ResourceNotFoundException("Projeto não encontrado"));
+    }
+
+    private Task loadTask(UUID taskId, UUID projectId) {
+        return taskRepository.findById(taskId)
+            .filter(t -> !t.isDeleted() && t.getProjectId().equals(projectId))
+            .orElseThrow(() -> new ResourceNotFoundException("Tarefa não encontrada"));
+    }
+
+    private void assertProjectBelongsToOrg(Project project, UUID orgId) {
+        if (!project.getOrganizationId().equals(orgId)) {
+            throw new ResourceNotFoundException("Projeto não pertence a esta organização");
+        }
+    }
+
+    private ProjectMember assertProjectMemberCanWrite(Project project, UUID userId) {
+        return projectMemberRepository.findByProjectIdAndUserId(project.getId(), userId)
+            .filter(m -> m.getRole().canWriteTasks())
+            .orElseThrow(() -> new BusinessException(
+                "Permissão insuficiente para criar ou editar tarefas", HttpStatus.FORBIDDEN));
+    }
+
+    private void assertProjectMemberExists(Project project, UUID userId) {
+        boolean isMember = projectMemberRepository.existsByProjectIdAndUserId(project.getId(), userId);
+        if (!isMember) {
+            throw new BusinessException("Acesso negado ao projeto", HttpStatus.FORBIDDEN);
+        }
+    }
+}
