@@ -102,6 +102,23 @@
         <Class name="~com\.taskflowpro\.project\.presentation\..*"/>
     </Match>
 
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.task\.domain\.entity\..*"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.task\.application\.service\..*"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.task\.infrastructure\..*"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.task\.presentation\..*"/>
+    </Match>
+
     <!--
         VA_FORMAT_STRING_USES_NEWLINE em text blocks HTML de e-mail:
         \n é intencional em HTML — %n produziria comportamento diferente por SO.
