@@ -5,6 +5,9 @@ import com.taskflowpro.project.application.port.out.ProjectRepositoryPort;
 import com.taskflowpro.project.domain.entity.Project;
 import com.taskflowpro.project.domain.entity.ProjectMember;
 import com.taskflowpro.project.domain.enums.ProjectMemberRole;
+import com.taskflowpro.notification.application.dto.request.CreateNotificationRequest;
+import com.taskflowpro.notification.application.event.NotificationEvent;
+import com.taskflowpro.notification.domain.enums.NotificationType;
 import com.taskflowpro.task.application.dto.request.CreateTaskRequest;
 import com.taskflowpro.task.application.dto.request.UpdateTaskRequest;
 import com.taskflowpro.task.application.dto.response.TaskResponse;
@@ -18,6 +21,7 @@ import com.taskflowpro.user.application.port.out.UserRepositoryPort;
 import com.taskflowpro.user.domain.entity.User;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +38,7 @@ public class TaskService {
     private final ProjectRepositoryPort projectRepository;
     private final ProjectMemberRepositoryPort projectMemberRepository;
     private final UserRepositoryPort userRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public TaskResponse create(UUID orgId, UUID projectId, CreateTaskRequest request, UUID reporterId) {
@@ -77,6 +82,19 @@ public class TaskService {
 
         Task saved = taskRepository.save(task);
         log.info("Tarefa criada: id={} projeto={} reporter={}", saved.getId(), projectId, reporterId);
+
+        if (assignee != null && !assignee.getId().equals(reporterId)) {
+            eventPublisher.publishEvent(new NotificationEvent(this,
+                new CreateNotificationRequest(
+                    assignee.getId(),
+                    NotificationType.TASK_ASSIGNED,
+                    "Tarefa atribuída a você",
+                    "\"" + saved.getTitle() + "\" foi atribuída a você.",
+                    "TASK",
+                    saved.getId()
+                )));
+        }
+
         return TaskResponse.from(saved);
     }
 
