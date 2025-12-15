@@ -1,5 +1,8 @@
 package com.taskflowpro.task.application.service;
 
+import com.taskflowpro.notification.application.dto.request.CreateNotificationRequest;
+import com.taskflowpro.notification.application.event.NotificationEvent;
+import com.taskflowpro.notification.domain.enums.NotificationType;
 import com.taskflowpro.project.application.port.out.ProjectMemberRepositoryPort;
 import com.taskflowpro.project.application.port.out.ProjectRepositoryPort;
 import com.taskflowpro.project.domain.entity.Project;
@@ -15,6 +18,7 @@ import com.taskflowpro.shared.exception.ResourceNotFoundException;
 import com.taskflowpro.user.application.port.out.UserRepositoryPort;
 import com.taskflowpro.user.domain.entity.User;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +35,7 @@ public class TaskCommentService {
     private final ProjectRepositoryPort projectRepository;
     private final ProjectMemberRepositoryPort projectMemberRepository;
     private final UserRepositoryPort userRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public TaskCommentResponse addComment(UUID orgId, UUID projectId, UUID taskId,
@@ -48,7 +53,21 @@ public class TaskCommentService {
             .content(request.content())
             .build();
 
-        return TaskCommentResponse.from(commentRepository.save(comment));
+        TaskCommentResponse response = TaskCommentResponse.from(commentRepository.save(comment));
+
+        if (!task.getReporterId().equals(authorId)) {
+            eventPublisher.publishEvent(new NotificationEvent(this,
+                new CreateNotificationRequest(
+                    task.getReporterId(),
+                    NotificationType.COMMENT_ADDED,
+                    "Novo comentário na sua tarefa",
+                    author.getFirstName() + " comentou em \"" + task.getTitle() + "\".",
+                    "TASK",
+                    task.getId()
+                )));
+        }
+
+        return response;
     }
 
     @Transactional(readOnly = true)
