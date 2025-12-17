@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.Instant;
 import java.util.List;
@@ -48,12 +49,15 @@ class TaskCommentServiceTest {
     @Mock ProjectRepositoryPort projectRepository;
     @Mock ProjectMemberRepositoryPort projectMemberRepository;
     @Mock UserRepositoryPort userRepository;
+    @Mock ApplicationEventPublisher eventPublisher;
 
     private TaskCommentService service;
 
     @BeforeEach
     void setUp() {
-        service = new TaskCommentService(commentRepository, taskRepository, projectRepository, projectMemberRepository, userRepository);
+        service = new TaskCommentService(
+            commentRepository, taskRepository, projectRepository,
+            projectMemberRepository, userRepository, eventPublisher);
     }
 
     @Nested
