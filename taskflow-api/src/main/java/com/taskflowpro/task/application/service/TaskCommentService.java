@@ -84,8 +84,8 @@ public class TaskCommentService {
 
     @Transactional
     public void deleteComment(UUID orgId, UUID projectId, UUID taskId, UUID commentId, UUID requesterId) {
-        Project project = loadProject(projectId, orgId);
-        Task task = loadTask(taskId, projectId);
+        loadProject(projectId, orgId);
+        loadTask(taskId, projectId);
 
         TaskComment comment = commentRepository.findByIdAndTaskId(commentId, taskId)
             .filter(c -> !c.isDeleted())
