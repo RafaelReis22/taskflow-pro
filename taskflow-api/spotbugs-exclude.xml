@@ -119,6 +119,15 @@
         <Class name="~com\.taskflowpro\.task\.presentation\..*"/>
     </Match>
 
+    <!--
+        SE_BAD_FIELD em ApplicationEvent: Spring ApplicationEvent extends EventObject (Serializable),
+        mas os campos do evento não precisam ser serializáveis para despacho em memória.
+    -->
+    <Match>
+        <Bug pattern="SE_BAD_FIELD,SE_BAD_FIELD_STORE"/>
+        <Class name="~com\.taskflowpro\..*\.application\.event\..*"/>
+    </Match>
+
     <Match>
         <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
         <Class name="~com\.taskflowpro\.notification\.domain\.entity\..*"/>

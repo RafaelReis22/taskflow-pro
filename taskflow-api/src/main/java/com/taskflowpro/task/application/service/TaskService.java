@@ -44,7 +44,7 @@ public class TaskService {
     public TaskResponse create(UUID orgId, UUID projectId, CreateTaskRequest request, UUID reporterId) {
         Project project = loadProject(projectId);
         assertProjectBelongsToOrg(project, orgId);
-        ProjectMember reporter = assertProjectMemberCanWrite(project, reporterId);
+        assertProjectMemberCanWrite(project, reporterId);
 
         User assignee = null;
         if (request.assigneeId() != null) {
