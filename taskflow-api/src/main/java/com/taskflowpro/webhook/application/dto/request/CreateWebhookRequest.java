@@ -14,4 +14,8 @@ public record CreateWebhookRequest(
     @NotBlank @URL String url,
     @NotEmpty List<WebhookEventType> events,
     UUID projectId
-) {}
+) {
+    public CreateWebhookRequest {
+        events = events != null ? List.copyOf(events) : List.of();
+    }
+}
