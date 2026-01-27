@@ -12,4 +12,8 @@ public record UpdateWebhookRequest(
     @URL String url,
     List<WebhookEventType> events,
     WebhookStatus status
-) {}
+) {
+    public UpdateWebhookRequest {
+        events = events != null ? List.copyOf(events) : null;
+    }
+}

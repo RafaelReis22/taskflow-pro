@@ -18,6 +18,10 @@ public record WebhookResponse(
     Instant createdAt,
     Instant updatedAt
 ) {
+    public WebhookResponse {
+        events = events != null ? List.copyOf(events) : List.of();
+    }
+
     public static WebhookResponse from(Webhook w) {
         return new WebhookResponse(
             w.getId(),
