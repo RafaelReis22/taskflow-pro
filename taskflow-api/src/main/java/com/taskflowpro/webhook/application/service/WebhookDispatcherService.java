@@ -4,10 +4,10 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.taskflowpro.webhook.application.event.WebhookDispatchEvent;
 import com.taskflowpro.webhook.application.port.out.WebhookDeliveryRepositoryPort;
+import com.taskflowpro.webhook.application.port.out.WebhookHttpClientPort;
 import com.taskflowpro.webhook.application.port.out.WebhookRepositoryPort;
 import com.taskflowpro.webhook.domain.entity.Webhook;
 import com.taskflowpro.webhook.domain.entity.WebhookDelivery;
-import com.taskflowpro.webhook.infrastructure.http.WebhookHttpClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
@@ -23,7 +23,7 @@ public class WebhookDispatcherService {
 
     private final WebhookRepositoryPort webhookRepository;
     private final WebhookDeliveryRepositoryPort deliveryRepository;
-    private final WebhookHttpClient httpClient;
+    private final WebhookHttpClientPort httpClient;
     private final ObjectMapper objectMapper;
 
     @Async
@@ -55,7 +55,7 @@ public class WebhookDispatcherService {
             .build();
 
         try {
-            WebhookHttpClient.DeliveryResult result =
+            WebhookHttpClientPort.DeliveryResult result =
                 httpClient.send(webhook.getUrl(), webhook.getSecret(), eventType, payload);
 
             if (result.success()) {
