@@ -274,6 +274,7 @@ app:
       webhook-dlq: webhooks.dlq
       audit: audit.queue
   storage:
+    location: ${ATTACHMENT_STORAGE_PATH:/tmp/taskflow-attachments}
     max-file-size-bytes: 52428800  # 50MB
     allowed-mime-types:
       - image/jpeg
