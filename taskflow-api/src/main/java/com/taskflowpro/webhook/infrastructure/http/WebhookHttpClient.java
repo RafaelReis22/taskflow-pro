@@ -1,5 +1,6 @@
 package com.taskflowpro.webhook.infrastructure.http;
 
+import com.taskflowpro.webhook.application.port.out.WebhookHttpClientPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -14,7 +15,7 @@ import java.util.HexFormat;
 
 @Component
 @RequiredArgsConstructor
-public class WebhookHttpClient {
+public class WebhookHttpClient implements WebhookHttpClientPort {
 
     private static final String HMAC_ALGO = "HmacSHA256";
     private static final String SIGNATURE_HEADER = "X-TaskFlow-Signature";
@@ -22,7 +23,8 @@ public class WebhookHttpClient {
 
     private final RestClient restClient;
 
-    public DeliveryResult send(String url, String secret, String eventType, String payload) {
+    @Override
+    public WebhookHttpClientPort.DeliveryResult send(String url, String secret, String eventType, String payload) {
         String signature = computeSignature(secret, payload);
 
         try {
@@ -37,9 +39,9 @@ public class WebhookHttpClient {
 
             boolean success = response.getStatusCode().is2xxSuccessful();
             int statusCode = response.getStatusCode().value();
-            return new DeliveryResult(success, statusCode, response.getBody());
+            return new WebhookHttpClientPort.DeliveryResult(success, statusCode, response.getBody());
         } catch (Exception e) {
-            return new DeliveryResult(false, null, e.getMessage());
+            return new WebhookHttpClientPort.DeliveryResult(false, null, e.getMessage());
         }
     }
 
@@ -56,5 +58,4 @@ public class WebhookHttpClient {
         }
     }
 
-    public record DeliveryResult(boolean success, Integer statusCode, String body) {}
 }
