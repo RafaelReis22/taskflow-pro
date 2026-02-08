@@ -64,8 +64,13 @@ public class LocalFileStorageAdapter implements AttachmentStoragePort {
 
     private Path resolveAndCreateDirs(String storageKey) {
         Path target = resolvePath(storageKey);
+        Path parent = target.getParent();
+        if (parent == null) {
+            throw new BusinessException("Caminho de storage inválido: sem diretório pai",
+                HttpStatus.INTERNAL_SERVER_ERROR);
+        }
         try {
-            Files.createDirectories(target.getParent());
+            Files.createDirectories(parent);
         } catch (IOException e) {
             throw new BusinessException("Erro ao criar diretório de storage: " + e.getMessage(),
                 HttpStatus.INTERNAL_SERVER_ERROR);
