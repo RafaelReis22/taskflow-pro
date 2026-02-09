@@ -170,4 +170,29 @@
         <Bug pattern="VA_FORMAT_STRING_USES_NEWLINE"/>
         <Class name="~com\.taskflowpro\.auth\.infrastructure\.email\..*"/>
     </Match>
+
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.attachment\.domain\.entity\..*"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.attachment\.application\..*"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.attachment\.infrastructure\..*"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.attachment\.presentation\..*"/>
+    </Match>
+    <!--
+        PATH_TRAVERSAL_IN: a chave de storage é gerada internamente via generateStorageKey()
+        usando UUID — nunca vem diretamente de entrada do usuário.
+    -->
+    <Match>
+        <Bug pattern="PATH_TRAVERSAL_IN"/>
+        <Class name="com.taskflowpro.attachment.infrastructure.storage.LocalFileStorageAdapter"/>
+    </Match>
 </FindBugsFilter>

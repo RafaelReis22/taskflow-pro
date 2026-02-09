@@ -85,6 +85,7 @@ public class AppProperties {
 
     @Data
     public static class Storage {
+        private String location = "/tmp/taskflow-attachments";
         private long maxFileSizeBytes = 52428800L;
         private java.util.List<String> allowedMimeTypes = java.util.List.of(
             "image/jpeg", "image/png", "image/webp", "image/gif",
