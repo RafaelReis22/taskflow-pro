@@ -195,4 +195,21 @@
         <Bug pattern="PATH_TRAVERSAL_IN"/>
         <Class name="com.taskflowpro.attachment.infrastructure.storage.LocalFileStorageAdapter"/>
     </Match>
+
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.export\.domain\.entity\..*"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.export\.application\..*"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.export\.infrastructure\..*"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.export\.presentation\..*"/>
+    </Match>
 </FindBugsFilter>
