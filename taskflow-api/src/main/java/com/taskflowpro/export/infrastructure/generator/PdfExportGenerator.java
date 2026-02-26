@@ -1,5 +1,6 @@
 package com.taskflowpro.export.infrastructure.generator;
 
+import com.itextpdf.commons.exceptions.ITextException;
 import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfWriter;
 import com.itextpdf.layout.Document;
@@ -51,8 +52,10 @@ public class PdfExportGenerator implements ExportFileGeneratorPort {
             document.add(table);
             document.add(new Paragraph("Total: " + tasks.size() + " tarefa(s)")
                 .setMarginTop(8).setFontSize(9).setItalic());
-        } catch (Exception e) {
-            throw new IllegalStateException("Erro ao gerar PDF", e);
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("Erro de I/O ao gerar PDF", e);
+        } catch (ITextException e) {
+            throw new IllegalStateException("Erro do iText ao gerar PDF", e);
         }
 
         return new GeneratedFile(out.toByteArray(), "application/pdf", fileName);
