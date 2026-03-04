@@ -191,6 +191,8 @@ jobs:
     runs-on: ubuntu-latest
     needs: [backend-build]
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    # NVD API pode ter rate-limit ou instabilidade — não bloqueia o pipeline principal
+    continue-on-error: true
 
     steps:
       - name: Checkout
@@ -203,12 +205,25 @@ jobs:
           distribution: temurin
           cache: maven
 
+      - name: Calcular semana do ano (chave de cache semanal)
+        id: week
+        run: echo "key=$(date +'%Y-W%V')" >> "$GITHUB_OUTPUT"
+
+      - name: Cache base de dados NVD
+        uses: actions/cache@v4
+        with:
+          path: ~/.dependency-check/data
+          key: nvd-db-${{ runner.os }}-${{ steps.week.outputs.key }}
+          restore-keys: |
+            nvd-db-${{ runner.os }}-
+
       - name: OWASP Dependency Check
         working-directory: taskflow-api
         run: |
           ./mvnw org.owasp:dependency-check-maven:check \
             -DfailBuildOnCVSS=7 \
             -DsuppressionsFile=owasp-suppressions.xml \
+            -DdataDirectory=$HOME/.dependency-check/data \
             -B
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
