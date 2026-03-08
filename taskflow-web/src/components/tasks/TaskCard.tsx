@@ -13,9 +13,10 @@ interface TaskCardProps {
   orgId: string;
   projectId: string;
   overlay?: boolean;
+  onOpenDetail?: (task: Task) => void;
 }
 
-export function TaskCard({ task, overlay }: TaskCardProps) {
+export function TaskCard({ task, overlay, onOpenDetail }: TaskCardProps) {
   const {
     attributes,
     listeners,
@@ -34,10 +35,13 @@ export function TaskCard({ task, overlay }: TaskCardProps) {
     <article
       ref={setNodeRef}
       style={style}
+      onClick={() => !isDragging && !overlay && onOpenDetail?.(task)}
       className={cn(
         "group relative rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3.5",
         "shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow-base)] hover:border-[var(--color-text-muted)]",
-        "transition-all duration-100 cursor-default",
+        "transition-all duration-100",
+        !overlay && onOpenDetail && "cursor-pointer",
+        !overlay && !onOpenDetail && "cursor-default",
         isDragging && "opacity-40 ring-2 ring-[var(--color-accent)]",
         overlay && "rotate-2 opacity-95 shadow-[var(--shadow-lg)] cursor-grabbing"
       )}

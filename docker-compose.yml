@@ -53,6 +53,32 @@ services:
       retries: 3
       start_period: 60s
 
+  taskflow-web:
+    build:
+      context: ./taskflow-web
+      target: runtime
+    container_name: taskflow-web
+    environment:
+      BACKEND_URL: http://taskflow-api:8080
+      COOKIE_DOMAIN: localhost
+      NEXT_PUBLIC_API_URL: http://localhost:3000/api
+      NEXT_PUBLIC_ENVIRONMENT: development
+      NEXT_PUBLIC_APP_VERSION: "1.0.0"
+    ports:
+      - "3000:3000"
+    depends_on:
+      taskflow-api:
+        condition: service_healthy
+    networks:
+      - backend-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
   # ==================== DATABASE ====================
 
   postgres:
