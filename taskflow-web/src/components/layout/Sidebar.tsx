@@ -1,0 +1,122 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  LayoutDashboard,
+  FolderKanban,
+  Bell,
+  Settings,
+  Webhook,
+  Download,
+  LogOut,
+  ChevronRight,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Avatar } from "@/components/ui/avatar";
+import { Tooltip, TooltipProvider } from "@/components/ui/tooltip";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { apiClient } from "@/lib/api/axios";
+import { useRouter } from "next/navigation";
+
+const navItems = [
+  { href: "/dashboard", icon: LayoutDashboard, label: "Início", exact: true },
+  { href: "/dashboard/projects", icon: FolderKanban, label: "Projetos" },
+  { href: "/dashboard/notifications", icon: Bell, label: "Notificações" },
+  { href: "/dashboard/settings", icon: Settings, label: "Configurações" },
+  { href: "/dashboard/webhooks", icon: Webhook, label: "Webhooks" },
+  { href: "/dashboard/exports", icon: Download, label: "Exportações" },
+];
+
+export function Sidebar() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { user } = useCurrentUser();
+
+  async function handleLogout() {
+    try {
+      await apiClient.post("/auth/logout", {});
+    } finally {
+      router.push("/auth/login");
+      router.refresh();
+    }
+  }
+
+  function isActive(href: string, exact = false) {
+    if (exact) return pathname === href;
+    return pathname.startsWith(href);
+  }
+
+  return (
+    <TooltipProvider>
+      <nav
+        className="flex h-full flex-col border-r border-[var(--color-border)] bg-[var(--color-surface)] w-[220px] shrink-0"
+        aria-label="Navegação principal"
+      >
+        {/* Logo */}
+        <div className="flex items-center gap-2.5 px-4 py-5 border-b border-[var(--color-border)]">
+          <div className="size-7 rounded-lg bg-[var(--color-accent)] flex items-center justify-center shrink-0">
+            <span className="text-xs font-bold text-white">TF</span>
+          </div>
+          <span className="font-semibold text-[var(--color-text)] text-sm tracking-tight truncate">
+            TaskFlow Pro
+          </span>
+        </div>
+
+        {/* Nav links */}
+        <div className="flex-1 overflow-y-auto px-3 py-4 space-y-0.5">
+          {navItems.map(({ href, icon: Icon, label, exact }) => {
+            const active = isActive(href, exact);
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-100",
+                  active
+                    ? "bg-[var(--color-accent)]/10 text-[var(--color-accent)]"
+                    : "text-[var(--color-text-muted)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text)]"
+                )}
+              >
+                <Icon className="size-4 shrink-0" aria-hidden="true" />
+                {label}
+                {active && (
+                  <ChevronRight className="ml-auto size-3 opacity-60" aria-hidden="true" />
+                )}
+              </Link>
+            );
+          })}
+        </div>
+
+        {/* Perfil do usuário */}
+        <div className="border-t border-[var(--color-border)] p-3">
+          <div className="flex items-center gap-3 rounded-lg px-2 py-2">
+            <Avatar
+              src={user?.avatarUrl}
+              name={user?.name}
+              size="sm"
+            />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-[var(--color-text)] truncate">
+                {user?.name ?? "…"}
+              </p>
+              <p className="text-xs text-[var(--color-text-muted)] truncate">
+                {user?.email ?? ""}
+              </p>
+            </div>
+            <Tooltip content="Sair" side="right">
+              <button
+                onClick={handleLogout}
+                className="shrink-0 p-1.5 rounded-md text-[var(--color-text-muted)] hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950 transition-colors"
+                aria-label="Sair"
+              >
+                <LogOut className="size-4" />
+              </button>
+            </Tooltip>
+          </div>
+        </div>
+      </nav>
+    </TooltipProvider>
+  );
+}
