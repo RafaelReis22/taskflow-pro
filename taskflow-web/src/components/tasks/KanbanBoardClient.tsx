@@ -1,0 +1,194 @@
+"use client";
+
+import { useState } from "react";
+import {
+  DndContext,
+  DragEndEvent,
+  DragOverlay,
+  DragStartEvent,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  closestCorners,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Plus } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+import { TaskCard } from "./TaskCard";
+import { TaskColumn } from "./TaskColumn";
+import { CreateTaskDialog } from "./CreateTaskDialog";
+import { apiClient } from "@/lib/api/axios";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { getErrorMessage } from "@/lib/utils";
+import type { Task, TaskStatus } from "@/lib/types";
+
+const COLUMNS: { id: TaskStatus; label: string }[] = [
+  { id: "TODO", label: "A fazer" },
+  { id: "IN_PROGRESS", label: "Em progresso" },
+  { id: "IN_REVIEW", label: "Em revisão" },
+  { id: "DONE", label: "Concluído" },
+];
+
+interface KanbanBoardClientProps {
+  projectId: string;
+}
+
+export function KanbanBoardClient({ projectId }: KanbanBoardClientProps) {
+  const { user } = useCurrentUser();
+  const orgId = user?.organizationId;
+  const qc = useQueryClient();
+  const [activeTask, setActiveTask] = useState<Task | null>(null);
+  const [createStatus, setCreateStatus] = useState<TaskStatus | null>(null);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
+  );
+
+  const { data: tasks = [], isLoading } = useQuery({
+    queryKey: ["tasks", orgId, projectId],
+    queryFn: async () => {
+      const res = await apiClient.get<{ content: Task[] }>(
+        `/organizations/${orgId}/projects/${projectId}/tasks`
+      );
+      return res.data.content;
+    },
+    enabled: !!orgId,
+  });
+
+  const moveMutation = useMutation({
+    mutationFn: async ({
+      taskId,
+      status,
+    }: {
+      taskId: string;
+      status: TaskStatus;
+    }) => {
+      await apiClient.patch(
+        `/organizations/${orgId}/projects/${projectId}/tasks/${taskId}`,
+        { status }
+      );
+    },
+    onError: (err) => {
+      toast.error(getErrorMessage(err));
+      qc.invalidateQueries({ queryKey: ["tasks", orgId, projectId] });
+    },
+  });
+
+  function tasksByStatus(status: TaskStatus) {
+    return tasks.filter((t) => t.status === status);
+  }
+
+  function handleDragStart({ active }: DragStartEvent) {
+    const task = tasks.find((t) => t.id === active.id);
+    setActiveTask(task ?? null);
+  }
+
+  function handleDragEnd({ active, over }: DragEndEvent) {
+    setActiveTask(null);
+    if (!over) return;
+
+    const task = tasks.find((t) => t.id === active.id);
+    if (!task) return;
+
+    // `over.id` pode ser um ID de coluna ou de outra tarefa
+    const targetStatus = COLUMNS.find((c) => c.id === over.id)?.id;
+    const targetTask = tasks.find((t) => t.id === over.id);
+    const newStatus = targetStatus ?? targetTask?.status;
+
+    if (newStatus && newStatus !== task.status) {
+      // Atualiza otimisticamente no cache
+      qc.setQueryData<Task[]>(["tasks", orgId, projectId], (prev) =>
+        (prev ?? []).map((t) =>
+          t.id === task.id ? { ...t, status: newStatus } : t
+        )
+      );
+      moveMutation.mutate({ taskId: task.id, status: newStatus });
+    }
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <Spinner size="lg" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="h-full flex flex-col">
+      <div className="flex items-center justify-between px-6 py-3 border-b border-[var(--color-border)]">
+        <p className="text-sm text-[var(--color-text-muted)]">
+          {tasks.length} tarefa{tasks.length !== 1 ? "s" : ""}
+        </p>
+        <Button size="sm" onClick={() => setCreateStatus("TODO")}>
+          <Plus className="size-4" /> Nova tarefa
+        </Button>
+      </div>
+
+      <div className="flex-1 overflow-x-auto">
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCorners}
+          onDragStart={handleDragStart}
+          onDragEnd={handleDragEnd}
+        >
+          <div className="flex h-full gap-4 p-6 min-w-max">
+            {COLUMNS.map((col) => {
+              const colTasks = tasksByStatus(col.id);
+              return (
+                <TaskColumn
+                  key={col.id}
+                  id={col.id}
+                  label={col.label}
+                  count={colTasks.length}
+                  onAddTask={() => setCreateStatus(col.id)}
+                >
+                  <SortableContext
+                    items={colTasks.map((t) => t.id)}
+                    strategy={verticalListSortingStrategy}
+                  >
+                    {colTasks.map((task) => (
+                      <TaskCard
+                        key={task.id}
+                        task={task}
+                        orgId={orgId!}
+                        projectId={projectId}
+                      />
+                    ))}
+                  </SortableContext>
+                </TaskColumn>
+              );
+            })}
+          </div>
+
+          <DragOverlay>
+            {activeTask && (
+              <TaskCard
+                task={activeTask}
+                orgId={orgId!}
+                projectId={projectId}
+                overlay
+              />
+            )}
+          </DragOverlay>
+        </DndContext>
+      </div>
+
+      {createStatus && (
+        <CreateTaskDialog
+          open
+          orgId={orgId!}
+          projectId={projectId}
+          defaultStatus={createStatus}
+          onClose={() => setCreateStatus(null)}
+        />
+      )}
+    </div>
+  );
+}
