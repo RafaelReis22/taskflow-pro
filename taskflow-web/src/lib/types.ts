@@ -1,0 +1,150 @@
+// ============================================================
+// Tipos de domínio — espelham a API do backend Spring Boot
+// ============================================================
+
+export type UserRole = "OWNER" | "ADMIN" | "MEMBER";
+
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  avatarUrl: string | null;
+  role: UserRole;
+  organizationId: string;
+  createdAt: string;
+}
+
+export type OrgPlan = "FREE" | "PRO" | "ENTERPRISE";
+
+export interface Organization {
+  id: string;
+  name: string;
+  plan: OrgPlan;
+  ownerId: string;
+  createdAt: string;
+}
+
+export interface Member {
+  id: string;
+  userId: string;
+  organizationId: string;
+  role: UserRole;
+  user: Pick<User, "id" | "email" | "name" | "avatarUrl">;
+  joinedAt: string;
+}
+
+export type ProjectStatus = "ACTIVE" | "ARCHIVED" | "COMPLETED";
+
+export interface Project {
+  id: string;
+  name: string;
+  description: string | null;
+  status: ProjectStatus;
+  organizationId: string;
+  memberCount: number;
+  taskCount: number;
+  createdAt: string;
+}
+
+export type TaskStatus = "TODO" | "IN_PROGRESS" | "IN_REVIEW" | "DONE";
+export type TaskPriority = "LOW" | "MEDIUM" | "HIGH" | "URGENT";
+
+export interface Task {
+  id: string;
+  title: string;
+  description: string | null;
+  status: TaskStatus;
+  priority: TaskPriority;
+  assigneeId: string | null;
+  projectId: string;
+  organizationId: string;
+  dueDate: string | null;
+  position: number;
+  createdAt: string;
+  updatedAt: string;
+  assignee: Pick<User, "id" | "name" | "avatarUrl"> | null;
+}
+
+export interface Comment {
+  id: string;
+  content: string;
+  taskId: string;
+  authorId: string;
+  author: Pick<User, "id" | "name" | "avatarUrl">;
+  createdAt: string;
+}
+
+export type NotificationType =
+  | "TASK_ASSIGNED"
+  | "TASK_UPDATED"
+  | "COMMENT_ADDED"
+  | "PROJECT_CREATED"
+  | "MEMBER_INVITED";
+
+export interface Notification {
+  id: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  read: boolean;
+  userId: string;
+  entityId: string | null;
+  entityType: string | null;
+  createdAt: string;
+}
+
+export interface Webhook {
+  id: string;
+  name: string;
+  url: string;
+  active: boolean;
+  events: string[];
+  organizationId: string;
+  createdAt: string;
+}
+
+export type ExportStatus = "PENDING" | "PROCESSING" | "DONE" | "FAILED";
+export type ExportFormat = "CSV" | "JSON" | "PDF";
+
+export interface Export {
+  id: string;
+  status: ExportStatus;
+  format: ExportFormat;
+  fileUrl: string | null;
+  organizationId: string;
+  projectId: string;
+  requestedById: string;
+  createdAt: string;
+  completedAt: string | null;
+}
+
+// Tipos de paginação
+export interface Page<T> {
+  content: T[];
+  totalElements: number;
+  totalPages: number;
+  size: number;
+  number: number;
+  first: boolean;
+  last: boolean;
+}
+
+// Tipos de auth
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface RegisterRequest {
+  email: string;
+  password: string;
+  name: string;
+  organizationName: string;
+}
+
+// Tipo genérico de resposta de erro da API
+export interface ApiErrorResponse {
+  message: string;
+  status: number;
+  timestamp: string;
+}

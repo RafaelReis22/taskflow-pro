@@ -1,0 +1,220 @@
+"use client";
+
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Plus, Download, FileText, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { Spinner } from "@/components/ui/spinner";
+import { apiClient } from "@/lib/api/axios";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { getErrorMessage, formatDateTime } from "@/lib/utils";
+import type { Export, ExportFormat } from "@/lib/types";
+
+const schema = z.object({
+  projectId: z.string().min(1, "Selecione um projeto"),
+  format: z.enum(["CSV", "JSON", "PDF"]),
+});
+type FormData = z.infer<typeof schema>;
+
+const statusMeta: Record<
+  Export["status"],
+  { label: string; variant: "muted" | "info" | "success" | "error" }
+> = {
+  PENDING: { label: "Aguardando", variant: "muted" },
+  PROCESSING: { label: "Processando", variant: "info" },
+  DONE: { label: "Concluído", variant: "success" },
+  FAILED: { label: "Falhou", variant: "error" },
+};
+
+export function ExportsView() {
+  const { user } = useCurrentUser();
+  const orgId = user?.organizationId;
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+
+  const { data: exports, isLoading } = useQuery({
+    queryKey: ["exports", orgId],
+    queryFn: async () => {
+      const res = await apiClient.get<{ content: Export[] }>(
+        `/organizations/${orgId}/exports`
+      );
+      return res.data.content;
+    },
+    enabled: !!orgId,
+    refetchInterval: (query) => {
+      const hasProcessing = query.state.data?.some((e) =>
+        ["PENDING", "PROCESSING"].includes(e.status)
+      );
+      return hasProcessing ? 5000 : false;
+    },
+  });
+
+  const { data: projects } = useQuery({
+    queryKey: ["projects", orgId, "list"],
+    queryFn: async () => {
+      const res = await apiClient.get<{ content: { id: string; name: string }[] }>(
+        `/organizations/${orgId}/projects?size=50`
+      );
+      return res.data.content;
+    },
+    enabled: !!orgId,
+  });
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<FormData>({
+    resolver: zodResolver(schema),
+    defaultValues: { format: "CSV" },
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (data: FormData) => {
+      const res = await apiClient.post<Export>(
+        `/organizations/${orgId}/projects/${data.projectId}/exports`,
+        { format: data.format }
+      );
+      return res.data;
+    },
+    onSuccess: () => {
+      toast.success("Exportação iniciada");
+      qc.invalidateQueries({ queryKey: ["exports", orgId] });
+      setOpen(false);
+      reset();
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  if (isLoading) {
+    return (
+      <div className="flex h-64 items-center justify-center">
+        <Spinner size="lg" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 max-w-3xl">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-xl font-bold text-[var(--color-text)]">Exportações</h2>
+          <p className="text-sm text-[var(--color-text-muted)]">
+            Exporte dados de projetos em CSV, JSON ou PDF.
+          </p>
+        </div>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger asChild>
+            <Button size="sm">
+              <Plus className="size-4" /> Nova exportação
+            </Button>
+          </DialogTrigger>
+          <DialogContent title="Nova exportação" description="Selecione o projeto e o formato desejado.">
+            <form onSubmit={handleSubmit((d) => createMutation.mutateAsync(d))} className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="export-project" required>Projeto</Label>
+                <select
+                  id="export-project"
+                  {...register("projectId")}
+                  className="flex h-10 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-2 text-sm text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
+                >
+                  <option value="">Selecionar...</option>
+                  {projects?.map((p) => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))}
+                </select>
+                {errors.projectId && (
+                  <p className="text-xs text-red-500">{errors.projectId.message}</p>
+                )}
+              </div>
+              <div className="space-y-1.5">
+                <Label>Formato</Label>
+                <div className="flex gap-2">
+                  {(["CSV", "JSON", "PDF"] as ExportFormat[]).map((fmt) => (
+                    <label key={fmt} className="flex-1">
+                      <input type="radio" value={fmt} {...register("format")} className="sr-only peer" />
+                      <div className="flex items-center justify-center gap-1.5 rounded-lg border border-[var(--color-border)] px-3 py-2.5 text-sm font-medium cursor-pointer transition-colors peer-checked:border-[var(--color-accent)] peer-checked:text-[var(--color-accent)] peer-checked:bg-[var(--color-accent)]/5 hover:bg-[var(--color-surface-raised)]">
+                        <FileText className="size-3.5" />
+                        {fmt}
+                      </div>
+                    </label>
+                  ))}
+                </div>
+              </div>
+              <div className="flex gap-2 justify-end pt-2">
+                <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancelar</Button>
+                <Button type="submit" loading={isSubmitting}>Exportar</Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      {!exports?.length ? (
+        <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[var(--color-border)] py-20 text-center">
+          <Download className="size-10 text-[var(--color-text-muted)] mb-4" />
+          <h3 className="text-base font-semibold text-[var(--color-text)]">Nenhuma exportação</h3>
+          <p className="mt-1 text-sm text-[var(--color-text-muted)]">Exporte dados de um projeto para começar.</p>
+          <Button className="mt-6" size="sm" onClick={() => setOpen(true)}>
+            <Plus className="size-4" /> Nova exportação
+          </Button>
+        </div>
+      ) : (
+        <Card elevated>
+          <ul className="divide-y divide-[var(--color-border)]">
+            {exports.map((exp) => {
+              const meta = statusMeta[exp.status];
+              const isProcessing = ["PENDING", "PROCESSING"].includes(exp.status);
+              return (
+                <li key={exp.id} className="flex items-center gap-4 px-5 py-4">
+                  <div className={`size-9 rounded-xl flex items-center justify-center shrink-0 ${
+                    exp.status === "DONE"
+                      ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400"
+                      : "bg-[var(--color-surface-raised)] text-[var(--color-text-muted)]"
+                  }`}>
+                    {isProcessing ? (
+                      <RefreshCw className="size-4 animate-spin" />
+                    ) : (
+                      <FileText className="size-4" />
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-0.5">
+                      <p className="text-sm font-medium text-[var(--color-text)]">
+                        Exportação {exp.format}
+                      </p>
+                      <Badge variant={meta.variant}>{meta.label}</Badge>
+                    </div>
+                    <p className="text-xs text-[var(--color-text-muted)]">
+                      Solicitado em {formatDateTime(exp.createdAt)}
+                      {exp.completedAt && ` · Concluído em ${formatDateTime(exp.completedAt)}`}
+                    </p>
+                  </div>
+                  {exp.status === "DONE" && exp.fileUrl && (
+                    <a
+                      href={exp.fileUrl}
+                      download
+                      className="shrink-0 p-2 rounded-lg text-[var(--color-accent)] hover:bg-[var(--color-accent)]/10 transition-colors"
+                      aria-label="Baixar exportação"
+                    >
+                      <Download className="size-4" />
+                    </a>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      )}
+    </div>
+  );
+}
