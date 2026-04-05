@@ -1,8 +1,5 @@
 spring:
   datasource:
-    # Testcontainers manages the connection — overridden per AbstractIntegrationTest
-    url: jdbc:tc:postgresql:16:///taskflow_test?TC_REUSABLE=true
-    driver-class-name: org.testcontainers.jdbc.ContainerDatabaseDriver
     hikari:
       maximum-pool-size: 5
 
