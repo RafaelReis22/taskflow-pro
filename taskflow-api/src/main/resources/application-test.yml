@@ -1,4 +1,8 @@
 spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.amqp.RabbitAutoConfiguration
+
   datasource:
     hikari:
       maximum-pool-size: 5
@@ -13,7 +17,7 @@ spring:
     host: localhost
     port: 1025
     username: noreply@taskflowpro.com
-    test: true
+    test-connection: false
 
   data:
     redis:
@@ -26,12 +30,16 @@ logging:
     com.taskflowpro: INFO
     org.springframework.security: WARN
 
+otel:
+  sdk:
+    disabled: true
+
 management:
   tracing:
-    enabled: false  # desabilita Micrometer Tracing e OTel autoconfiguration nos testes
+    enabled: false
   otlp:
     tracing:
-      endpoint: ""  # evita tentativa de conexão com exportador OTLP
+      endpoint: ""
 
 springdoc:
   swagger-ui:
