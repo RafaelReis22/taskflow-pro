@@ -11,6 +11,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.ColumnTransformer;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -67,6 +68,7 @@ public class User {
     private Instant lastLoginAt;
 
     @Column(name = "last_login_ip", columnDefinition = "inet")
+    @ColumnTransformer(write = "?::inet")
     private String lastLoginIp;
 
     @Column(name = "mfa_enabled", nullable = false)
