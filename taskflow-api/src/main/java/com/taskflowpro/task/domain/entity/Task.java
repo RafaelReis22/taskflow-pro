@@ -21,6 +21,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnTransformer;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -54,10 +55,12 @@ public class Task {
 
     @Enumerated(EnumType.STRING)
     @Column(columnDefinition = "task_status", nullable = false)
+    @ColumnTransformer(write = "?::task_status")
     private TaskStatus status;
 
     @Enumerated(EnumType.STRING)
     @Column(columnDefinition = "task_priority", nullable = false)
+    @ColumnTransformer(write = "?::task_priority")
     private TaskPriority priority;
 
     @ManyToOne(fetch = FetchType.LAZY)

@@ -14,6 +14,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.ColumnTransformer;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -38,12 +39,14 @@ public class AuditLog {
 
     @Enumerated(EnumType.STRING)
     @Column(columnDefinition = "audit_action", nullable = false)
+    @ColumnTransformer(write = "?::audit_action")
     private AuditAction action;
 
     @Column(nullable = false, length = 50)
     private String outcome;
 
     @Column(name = "ip_address", columnDefinition = "inet")
+    @ColumnTransformer(write = "?::inet")
     private String ipAddress;
 
     @Column(name = "user_agent")

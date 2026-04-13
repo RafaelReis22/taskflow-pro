@@ -16,6 +16,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnTransformer;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -44,6 +45,7 @@ public class Organization {
 
     @Enumerated(EnumType.STRING)
     @Column(columnDefinition = "organization_plan", nullable = false)
+    @ColumnTransformer(write = "?::organization_plan")
     @Builder.Default
     private OrganizationPlan plan = OrganizationPlan.FREE;
 

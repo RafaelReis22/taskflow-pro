@@ -15,6 +15,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnTransformer;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -37,6 +38,7 @@ public class Notification {
 
     @Enumerated(EnumType.STRING)
     @Column(columnDefinition = "notification_type", nullable = false)
+    @ColumnTransformer(write = "?::notification_type")
     private NotificationType type;
 
     @Column(nullable = false, length = 255)

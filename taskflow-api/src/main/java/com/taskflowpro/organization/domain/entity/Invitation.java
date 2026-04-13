@@ -19,6 +19,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnTransformer;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -48,6 +49,7 @@ public class Invitation {
 
     @Enumerated(EnumType.STRING)
     @Column(columnDefinition = "organization_member_role", nullable = false)
+    @ColumnTransformer(write = "?::organization_member_role")
     @Builder.Default
     private OrganizationMemberRole role = OrganizationMemberRole.MEMBER;
 
@@ -56,6 +58,7 @@ public class Invitation {
 
     @Enumerated(EnumType.STRING)
     @Column(columnDefinition = "invitation_status", nullable = false)
+    @ColumnTransformer(write = "?::invitation_status")
     @Builder.Default
     private InvitationStatus status = InvitationStatus.PENDING;
 

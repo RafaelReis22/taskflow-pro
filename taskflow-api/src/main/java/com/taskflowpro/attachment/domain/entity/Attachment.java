@@ -15,6 +15,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnTransformer;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -34,6 +35,7 @@ public class Attachment {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "entity_type", columnDefinition = "attachment_entity", nullable = false)
+    @ColumnTransformer(write = "?::attachment_entity")
     private AttachmentEntityType entityType;
 
     @Column(name = "entity_id", nullable = false)

@@ -16,6 +16,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnTransformer;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -44,10 +45,12 @@ public class Export {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "format", columnDefinition = "export_format", nullable = false)
+    @ColumnTransformer(write = "?::export_format")
     private ExportFormat format;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", columnDefinition = "export_status", nullable = false)
+    @ColumnTransformer(write = "?::export_status")
     @Builder.Default
     private ExportStatus status = ExportStatus.PENDING;
 

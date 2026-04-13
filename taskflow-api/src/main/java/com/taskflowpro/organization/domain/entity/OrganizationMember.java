@@ -20,6 +20,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnTransformer;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -47,6 +48,7 @@ public class OrganizationMember {
 
     @Enumerated(EnumType.STRING)
     @Column(columnDefinition = "organization_member_role", nullable = false)
+    @ColumnTransformer(write = "?::organization_member_role")
     @Builder.Default
     private OrganizationMemberRole role = OrganizationMemberRole.MEMBER;
 

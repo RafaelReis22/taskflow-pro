@@ -16,6 +16,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnTransformer;
 
 import java.time.Instant;
 import java.util.Arrays;
@@ -52,6 +53,7 @@ public class Webhook {
 
     @Enumerated(EnumType.STRING)
     @Column(columnDefinition = "webhook_status", nullable = false)
+    @ColumnTransformer(write = "?::webhook_status")
     private WebhookStatus status;
 
     @Column(nullable = false, columnDefinition = "TEXT")

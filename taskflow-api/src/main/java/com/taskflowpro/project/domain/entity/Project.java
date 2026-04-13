@@ -17,6 +17,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnTransformer;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -54,11 +55,13 @@ public class Project {
 
     @Enumerated(EnumType.STRING)
     @Column(columnDefinition = "project_status", nullable = false)
+    @ColumnTransformer(write = "?::project_status")
     @Builder.Default
     private ProjectStatus status = ProjectStatus.ACTIVE;
 
     @Enumerated(EnumType.STRING)
     @Column(columnDefinition = "project_visibility", nullable = false)
+    @ColumnTransformer(write = "?::project_visibility")
     @Builder.Default
     private ProjectVisibility visibility = ProjectVisibility.ORGANIZATION;
 
