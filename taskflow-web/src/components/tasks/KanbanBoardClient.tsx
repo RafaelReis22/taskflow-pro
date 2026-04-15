@@ -23,6 +23,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { TaskCard } from "./TaskCard";
 import { TaskColumn } from "./TaskColumn";
 import { CreateTaskDialog } from "./CreateTaskDialog";
+import { TaskDetailSheet } from "./TaskDetailSheet";
 import { apiClient } from "@/lib/api/axios";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { getErrorMessage } from "@/lib/utils";
@@ -45,6 +46,7 @@ export function KanbanBoardClient({ projectId }: KanbanBoardClientProps) {
   const qc = useQueryClient();
   const [activeTask, setActiveTask] = useState<Task | null>(null);
   const [createStatus, setCreateStatus] = useState<TaskStatus | null>(null);
+  const [detailTask, setDetailTask] = useState<Task | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
@@ -159,6 +161,7 @@ export function KanbanBoardClient({ projectId }: KanbanBoardClientProps) {
                         task={task}
                         orgId={orgId!}
                         projectId={projectId}
+                        onOpenDetail={setDetailTask}
                       />
                     ))}
                   </SortableContext>
@@ -189,6 +192,13 @@ export function KanbanBoardClient({ projectId }: KanbanBoardClientProps) {
           onClose={() => setCreateStatus(null)}
         />
       )}
+
+      <TaskDetailSheet
+        task={detailTask}
+        orgId={orgId!}
+        projectId={projectId}
+        onClose={() => setDetailTask(null)}
+      />
     </div>
   );
 }
