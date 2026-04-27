@@ -9,6 +9,7 @@ import {
   Settings,
   Webhook,
   Download,
+  Users,
   LogOut,
   ChevronRight,
 } from "lucide-react";
@@ -23,6 +24,7 @@ const navItems = [
   { href: "/dashboard", icon: LayoutDashboard, label: "Início", exact: true },
   { href: "/dashboard/projects", icon: FolderKanban, label: "Projetos" },
   { href: "/dashboard/notifications", icon: Bell, label: "Notificações" },
+  { href: "/dashboard/members", icon: Users, label: "Membros" },
   { href: "/dashboard/settings", icon: Settings, label: "Configurações" },
   { href: "/dashboard/webhooks", icon: Webhook, label: "Webhooks" },
   { href: "/dashboard/exports", icon: Download, label: "Exportações" },

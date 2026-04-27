@@ -89,8 +89,6 @@ jobs:
         run: ./mvnw jacoco:report -B
 
       - name: Verificação de cobertura mínima (90%)
-        # Ativado apenas a partir da Fase 3 quando houver código de negócio testável
-        if: false
         run: ./mvnw jacoco:check -B
 
       - name: Upload relatório de cobertura
