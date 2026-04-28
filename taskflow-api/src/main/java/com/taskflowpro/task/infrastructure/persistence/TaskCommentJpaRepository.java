@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-interface TaskCommentJpaRepository extends JpaRepository<TaskComment, UUID> {
+public interface TaskCommentJpaRepository extends JpaRepository<TaskComment, UUID> {
 
     @Query("SELECT c FROM TaskComment c JOIN FETCH c.author WHERE c.id = :id AND c.task.id = :taskId")
     Optional<TaskComment> findByIdAndTaskId(@Param("id") UUID id, @Param("taskId") UUID taskId);

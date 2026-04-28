@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-interface WebhookJpaRepository extends JpaRepository<Webhook, UUID> {
+public interface WebhookJpaRepository extends JpaRepository<Webhook, UUID> {
 
     Optional<Webhook> findByIdAndOrganizationId(UUID id, UUID organizationId);
 

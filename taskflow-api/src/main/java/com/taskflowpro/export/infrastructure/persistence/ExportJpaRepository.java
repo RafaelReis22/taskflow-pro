@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-interface ExportJpaRepository extends JpaRepository<Export, UUID> {
+public interface ExportJpaRepository extends JpaRepository<Export, UUID> {
 
     Optional<Export> findByIdAndOrganizationId(UUID id, UUID organizationId);
 

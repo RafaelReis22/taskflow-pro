@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-interface TaskAssigneeJpaRepository extends JpaRepository<TaskAssignee, UUID> {
+public interface TaskAssigneeJpaRepository extends JpaRepository<TaskAssignee, UUID> {
 
     @Query("SELECT a FROM TaskAssignee a JOIN FETCH a.user WHERE a.task.id = :taskId AND a.user.id = :userId")
     Optional<TaskAssignee> findByTaskIdAndUserId(@Param("taskId") UUID taskId, @Param("userId") UUID userId);
