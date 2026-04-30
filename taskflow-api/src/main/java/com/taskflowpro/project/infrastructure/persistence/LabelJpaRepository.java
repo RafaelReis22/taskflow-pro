@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-interface LabelJpaRepository extends JpaRepository<Label, UUID> {
+public interface LabelJpaRepository extends JpaRepository<Label, UUID> {
 
     List<Label> findAllByProjectId(UUID projectId);
 

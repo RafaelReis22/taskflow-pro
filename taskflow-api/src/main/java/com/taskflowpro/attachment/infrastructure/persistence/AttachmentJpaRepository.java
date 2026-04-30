@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-interface AttachmentJpaRepository extends JpaRepository<Attachment, UUID> {
+public interface AttachmentJpaRepository extends JpaRepository<Attachment, UUID> {
 
     Optional<Attachment> findByIdAndOrganizationId(UUID id, UUID organizationId);
 

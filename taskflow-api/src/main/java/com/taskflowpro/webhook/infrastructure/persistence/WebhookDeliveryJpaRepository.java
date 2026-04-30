@@ -8,7 +8,7 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 import java.util.UUID;
 
-interface WebhookDeliveryJpaRepository extends JpaRepository<WebhookDelivery, UUID> {
+public interface WebhookDeliveryJpaRepository extends JpaRepository<WebhookDelivery, UUID> {
 
     @Query("SELECT d FROM WebhookDelivery d "
         + "WHERE d.webhook.id = :webhookId "

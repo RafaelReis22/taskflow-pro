@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-interface ProjectJpaRepository extends JpaRepository<Project, UUID> {
+public interface ProjectJpaRepository extends JpaRepository<Project, UUID> {
 
     @Query("SELECT p FROM Project p WHERE p.organizationId = :orgId AND p.slug = :slug"
         + " AND p.deletedAt IS NULL")

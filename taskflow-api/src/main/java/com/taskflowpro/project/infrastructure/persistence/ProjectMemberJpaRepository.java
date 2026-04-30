@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-interface ProjectMemberJpaRepository extends JpaRepository<ProjectMember, UUID> {
+public interface ProjectMemberJpaRepository extends JpaRepository<ProjectMember, UUID> {
 
     @Query("SELECT m FROM ProjectMember m JOIN FETCH m.user "
         + "WHERE m.project.id = :projectId AND m.user.id = :userId")

@@ -11,7 +11,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-interface TaskJpaRepository extends JpaRepository<Task, UUID> {
+public interface TaskJpaRepository extends JpaRepository<Task, UUID> {
 
     @Query("SELECT t FROM Task t LEFT JOIN FETCH t.assignee"
         + " WHERE t.projectId = :projectId AND t.deletedAt IS NULL"
