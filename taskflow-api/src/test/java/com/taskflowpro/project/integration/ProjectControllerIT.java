@@ -153,7 +153,7 @@ class ProjectControllerIT extends AbstractIntegrationTest {
             UUID projectId = criarProjeto(orgId, "projeto-upd", cookies);
 
             UpdateProjectRequest req = new UpdateProjectRequest(
-                "Projeto Atualizado", null, null, null, null);
+                "Projeto Atualizado", null, null, null);
 
             mockMvc.perform(put("/api/v1/organizations/{orgId}/projects/{projectId}", orgId, projectId)
                     .contentType(MediaType.APPLICATION_JSON)
