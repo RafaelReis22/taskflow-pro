@@ -109,7 +109,7 @@ class ProjectMemberControllerIT extends AbstractIntegrationTest {
             UUID projectId = criarProjeto(orgId, "proj-pm-add", cookiesOwner);
 
             AddProjectMemberRequest req = new AddProjectMemberRequest(
-                membro.getId(), ProjectMemberRole.CONTRIBUTOR);
+                membro.getId(), ProjectMemberRole.MEMBER);
 
             mockMvc.perform(post("/api/v1/organizations/{orgId}/projects/{projectId}/members",
                     orgId, projectId)
@@ -117,7 +117,7 @@ class ProjectMemberControllerIT extends AbstractIntegrationTest {
                     .content(objectMapper.writeValueAsString(req))
                     .cookie(cookiesOwner))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.data.role").value("CONTRIBUTOR"));
+                .andExpect(jsonPath("$.data.role").value("MEMBER"));
         }
     }
 
@@ -145,7 +145,7 @@ class ProjectMemberControllerIT extends AbstractIntegrationTest {
                     orgId, projectId)
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(objectMapper.writeValueAsString(
-                        new AddProjectMemberRequest(membro.getId(), ProjectMemberRole.CONTRIBUTOR)))
+                        new AddProjectMemberRequest(membro.getId(), ProjectMemberRole.MEMBER)))
                     .cookie(cookiesOwner))
                 .andExpect(status().isCreated());
 
