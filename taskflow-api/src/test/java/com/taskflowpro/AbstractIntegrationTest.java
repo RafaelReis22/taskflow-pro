@@ -11,35 +11,32 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
-/**
- * Classe base para testes de integração.
- * Gerencia containers Testcontainers (PostgreSQL + Redis) reutilizáveis entre testes.
- */
+// Padrão singleton: containers iniciados uma vez para toda a JVM.
+// Sem @Testcontainers/@Container para evitar que o JUnit 5 extension
+// pare os containers entre classes de teste concorrentes.
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Testcontainers
 public abstract class AbstractIntegrationTest {
 
     @SuppressWarnings("resource")
-    @Container
     static final PostgreSQLContainer<?> POSTGRES =
         new PostgreSQLContainer<>(DockerImageName.parse("postgres:16-alpine"))
             .withDatabaseName("taskflow_test")
             .withUsername("taskflow_test")
-            .withPassword("test_password")
-            .withReuse(true);
+            .withPassword("test_password");
 
     @SuppressWarnings("resource")
-    @Container
     static final GenericContainer<?> REDIS =
         new GenericContainer<>(DockerImageName.parse("redis:7-alpine"))
-            .withExposedPorts(6379)
-            .withReuse(true);
+            .withExposedPorts(6379);
+
+    static {
+        POSTGRES.start();
+        REDIS.start();
+    }
 
     @DynamicPropertySource
     static void configureProperties(DynamicPropertyRegistry registry) {
@@ -57,9 +54,6 @@ public abstract class AbstractIntegrationTest {
     @Autowired
     private RedisTemplate<String, Object> redisTemplate;
 
-    /**
-     * Limpa o Redis após cada teste para garantir isolamento.
-     */
     @AfterEach
     void limparRedis() {
         try {
@@ -68,7 +62,6 @@ public abstract class AbstractIntegrationTest {
                 redisTemplate.delete(keys);
             }
         } catch (Exception e) {
-            // Sem falha silenciosa — se o Redis não estiver disponível, o teste deve falhar
             throw new RuntimeException("Falha ao limpar Redis após teste", e);
         }
     }
