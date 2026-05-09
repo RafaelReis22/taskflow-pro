@@ -54,7 +54,7 @@ public class User {
 
     @Enumerated(EnumType.STRING)
     @Column(columnDefinition = "user_status", nullable = false)
-    @ColumnTransformer(write = "?::user_status")
+    @ColumnTransformer(read = "status::text", write = "?::user_status")
     @Builder.Default
     private UserStatus status = UserStatus.PENDING_VERIFICATION;
 

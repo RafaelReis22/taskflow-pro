@@ -39,7 +39,7 @@ public class AuditLog {
 
     @Enumerated(EnumType.STRING)
     @Column(columnDefinition = "audit_action", nullable = false)
-    @ColumnTransformer(write = "?::audit_action")
+    @ColumnTransformer(read = "action::text", write = "?::audit_action")
     private AuditAction action;
 
     @Column(nullable = false, length = 50)

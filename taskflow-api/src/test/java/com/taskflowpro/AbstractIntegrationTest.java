@@ -1,10 +1,12 @@
 package com.taskflowpro;
 
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -52,7 +54,22 @@ public abstract class AbstractIntegrationTest {
     protected MockMvc mockMvc;
 
     @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @Autowired
     private RedisTemplate<String, Object> redisTemplate;
+
+    @BeforeEach
+    protected void truncarTabelas() {
+        jdbcTemplate.execute(
+            "TRUNCATE TABLE webhook_deliveries, webhooks, exports, attachments, " +
+            "task_comments, task_assignees, tasks, labels, " +
+            "project_members, projects, invitations, " +
+            "organization_members, activity_logs, organizations, " +
+            "notifications, audit_logs, refresh_tokens, password_reset_tokens, " +
+            "email_verification_tokens, users RESTART IDENTITY CASCADE"
+        );
+    }
 
     @AfterEach
     void limparRedis() {

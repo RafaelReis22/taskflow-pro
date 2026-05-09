@@ -77,19 +77,10 @@ jobs:
       - name: SpotBugs
         run: ./mvnw spotbugs:check -B
 
-      - name: Testes unitários
-        run: ./mvnw test -B -Dspring.profiles.active=test
-
-      - name: Testes de integração
-        run: ./mvnw failsafe:integration-test failsafe:verify -B -Dspring.profiles.active=test
+      - name: Testes unitários, integração e cobertura JaCoCo
+        run: ./mvnw verify -B -Dspring.profiles.active=test
         env:
           TESTCONTAINERS_RYUK_DISABLED: "true"
-
-      - name: Relatório de cobertura JaCoCo
-        run: ./mvnw jacoco:report -B
-
-      - name: Verificação de cobertura mínima (90%)
-        run: ./mvnw jacoco:check -B
 
       - name: Upload relatório de cobertura
         uses: actions/upload-artifact@v4

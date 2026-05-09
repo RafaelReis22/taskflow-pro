@@ -48,7 +48,7 @@ public class WebhookDelivery {
 
     @Enumerated(EnumType.STRING)
     @Column(columnDefinition = "webhook_delivery_status", nullable = false)
-    @ColumnTransformer(write = "?::webhook_delivery_status")
+    @ColumnTransformer(read = "status::text", write = "?::webhook_delivery_status")
     private WebhookDeliveryStatus status;
 
     @Column(name = "response_code")

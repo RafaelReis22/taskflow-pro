@@ -102,7 +102,7 @@ class AttachmentControllerIT extends AbstractIntegrationTest {
     class UploadAnexo {
 
         @Test
-        @DisplayName("deve fazer upload de arquivo texto")
+        @DisplayName("deve fazer upload de PDF")
         void deveUploadComSucesso() throws Exception {
             Cookie[] cookies = fazerLogin(criarUsuarioAtivo("user@test.com"));
             UUID orgId = criarOrganizacao("empresa-att-up", cookies);
@@ -110,14 +110,14 @@ class AttachmentControllerIT extends AbstractIntegrationTest {
             UUID taskId = criarTarefa(orgId, projectId, "Tarefa Upload", cookies);
 
             MockMultipartFile file = new MockMultipartFile(
-                "file", "spec.txt", "text/plain", "conteúdo do arquivo".getBytes());
+                "file", "doc.pdf", "application/pdf", "conteúdo do arquivo".getBytes());
 
             mockMvc.perform(multipart("/api/v1/organizations/{orgId}/attachments/{entityType}/{entityId}",
                     orgId, AttachmentEntityType.TASK, taskId)
                     .file(file)
                     .cookie(cookies))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.fileName").value("spec.txt"));
+                .andExpect(jsonPath("$.originalName").value("doc.pdf"));
         }
     }
 

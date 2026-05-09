@@ -48,7 +48,7 @@ public class ProjectMember {
 
     @Enumerated(EnumType.STRING)
     @Column(columnDefinition = "project_member_role", nullable = false)
-    @ColumnTransformer(write = "?::project_member_role")
+    @ColumnTransformer(read = "role::text", write = "?::project_member_role")
     @Builder.Default
     private ProjectMemberRole role = ProjectMemberRole.MEMBER;
 

@@ -45,12 +45,12 @@ public class Export {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "format", columnDefinition = "export_format", nullable = false)
-    @ColumnTransformer(write = "?::export_format")
+    @ColumnTransformer(read = "format::text", write = "?::export_format")
     private ExportFormat format;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", columnDefinition = "export_status", nullable = false)
-    @ColumnTransformer(write = "?::export_status")
+    @ColumnTransformer(read = "status::text", write = "?::export_status")
     @Builder.Default
     private ExportStatus status = ExportStatus.PENDING;
 

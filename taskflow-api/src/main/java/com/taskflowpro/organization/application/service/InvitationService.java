@@ -134,7 +134,7 @@ public class InvitationService {
     public void cancelInvitation(UUID orgId, UUID invitationId, UUID requesterId) {
         assertCanManageMembers(orgId, requesterId);
 
-        Invitation invitation = invitationRepository.findByTokenHash(invitationId.toString())
+        Invitation invitation = invitationRepository.findById(invitationId)
             .orElseThrow(() -> new ResourceNotFoundException("Convite não encontrado"));
 
         if (!invitation.getOrganization().getId().equals(orgId)) {

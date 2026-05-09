@@ -24,6 +24,11 @@ public class InvitationAdapter implements InvitationRepositoryPort {
     }
 
     @Override
+    public Optional<Invitation> findById(UUID id) {
+        return jpa.findById(id);
+    }
+
+    @Override
     public Optional<Invitation> findByTokenHash(String tokenHash) {
         return jpa.findByTokenHash(tokenHash);
     }

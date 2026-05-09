@@ -45,7 +45,7 @@ public class Organization {
 
     @Enumerated(EnumType.STRING)
     @Column(columnDefinition = "organization_plan", nullable = false)
-    @ColumnTransformer(write = "?::organization_plan")
+    @ColumnTransformer(read = "plan::text", write = "?::organization_plan")
     @Builder.Default
     private OrganizationPlan plan = OrganizationPlan.FREE;
 

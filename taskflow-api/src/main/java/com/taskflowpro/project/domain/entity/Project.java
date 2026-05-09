@@ -55,13 +55,13 @@ public class Project {
 
     @Enumerated(EnumType.STRING)
     @Column(columnDefinition = "project_status", nullable = false)
-    @ColumnTransformer(write = "?::project_status")
+    @ColumnTransformer(read = "status::text", write = "?::project_status")
     @Builder.Default
     private ProjectStatus status = ProjectStatus.ACTIVE;
 
     @Enumerated(EnumType.STRING)
     @Column(columnDefinition = "project_visibility", nullable = false)
-    @ColumnTransformer(write = "?::project_visibility")
+    @ColumnTransformer(read = "visibility::text", write = "?::project_visibility")
     @Builder.Default
     private ProjectVisibility visibility = ProjectVisibility.ORGANIZATION;
 

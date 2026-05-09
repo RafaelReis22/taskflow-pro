@@ -11,6 +11,8 @@ public interface InvitationRepositoryPort {
 
     Invitation save(Invitation invitation);
 
+    Optional<Invitation> findById(UUID id);
+
     Optional<Invitation> findByTokenHash(String tokenHash);
 
     Optional<Invitation> findPendingByEmailAndOrganization(String emailNormalized, UUID organizationId);

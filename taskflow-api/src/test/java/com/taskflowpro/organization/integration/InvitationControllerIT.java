@@ -7,6 +7,7 @@ import com.taskflowpro.auth.application.dto.request.LoginRequest;
 import com.taskflowpro.auth.infrastructure.persistence.EmailVerificationJpaRepository;
 import com.taskflowpro.organization.application.dto.request.CreateOrganizationRequest;
 import com.taskflowpro.organization.application.dto.request.InviteMemberRequest;
+import com.taskflowpro.organization.domain.enums.InvitationStatus;
 import com.taskflowpro.organization.domain.enums.OrganizationMemberRole;
 import com.taskflowpro.organization.infrastructure.persistence.InvitationJpaRepository;
 import com.taskflowpro.organization.infrastructure.persistence.OrganizationJpaRepository;
@@ -134,7 +135,9 @@ class InvitationControllerIT extends AbstractIntegrationTest {
                     orgId, invitationId).cookie(cookies))
                 .andExpect(status().isOk());
 
-            assertThat(invitationRepository.count()).isZero();
+            assertThat(invitationRepository.findAll())
+                .hasSize(1)
+                .allSatisfy(i -> assertThat(i.getStatus()).isEqualTo(InvitationStatus.CANCELLED));
         }
     }
 

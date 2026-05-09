@@ -48,7 +48,7 @@ public class OrganizationMember {
 
     @Enumerated(EnumType.STRING)
     @Column(columnDefinition = "organization_member_role", nullable = false)
-    @ColumnTransformer(write = "?::organization_member_role")
+    @ColumnTransformer(read = "role::text", write = "?::organization_member_role")
     @Builder.Default
     private OrganizationMemberRole role = OrganizationMemberRole.MEMBER;
 
