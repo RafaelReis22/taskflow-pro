@@ -1,0 +1,180 @@
+package com.taskflowpro.auth.infrastructure.email;
+
+import com.resend.Resend;
+import com.resend.core.exception.ResendException;
+import com.resend.services.emails.model.CreateEmailOptions;
+import com.taskflowpro.auth.application.port.out.EmailServicePort;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Service;
+
+@Slf4j
+@Service
+@ConditionalOnProperty(name = "resend.api-key")
+public class ResendEmailService implements EmailServicePort {
+
+    private final Resend resend;
+    private final String fromEmail;
+    private final String frontendUrl;
+
+    public ResendEmailService(
+            @Value("${resend.api-key}") String apiKey,
+            @Value("${resend.from-email:noreply@taskflowpro.com}") String fromEmail,
+            @Value("${app.frontend-url:https://taskflowpro.com}") String frontendUrl) {
+        this.resend = new Resend(apiKey);
+        this.fromEmail = fromEmail;
+        this.frontendUrl = frontendUrl;
+    }
+
+    @Async
+    @Override
+    public void sendEmailVerification(String toEmail, String firstName, String verificationToken) {
+        String verificationUrl = frontendUrl + "/auth/verify-email?token=" + verificationToken;
+        enviar(toEmail, "Confirme seu e-mail — TaskFlow Pro",
+                buildVerificationEmail(firstName, verificationUrl));
+    }
+
+    @Async
+    @Override
+    public void sendPasswordReset(String toEmail, String firstName, String resetToken) {
+        String resetUrl = frontendUrl + "/auth/reset-password?token=" + resetToken;
+        enviar(toEmail, "Redefinição de senha — TaskFlow Pro",
+                buildPasswordResetEmail(firstName, resetUrl));
+    }
+
+    private void enviar(String to, String subject, String html) {
+        try {
+            resend.emails().send(CreateEmailOptions.builder()
+                    .from(fromEmail)
+                    .to(to)
+                    .subject(subject)
+                    .html(html)
+                    .build());
+            log.debug("E-mail Resend enviado para: {}", to);
+        } catch (ResendException e) {
+            log.error("Falha ao enviar e-mail Resend para {}: {}", to, e.getMessage());
+            throw new RuntimeException("Falha ao enviar e-mail", e);
+        }
+    }
+
+    private String buildVerificationEmail(String firstName, String verificationUrl) {
+        return """
+            <!DOCTYPE html>
+            <html lang="pt-BR">
+            <head><meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Confirme seu e-mail</title>
+            </head>
+            <body style="margin:0;padding:0;background:#f8fafc;font-family:'Inter',system-ui,sans-serif">
+              <table width="100%%" cellpadding="0" cellspacing="0" style="padding:48px 16px">
+                <tr><td align="center">
+                  <table width="560" cellpadding="0" cellspacing="0"
+                         style="background:#fff;border-radius:12px;border:1px solid #e2e8f0;overflow:hidden">
+                    <tr>
+                      <td style="background:#6366f1;padding:32px 40px">
+                        <h1 style="margin:0;color:#fff;font-size:20px;font-weight:700">TaskFlow Pro</h1>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="padding:40px">
+                        <h2 style="margin:0 0 16px;color:#1e293b;font-size:22px">
+                          Olá, %s! 👋
+                        </h2>
+                        <p style="margin:0 0 24px;color:#475569;line-height:1.6">
+                          Obrigado por se cadastrar no <strong>TaskFlow Pro</strong>.
+                          Clique no botão abaixo para confirmar seu e-mail e ativar sua conta.
+                        </p>
+                        <table cellpadding="0" cellspacing="0">
+                          <tr>
+                            <td style="border-radius:8px;background:#6366f1">
+                              <a href="%s"
+                                 style="display:inline-block;padding:14px 28px;color:#fff;
+                                        font-weight:600;font-size:15px;text-decoration:none">
+                                Confirmar e-mail
+                              </a>
+                            </td>
+                          </tr>
+                        </table>
+                        <p style="margin:32px 0 0;color:#94a3b8;font-size:13px;line-height:1.5">
+                          O link expira em 24 horas. Se você não criou uma conta no TaskFlow Pro,
+                          ignore este e-mail.
+                        </p>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="padding:20px 40px;border-top:1px solid #f1f5f9">
+                        <p style="margin:0;color:#94a3b8;font-size:12px">
+                          © 2026 TaskFlow Pro. Todos os direitos reservados.
+                        </p>
+                      </td>
+                    </tr>
+                  </table>
+                </td></tr>
+              </table>
+            </body>
+            </html>
+            """.formatted(firstName, verificationUrl);
+    }
+
+    private String buildPasswordResetEmail(String firstName, String resetUrl) {
+        return """
+            <!DOCTYPE html>
+            <html lang="pt-BR">
+            <head><meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Redefinição de senha</title>
+            </head>
+            <body style="margin:0;padding:0;background:#f8fafc;font-family:'Inter',system-ui,sans-serif">
+              <table width="100%%" cellpadding="0" cellspacing="0" style="padding:48px 16px">
+                <tr><td align="center">
+                  <table width="560" cellpadding="0" cellspacing="0"
+                         style="background:#fff;border-radius:12px;border:1px solid #e2e8f0;overflow:hidden">
+                    <tr>
+                      <td style="background:#6366f1;padding:32px 40px">
+                        <h1 style="margin:0;color:#fff;font-size:20px;font-weight:700">TaskFlow Pro</h1>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="padding:40px">
+                        <h2 style="margin:0 0 16px;color:#1e293b;font-size:22px">
+                          Redefinição de senha
+                        </h2>
+                        <p style="margin:0 0 8px;color:#475569">Olá, %s!</p>
+                        <p style="margin:0 0 24px;color:#475569;line-height:1.6">
+                          Recebemos uma solicitação para redefinir a senha da sua conta.
+                          Clique no botão abaixo para criar uma nova senha.
+                        </p>
+                        <table cellpadding="0" cellspacing="0">
+                          <tr>
+                            <td style="border-radius:8px;background:#6366f1">
+                              <a href="%s"
+                                 style="display:inline-block;padding:14px 28px;color:#fff;
+                                        font-weight:600;font-size:15px;text-decoration:none">
+                                Redefinir senha
+                              </a>
+                            </td>
+                          </tr>
+                        </table>
+                        <p style="margin:32px 0 0;color:#94a3b8;font-size:13px;line-height:1.5">
+                          O link expira em 1 hora. Se você não solicitou a redefinição,
+                          ignore este e-mail — sua senha permanecerá inalterada.
+                        </p>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="padding:20px 40px;border-top:1px solid #f1f5f9">
+                        <p style="margin:0;color:#94a3b8;font-size:12px">
+                          © 2026 TaskFlow Pro. Todos os direitos reservados.
+                        </p>
+                      </td>
+                    </tr>
+                  </table>
+                </td></tr>
+              </table>
+            </body>
+            </html>
+            """.formatted(firstName, resetUrl);
+    }
+}
