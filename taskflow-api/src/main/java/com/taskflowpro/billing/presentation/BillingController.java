@@ -1,4 +1,4 @@
-package com.taskflowpro.billing.infrastructure.rest;
+package com.taskflowpro.billing.presentation;
 
 import com.taskflowpro.billing.application.dto.response.CheckoutResponse;
 import com.taskflowpro.billing.application.dto.response.SubscriptionResponse;

@@ -1,4 +1,4 @@
-package com.taskflowpro.billing.infrastructure.stripe;
+package com.taskflowpro.billing.presentation;
 
 import com.stripe.exception.SignatureVerificationException;
 import com.stripe.model.Event;
