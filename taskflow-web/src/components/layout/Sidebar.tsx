@@ -10,6 +10,7 @@ import {
   Webhook,
   Download,
   Users,
+  CreditCard,
   LogOut,
   ChevronRight,
 } from "lucide-react";
@@ -28,6 +29,7 @@ const navItems = [
   { href: "/dashboard/settings", icon: Settings, label: "Configurações" },
   { href: "/dashboard/webhooks", icon: Webhook, label: "Webhooks" },
   { href: "/dashboard/exports", icon: Download, label: "Exportações" },
+  { href: "/dashboard/billing", icon: CreditCard, label: "Assinatura" },
 ];
 
 export function Sidebar() {
