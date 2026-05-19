@@ -65,7 +65,7 @@ public abstract class AbstractIntegrationTest {
             "TRUNCATE TABLE webhook_deliveries, webhooks, exports, attachments, " +
             "task_comments, task_assignees, tasks, labels, " +
             "project_members, projects, invitations, " +
-            "organization_members, activity_logs, organizations, " +
+            "organization_members, activity_logs, subscriptions, organizations, " +
             "notifications, audit_logs, refresh_tokens, password_reset_tokens, " +
             "email_verification_tokens, users RESTART IDENTITY CASCADE"
         );

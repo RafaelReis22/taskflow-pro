@@ -1,6 +1,6 @@
 package com.taskflowpro.user.application.service;
 
-import com.taskflowpro.organization.infrastructure.persistence.OrganizationMemberJpaRepository;
+import com.taskflowpro.organization.application.port.out.OrganizationMemberRepositoryPort;
 import com.taskflowpro.shared.exception.BusinessException;
 import com.taskflowpro.user.application.dto.response.UserDataExportResponse;
 import com.taskflowpro.user.application.port.out.UserRepositoryPort;
@@ -22,7 +22,7 @@ import java.util.UUID;
 public class UserPrivacyService {
 
     private final UserRepositoryPort userRepository;
-    private final OrganizationMemberJpaRepository orgMemberRepository;
+    private final OrganizationMemberRepositoryPort orgMemberRepository;
 
     @Transactional(readOnly = true)
     public UserDataExportResponse exportarDadosPessoais(UUID userId) {

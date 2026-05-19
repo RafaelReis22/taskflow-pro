@@ -142,6 +142,30 @@ export interface RegisterRequest {
   organizationName: string;
 }
 
+// Tipos de billing / assinatura
+export type PlanTier = "FREE" | "PRO" | "BUSINESS";
+export type SubscriptionStatus =
+  | "TRIALING"
+  | "ACTIVE"
+  | "PAST_DUE"
+  | "CANCELED"
+  | "INCOMPLETE";
+
+export interface Subscription {
+  id: string;
+  organizationId: string;
+  plan: PlanTier;
+  status: SubscriptionStatus;
+  stripeCustomerId: string | null;
+  stripeSubscriptionId: string | null;
+  currentPeriodStart: string | null;
+  currentPeriodEnd: string | null;
+  trialEndsAt: string | null;
+  canceledAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 // Tipo genérico de resposta de erro da API
 export interface ApiErrorResponse {
   message: string;

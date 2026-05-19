@@ -9,6 +9,10 @@ public record UserDataExportResponse(
         List<OrganizacaoData> organizacoes,
         Instant geradoEm) {
 
+    public UserDataExportResponse {
+        organizacoes = List.copyOf(organizacoes);
+    }
+
     public record PerfilData(
             UUID id,
             String email,

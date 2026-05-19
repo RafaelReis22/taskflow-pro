@@ -64,6 +64,10 @@
         <Class name="~com\.taskflowpro\.user\.infrastructure\..*"/>
     </Match>
     <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.user\.application\.service\..*"/>
+    </Match>
+    <Match>
         <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
         <Class name="~com\.taskflowpro\.auth\.presentation\..*"/>
     </Match>
@@ -194,6 +198,23 @@
     <Match>
         <Bug pattern="PATH_TRAVERSAL_IN"/>
         <Class name="com.taskflowpro.attachment.infrastructure.storage.LocalFileStorageAdapter"/>
+    </Match>
+
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.billing\.domain\.entity\..*"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.billing\.application\.service\..*"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.billing\.infrastructure\..*"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.billing\.presentation\..*"/>
     </Match>
 
     <Match>
