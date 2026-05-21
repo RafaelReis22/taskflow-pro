@@ -48,10 +48,11 @@ public class MemberService {
         }
 
         int currentCount = memberRepository.countByOrganizationId(orgId);
-        if (currentCount >= org.getMaxMembers()) {
+        int maxMembers = org.getMaxMembers();
+        if (maxMembers != -1 && currentCount >= maxMembers) {
             throw new BusinessException(
                 "Limite de membros atingido (%d/%d). Faça upgrade do plano."
-                    .formatted(currentCount, org.getMaxMembers()),
+                    .formatted(currentCount, maxMembers),
                 HttpStatus.UNPROCESSABLE_ENTITY);
         }
 

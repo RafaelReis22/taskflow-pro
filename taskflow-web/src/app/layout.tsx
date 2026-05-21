@@ -17,8 +17,8 @@ export const metadata: Metadata = {
   },
   description: "Enterprise project management platform for modern teams.",
   robots: {
-    index: false,  // App is behind auth — not indexed
-    follow: false,
+    index: true,
+    follow: true,
   },
 };
 

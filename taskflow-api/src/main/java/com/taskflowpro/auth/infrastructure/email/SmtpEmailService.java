@@ -85,6 +85,36 @@ public class SmtpEmailService implements EmailServicePort {
             """.formatted(firstName, verificationUrl);
     }
 
+    @Async
+    @Override
+    @CircuitBreaker(name = "emailService")
+    @Retry(name = "emailRetry")
+    public void sendInvitation(String toEmail, String organizationName, String inviteLink) {
+        String html = buildInvitationEmail(organizationName, inviteLink);
+        sendHtmlEmail(toEmail, "Você foi convidado para " + organizationName + " — TaskFlow Pro", html);
+    }
+
+    private String buildInvitationEmail(String organizationName, String inviteLink) {
+        return """
+            <!DOCTYPE html>
+            <html lang="pt-BR">
+            <head><meta charset="UTF-8"><title>Convite TaskFlow Pro</title></head>
+            <body style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px">
+              <h1 style="color:#1e293b">Você foi convidado!</h1>
+              <p>Você recebeu um convite para entrar na organização <strong>%s</strong> no TaskFlow Pro.</p>
+              <a href="%s"
+                 style="display:inline-block;padding:12px 24px;background:#6366f1;color:#fff;
+                        text-decoration:none;border-radius:6px;font-weight:600">
+                Aceitar convite
+              </a>
+              <p style="margin-top:24px;color:#64748b;font-size:14px">
+                O convite expira em 7 dias. Se você não esperava este convite, ignore este e-mail.
+              </p>
+            </body>
+            </html>
+            """.formatted(organizationName, inviteLink);
+    }
+
     private String buildPasswordResetEmail(String firstName, String resetUrl) {
         return """
             <!DOCTYPE html>

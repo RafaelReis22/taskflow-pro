@@ -64,6 +64,10 @@ public class BillingService {
                                             .setPrice(priceId)
                                             .setQuantity(1L)
                                             .build())
+                                    .setSubscriptionData(
+                                            com.stripe.param.checkout.SessionCreateParams.SubscriptionData.builder()
+                                                    .setTrialPeriodDays(14L)
+                                                    .build())
                                     .setSuccessUrl(frontendUrl + "/dashboard/billing?success=true")
                                     .setCancelUrl(frontendUrl + "/dashboard/billing?canceled=true")
                                     .putMetadata("organizationId", organizationId.toString())

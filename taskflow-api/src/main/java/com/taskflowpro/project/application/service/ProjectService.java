@@ -51,9 +51,10 @@ public class ProjectService {
         long currentProjects = projectRepository.findAllByOrganizationId(orgId).stream()
             .filter(p -> !p.isDeleted())
             .count();
-        if (currentProjects >= org.getMaxProjects()) {
+        int maxProjects = org.getMaxProjects();
+        if (maxProjects != -1 && currentProjects >= maxProjects) {
             throw new BusinessException(
-                "Limite de projetos atingido para o plano atual (" + org.getMaxProjects() + ")",
+                "Limite de projetos atingido para o plano atual (" + maxProjects + ")",
                 HttpStatus.PAYMENT_REQUIRED
             );
         }

@@ -81,7 +81,7 @@ public class InvitationService {
         invitation = invitationRepository.save(invitation);
 
         String inviteLink = appProperties.getFrontendUrl() + "/invite/" + token;
-        emailService.sendEmailVerification(request.email(), org.getName(), inviteLink);
+        emailService.sendInvitation(request.email(), org.getName(), inviteLink);
 
         log.info("Convite enviado: orgId={} email={} by={}", orgId, emailNormalized, inviterId);
         return InvitationResponse.from(invitation);

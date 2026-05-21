@@ -118,6 +118,75 @@ public class ResendEmailService implements EmailServicePort {
             """.formatted(firstName, verificationUrl);
     }
 
+    @Async
+    @Override
+    public void sendInvitation(String toEmail, String organizationName, String inviteLink) {
+        enviar(toEmail, "Você foi convidado para " + organizationName + " — TaskFlow Pro",
+                buildInvitationEmail(organizationName, inviteLink));
+    }
+
+    private String buildInvitationEmail(String organizationName, String inviteLink) {
+        return """
+            <!DOCTYPE html>
+            <html lang="pt-BR">
+            <head><meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Convite TaskFlow Pro</title>
+            </head>
+            <body style="margin:0;padding:0;background:#f8fafc;font-family:'Inter',system-ui,sans-serif">
+              <table width="100%%" cellpadding="0" cellspacing="0" style="padding:48px 16px">
+                <tr><td align="center">
+                  <table width="560" cellpadding="0" cellspacing="0"
+                         style="background:#fff;border-radius:12px;border:1px solid #e2e8f0;overflow:hidden">
+                    <tr>
+                      <td style="background:#6366f1;padding:32px 40px">
+                        <h1 style="margin:0;color:#fff;font-size:20px;font-weight:700">TaskFlow Pro</h1>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="padding:40px">
+                        <h2 style="margin:0 0 16px;color:#1e293b;font-size:22px">
+                          Você foi convidado! 🎉
+                        </h2>
+                        <p style="margin:0 0 8px;color:#475569;line-height:1.6">
+                          Você recebeu um convite para entrar na organização
+                          <strong>%s</strong> no TaskFlow Pro.
+                        </p>
+                        <p style="margin:0 0 24px;color:#475569;line-height:1.6">
+                          Clique no botão abaixo para aceitar o convite e começar a colaborar.
+                        </p>
+                        <table cellpadding="0" cellspacing="0">
+                          <tr>
+                            <td style="border-radius:8px;background:#6366f1">
+                              <a href="%s"
+                                 style="display:inline-block;padding:14px 28px;color:#fff;
+                                        font-weight:600;font-size:15px;text-decoration:none">
+                                Aceitar convite
+                              </a>
+                            </td>
+                          </tr>
+                        </table>
+                        <p style="margin:32px 0 0;color:#94a3b8;font-size:13px;line-height:1.5">
+                          O convite expira em 7 dias. Se você não esperava este convite,
+                          pode ignorar este e-mail com segurança.
+                        </p>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="padding:20px 40px;border-top:1px solid #f1f5f9">
+                        <p style="margin:0;color:#94a3b8;font-size:12px">
+                          © 2026 TaskFlow Pro. Todos os direitos reservados.
+                        </p>
+                      </td>
+                    </tr>
+                  </table>
+                </td></tr>
+              </table>
+            </body>
+            </html>
+            """.formatted(organizationName, inviteLink);
+    }
+
     private String buildPasswordResetEmail(String firstName, String resetUrl) {
         return """
             <!DOCTYPE html>

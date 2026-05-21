@@ -7,6 +7,7 @@ import com.stripe.net.Webhook;
 import com.taskflowpro.billing.application.port.out.SubscriptionRepository;
 import com.taskflowpro.billing.domain.enums.PlanTier;
 import com.taskflowpro.billing.domain.enums.SubscriptionStatus;
+import com.taskflowpro.organization.application.port.out.OrganizationRepositoryPort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,6 +28,7 @@ import java.util.UUID;
 public class StripeWebhookController {
 
     private final SubscriptionRepository subscriptionRepository;
+    private final OrganizationRepositoryPort organizationRepository;
 
     @Value("${stripe.webhook-secret:}")
     private String webhookSecret;
@@ -79,12 +81,14 @@ public class StripeWebhookController {
                     : "";
             PlanTier plano = priceId.equals(priceIdPro) ? PlanTier.PRO : PlanTier.BUSINESS;
 
-            subscriptionRepository.findByOrganizationId(organizationId).ifPresent(assinatura ->
-                    subscriptionRepository.save(assinatura.withStripeData(
-                            session.getCustomer(),
-                            session.getSubscription(),
-                            Instant.now(),
-                            null).withPlan(plano, SubscriptionStatus.ACTIVE)));
+            subscriptionRepository.findByOrganizationId(organizationId).ifPresent(assinatura -> {
+                subscriptionRepository.save(assinatura.withStripeData(
+                        session.getCustomer(),
+                        session.getSubscription(),
+                        Instant.now(),
+                        null).withPlan(plano, SubscriptionStatus.ACTIVE));
+                atualizarLimitesOrganizacao(organizationId, plano);
+            });
             log.info("Checkout concluído: org={}, plano={}", orgId, plano);
         });
     }
@@ -105,8 +109,19 @@ public class StripeWebhookController {
             com.stripe.model.Subscription sub = (com.stripe.model.Subscription) obj;
             subscriptionRepository.findByStripeSubscriptionId(sub.getId()).ifPresent(assinatura -> {
                 subscriptionRepository.save(assinatura.withPlan(PlanTier.FREE, SubscriptionStatus.CANCELED));
+                atualizarLimitesOrganizacao(assinatura.getOrganizationId(), PlanTier.FREE);
                 log.info("Assinatura cancelada — org rebaixada para FREE: stripeId={}", sub.getId());
             });
+        });
+    }
+
+    private void atualizarLimitesOrganizacao(UUID organizationId, PlanTier plano) {
+        organizationRepository.findById(organizationId).ifPresent(org -> {
+            org.setMaxMembers(plano.getMaxMembers());
+            org.setMaxProjects(plano.getMaxProjects());
+            organizationRepository.save(org);
+            log.info("Limites da organização atualizados: org={} plano={} maxMembers={} maxProjects={}",
+                    organizationId, plano, plano.getMaxMembers(), plano.getMaxProjects());
         });
     }
 
