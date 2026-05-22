@@ -87,7 +87,7 @@ class InvitationServiceTest {
             assertThat(response.email()).isEqualTo("novo@example.com");
             assertThat(response.role()).isEqualTo(OrganizationMemberRole.MEMBER);
             assertThat(response.status()).isEqualTo(InvitationStatus.PENDING);
-            verify(emailService).sendEmailVerification(anyString(), anyString(), anyString());
+            verify(emailService).sendInvitation(anyString(), anyString(), anyString());
         }
 
         @Test
