@@ -30,4 +30,9 @@ public class AttachmentRepositoryAdapter implements AttachmentRepositoryPort {
     public List<Attachment> findAllByEntity(AttachmentEntityType entityType, UUID entityId) {
         return jpa.findAllByEntityTypeAndEntityId(entityType, entityId);
     }
+
+    @Override
+    public long getTotalSizeByOrganization(UUID organizationId) {
+        return jpa.sumSizeByOrganizationId(organizationId);
+    }
 }

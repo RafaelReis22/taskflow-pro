@@ -2,6 +2,7 @@ package com.taskflowpro.organization.application.service;
 
 import com.taskflowpro.auth.application.port.out.EmailServicePort;
 import com.taskflowpro.organization.application.dto.request.InviteMemberRequest;
+import com.taskflowpro.organization.application.dto.response.InvitationPreviewResponse;
 import com.taskflowpro.organization.application.dto.response.InvitationResponse;
 import com.taskflowpro.organization.application.port.out.InvitationRepositoryPort;
 import com.taskflowpro.organization.application.port.out.OrganizationMemberRepositoryPort;
@@ -162,6 +163,17 @@ public class InvitationService {
             .filter(Invitation::isPending)
             .map(InvitationResponse::from)
             .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public InvitationPreviewResponse previewInvitation(String token) {
+        String tokenHash = TokenHashUtils.hash(token);
+        Invitation invitation = invitationRepository.findByTokenHash(tokenHash)
+            .orElseThrow(() -> new BusinessException("Convite inválido ou expirado", HttpStatus.BAD_REQUEST));
+        if (!invitation.isPending()) {
+            throw new BusinessException("Convite expirado ou já utilizado", HttpStatus.BAD_REQUEST);
+        }
+        return InvitationPreviewResponse.from(invitation);
     }
 
     private Organization getActiveOrg(UUID orgId) {

@@ -7,4 +7,6 @@ public interface EmailServicePort {
     void sendPasswordReset(String toEmail, String firstName, String resetToken);
 
     void sendInvitation(String toEmail, String organizationName, String inviteLink);
+
+    void sendWelcome(String toEmail, String firstName);
 }

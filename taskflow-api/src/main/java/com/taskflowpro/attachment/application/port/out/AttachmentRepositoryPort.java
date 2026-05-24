@@ -11,4 +11,5 @@ public interface AttachmentRepositoryPort {
     Attachment save(Attachment attachment);
     Optional<Attachment> findByIdAndOrganizationId(UUID id, UUID organizationId);
     List<Attachment> findAllByEntity(AttachmentEntityType entityType, UUID entityId);
+    long getTotalSizeByOrganization(UUID organizationId);
 }

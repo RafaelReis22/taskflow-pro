@@ -89,6 +89,32 @@ public class SmtpEmailService implements EmailServicePort {
     @Override
     @CircuitBreaker(name = "emailService")
     @Retry(name = "emailRetry")
+    public void sendWelcome(String toEmail, String firstName) {
+        String html = """
+            <!DOCTYPE html>
+            <html lang="pt-BR">
+            <head><meta charset="UTF-8"><title>Bem-vindo ao TaskFlow Pro</title></head>
+            <body style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px">
+              <h1 style="color:#1e293b">Bem-vindo, %s!</h1>
+              <p>Sua conta no <strong>TaskFlow Pro</strong> está ativa. Comece a organizar seus projetos agora.</p>
+              <a href="%s/onboarding"
+                 style="display:inline-block;padding:12px 24px;background:#6366f1;color:#fff;
+                        text-decoration:none;border-radius:6px;font-weight:600">
+                Começar agora
+              </a>
+              <p style="margin-top:24px;color:#64748b;font-size:14px">
+                Se precisar de ajuda, acesse nossa documentação ou entre em contato.
+              </p>
+            </body>
+            </html>
+            """.formatted(firstName, frontendUrl);
+        sendHtmlEmail(toEmail, "Bem-vindo ao TaskFlow Pro!", html);
+    }
+
+    @Async
+    @Override
+    @CircuitBreaker(name = "emailService")
+    @Retry(name = "emailRetry")
     public void sendInvitation(String toEmail, String organizationName, String inviteLink) {
         String html = buildInvitationEmail(organizationName, inviteLink);
         sendHtmlEmail(toEmail, "Você foi convidado para " + organizationName + " — TaskFlow Pro", html);

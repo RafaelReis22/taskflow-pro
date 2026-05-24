@@ -120,6 +120,64 @@ public class ResendEmailService implements EmailServicePort {
 
     @Async
     @Override
+    public void sendWelcome(String toEmail, String firstName) {
+        String html = """
+            <!DOCTYPE html>
+            <html lang="pt-BR">
+            <head><meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Bem-vindo ao TaskFlow Pro</title>
+            </head>
+            <body style="margin:0;padding:0;background:#f8fafc;font-family:'Inter',system-ui,sans-serif">
+              <table width="100%%" cellpadding="0" cellspacing="0" style="padding:48px 16px">
+                <tr><td align="center">
+                  <table width="560" cellpadding="0" cellspacing="0"
+                         style="background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)">
+                    <tr>
+                      <td style="padding:40px 40px 32px;border-bottom:1px solid #f1f5f9">
+                        <span style="font-size:22px;font-weight:700;color:#0f172a">TaskFlow Pro</span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="padding:40px 40px 32px">
+                        <h1 style="margin:0 0 16px;font-size:24px;color:#0f172a">
+                          Bem-vindo, %s!
+                        </h1>
+                        <p style="margin:0 0 32px;color:#475569;font-size:15px;line-height:1.6">
+                          Sua conta está ativa. Crie sua primeira organização,
+                          convide a equipe e comece a gerenciar projetos.
+                        </p>
+                        <table cellpadding="0" cellspacing="0">
+                          <tr>
+                            <td style="border-radius:8px;background:#6366f1">
+                              <a href="%s/onboarding"
+                                 style="display:inline-block;padding:14px 28px;color:#fff;
+                                        font-weight:600;font-size:15px;text-decoration:none">
+                                Começar agora
+                              </a>
+                            </td>
+                          </tr>
+                        </table>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="padding:20px 40px;border-top:1px solid #f1f5f9">
+                        <p style="margin:0;color:#94a3b8;font-size:12px">
+                          © 2026 TaskFlow Pro. Todos os direitos reservados.
+                        </p>
+                      </td>
+                    </tr>
+                  </table>
+                </td></tr>
+              </table>
+            </body>
+            </html>
+            """.formatted(firstName, frontendUrl);
+        enviar(toEmail, "Bem-vindo ao TaskFlow Pro!", html);
+    }
+
+    @Async
+    @Override
     public void sendInvitation(String toEmail, String organizationName, String inviteLink) {
         enviar(toEmail, "Você foi convidado para " + organizationName + " — TaskFlow Pro",
                 buildInvitationEmail(organizationName, inviteLink));

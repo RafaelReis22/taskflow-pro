@@ -5,6 +5,8 @@ import com.taskflowpro.attachment.application.port.out.AttachmentRepositoryPort;
 import com.taskflowpro.attachment.application.port.out.AttachmentStoragePort;
 import com.taskflowpro.attachment.domain.entity.Attachment;
 import com.taskflowpro.attachment.domain.enums.AttachmentEntityType;
+import com.taskflowpro.billing.application.port.out.SubscriptionRepository;
+import com.taskflowpro.billing.domain.enums.PlanTier;
 import com.taskflowpro.organization.application.port.out.OrganizationMemberRepositoryPort;
 import com.taskflowpro.organization.domain.enums.OrganizationMemberRole;
 import com.taskflowpro.shared.config.AppProperties;
@@ -30,6 +32,7 @@ public class AttachmentService {
     private final AttachmentStoragePort storagePort;
     private final OrganizationMemberRepositoryPort orgMemberRepository;
     private final TaskRepositoryPort taskRepository;
+    private final SubscriptionRepository subscriptionRepository;
     private final AppProperties appProperties;
 
     @Transactional
@@ -37,6 +40,7 @@ public class AttachmentService {
                                      MultipartFile file, UUID uploaderId) {
         assertOrgMember(orgId, uploaderId);
         validateFile(file);
+        enforceStorageQuota(orgId, file.getSize());
         if (entityType == AttachmentEntityType.TASK) {
             taskRepository.findById(entityId)
                 .filter(t -> !t.isDeleted())
@@ -126,6 +130,20 @@ public class AttachmentService {
         if (!allowed.contains(file.getContentType())) {
             throw new BusinessException(
                 "Tipo de arquivo não permitido: " + file.getContentType(), HttpStatus.BAD_REQUEST);
+        }
+    }
+
+    private void enforceStorageQuota(UUID orgId, long fileSize) {
+        long maxBytes = subscriptionRepository.findByOrganizationId(orgId)
+            .map(s -> s.getPlan().getMaxStorageBytes())
+            .orElse(PlanTier.FREE.getMaxStorageBytes());
+
+        long usedBytes = attachmentRepository.getTotalSizeByOrganization(orgId);
+        if (usedBytes + fileSize > maxBytes) {
+            long remainingMB = Math.max(0, maxBytes - usedBytes) / (1024 * 1024);
+            throw new BusinessException(
+                "Limite de storage atingido. Espaço disponível: " + remainingMB + " MB. Faça upgrade do plano.",
+                HttpStatus.PAYMENT_REQUIRED);
         }
     }
 

@@ -8,6 +8,9 @@ const PUBLIC_ROUTES = [
   "/auth/verify-email",
   "/auth/forgot-password",
   "/auth/reset-password",
+  "/invite",
+  "/terms",
+  "/privacy",
 ];
 
 const AUTH_ROUTES = [

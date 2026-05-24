@@ -355,8 +355,11 @@ export default function LandingPage() {
             <a href="#pricing" className="transition hover:text-slate-300">
               Preços
             </a>
-            <Link href="/auth/login" className="transition hover:text-slate-300">
-              Login
+            <Link href="/terms" className="transition hover:text-slate-300">
+              Termos
+            </Link>
+            <Link href="/privacy" className="transition hover:text-slate-300">
+              Privacidade
             </Link>
           </div>
         </div>

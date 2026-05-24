@@ -1,0 +1,58 @@
+export type PlanId = "FREE" | "PRO" | "BUSINESS";
+
+export const PLANS = [
+  {
+    id: "FREE" as PlanId,
+    name: "Gratuito",
+    price: "R$ 0",
+    period: "para sempre",
+    description: "Para projetos pessoais e pequenas equipes.",
+    limits: "3 membros · 5 projetos · 100 MB",
+    features: [
+      "Kanban drag-and-drop",
+      "Notificações em tempo real",
+      "Exportação básica (JSON)",
+      "Suporte via comunidade",
+    ],
+    cta: "Começar grátis",
+    href: "/auth/register",
+    highlight: false,
+  },
+  {
+    id: "PRO" as PlanId,
+    name: "Pro",
+    price: "R$ 79",
+    period: "/mês por organização",
+    description: "Para equipes em crescimento que precisam de mais.",
+    limits: "20 membros · 50 projetos · 5 GB",
+    features: [
+      "Tudo do Gratuito",
+      "Webhooks personalizados",
+      "Exportação PDF e CSV",
+      "Controle de roles (Admin/Member)",
+      "Suporte prioritário",
+    ],
+    cta: "Assinar Pro",
+    href: "/auth/register?plan=pro",
+    highlight: true,
+    badge: "Mais popular",
+  },
+  {
+    id: "BUSINESS" as PlanId,
+    name: "Business",
+    price: "R$ 199",
+    period: "/mês por organização",
+    description: "Para empresas com requisitos avançados.",
+    limits: "Membros ilimitados · Projetos ilimitados · 50 GB",
+    features: [
+      "Tudo do Pro",
+      "Row Level Security (PostgreSQL)",
+      "Exportação e anonimização LGPD",
+      "Observabilidade (OpenTelemetry)",
+      "SLA e suporte dedicado",
+    ],
+    cta: "Assinar Business",
+    href: "/auth/register?plan=business",
+    highlight: false,
+  },
+];

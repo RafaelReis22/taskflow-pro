@@ -144,6 +144,8 @@ public class AuthService {
         auditLog.logSuccess(user.getId(), AuditAction.EMAIL_VERIFIED,
             null, MDC.get("correlationId"));
 
+        emailService.sendWelcome(user.getEmail(), user.getFirstName());
+
         return new MessageResponse("E-mail verificado com sucesso. Sua conta está ativa.");
     }
 

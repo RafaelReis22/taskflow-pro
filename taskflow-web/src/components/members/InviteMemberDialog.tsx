@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apiClient } from "@/lib/api/axios";
 import { getErrorMessage } from "@/lib/utils";
+import { useRouter } from "next/navigation";
 
 const schema = z.object({
   email: z.string().email("E-mail inválido"),
@@ -29,6 +30,7 @@ interface InviteMemberDialogProps {
 
 export function InviteMemberDialog({ open, orgId, onClose }: InviteMemberDialogProps) {
   const qc = useQueryClient();
+  const router = useRouter();
 
   const { register, handleSubmit, reset, formState: { errors, isSubmitting } } =
     useForm<FormData>({ resolver: zodResolver(schema), defaultValues: { role: "MEMBER" } });
@@ -43,7 +45,19 @@ export function InviteMemberDialog({ open, orgId, onClose }: InviteMemberDialogP
       reset();
       onClose();
     },
-    onError: (err) => toast.error(getErrorMessage(err)),
+    onError: (err: unknown) => {
+      const e = err as { response?: { status?: number } };
+      if (e?.response?.status === 422) {
+        toast.error("Limite de membros atingido no plano atual.", {
+          action: {
+            label: "Ver planos",
+            onClick: () => router.push("/dashboard/billing"),
+          },
+        });
+      } else {
+        toast.error(getErrorMessage(err));
+      }
+    },
   });
 
   return (

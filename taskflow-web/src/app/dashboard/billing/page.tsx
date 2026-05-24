@@ -4,7 +4,8 @@ import { useState, useEffect } from "react";
 import { useOrgStore } from "@/store/org";
 import { apiClient } from "@/lib/api/axios";
 import { Topbar } from "@/components/layout/Topbar";
-import { Check, Zap, Building2, Loader2, ExternalLink, AlertCircle } from "lucide-react";
+import { Check, Zap, Building2, Loader2, ExternalLink, AlertCircle, Clock } from "lucide-react";
+import { PLANS } from "@/lib/plans";
 
 interface Subscription {
   plan: "FREE" | "PRO" | "BUSINESS";
@@ -14,38 +15,15 @@ interface Subscription {
   maxProjects: number;
   maxStorageBytes: number;
   currentPeriodEnd: string | null;
+  trialEndsAt: string | null;
 }
 
-const PLANS = [
-  {
-    id: "FREE" as const,
-    name: "Gratuito",
-    price: "R$ 0",
-    period: "para sempre",
-    icon: null,
-    color: "border-slate-200",
-    features: ["3 membros", "5 projetos", "100 MB de storage", "Suporte via comunidade"],
-  },
-  {
-    id: "PRO" as const,
-    name: "Pro",
-    price: "R$ 49",
-    period: "/mês",
-    icon: Zap,
-    color: "border-indigo-500",
-    badge: "Mais popular",
-    features: ["20 membros", "50 projetos", "5 GB de storage", "Webhooks", "Exportações", "Suporte prioritário"],
-  },
-  {
-    id: "BUSINESS" as const,
-    name: "Business",
-    price: "R$ 149",
-    period: "/mês",
-    icon: Building2,
-    color: "border-purple-500",
-    features: ["Membros ilimitados", "Projetos ilimitados", "50 GB de storage", "Tudo do Pro", "SLA garantido", "Suporte dedicado"],
-  },
-];
+function daysUntil(dateStr: string): number {
+  const diff = new Date(dateStr).getTime() - Date.now();
+  return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
+}
+
+const ICON_MAP = { PRO: Zap, BUSINESS: Building2 } as const;
 
 function formatBytes(bytes: number) {
   if (bytes >= 1024 * 1024 * 1024) return `${Math.round(bytes / (1024 * 1024 * 1024))} GB`;
@@ -97,6 +75,10 @@ export default function BillingPage() {
 
   const currentPlan = subscription?.plan ?? "FREE";
   const isPastDue = subscription?.status === "PAST_DUE";
+  const isTrialing = subscription?.status === "TRIALING";
+  const trialDaysLeft = isTrialing && subscription?.trialEndsAt
+    ? daysUntil(subscription.trialEndsAt)
+    : 0;
 
   return (
     <>
@@ -107,6 +89,30 @@ export default function BillingPage() {
             <div className="flex items-center gap-3 p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-700">
               <Check size={18} />
               <span className="text-sm font-medium">{successMsg}</span>
+            </div>
+          )}
+
+          {isTrialing && (
+            <div className="flex items-center justify-between gap-3 p-4 bg-indigo-50 border border-indigo-200 rounded-xl text-indigo-700">
+              <div className="flex items-center gap-3">
+                <Clock size={18} />
+                <div className="text-sm">
+                  <span className="font-medium">
+                    {trialDaysLeft > 0
+                      ? `Seu trial termina em ${trialDaysLeft} dia${trialDaysLeft !== 1 ? "s" : ""}.`
+                      : "Seu trial termina hoje."}
+                  </span>
+                  {" "}Adicione um cartão para continuar usando sem interrupções.
+                </div>
+              </div>
+              <button
+                onClick={handlePortal}
+                disabled={upgrading === "portal"}
+                className="shrink-0 flex items-center gap-1.5 text-sm font-semibold bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors"
+              >
+                {upgrading === "portal" ? <Loader2 size={14} className="animate-spin" /> : null}
+                Adicionar cartão
+              </button>
             </div>
           )}
 
@@ -155,7 +161,7 @@ export default function BillingPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {PLANS.map((plan) => {
                 const isCurrent = currentPlan === plan.id;
-                const Icon = plan.icon;
+                const Icon = plan.id !== "FREE" ? (plan.id === "PRO" ? Zap : Building2) : null;
                 return (
                   <div key={plan.id} className={`
                     relative bg-white rounded-2xl border-2 p-6 transition-all
