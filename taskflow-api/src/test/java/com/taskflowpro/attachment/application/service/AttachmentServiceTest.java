@@ -5,6 +5,9 @@ import com.taskflowpro.attachment.application.port.out.AttachmentRepositoryPort;
 import com.taskflowpro.attachment.application.port.out.AttachmentStoragePort;
 import com.taskflowpro.attachment.domain.entity.Attachment;
 import com.taskflowpro.attachment.domain.enums.AttachmentEntityType;
+import com.taskflowpro.billing.application.port.out.SubscriptionRepository;
+import com.taskflowpro.billing.domain.entity.Subscription;
+import com.taskflowpro.billing.domain.enums.PlanTier;
 import com.taskflowpro.organization.application.port.out.OrganizationMemberRepositoryPort;
 import com.taskflowpro.organization.domain.entity.OrganizationMember;
 import com.taskflowpro.organization.domain.enums.OrganizationMemberRole;
@@ -43,6 +46,7 @@ class AttachmentServiceTest {
     @Mock AttachmentStoragePort storagePort;
     @Mock OrganizationMemberRepositoryPort orgMemberRepository;
     @Mock TaskRepositoryPort taskRepository;
+    @Mock SubscriptionRepository subscriptionRepository;
     @Mock AppProperties appProperties;
 
     private AttachmentService service;
@@ -54,8 +58,17 @@ class AttachmentServiceTest {
 
     @BeforeEach
     void setUp() {
+        Subscription businessSub = Subscription.builder()
+            .organizationId(orgId)
+            .plan(PlanTier.BUSINESS)
+            .build();
+        when(subscriptionRepository.findByOrganizationId(any()))
+            .thenReturn(java.util.Optional.of(businessSub));
+        when(attachmentRepository.getTotalSizeByOrganization(any())).thenReturn(0L);
+
         service = new AttachmentService(
-            attachmentRepository, storagePort, orgMemberRepository, taskRepository, appProperties);
+            attachmentRepository, storagePort, orgMemberRepository,
+            taskRepository, subscriptionRepository, appProperties);
     }
 
     private AppProperties.Storage storageConfig() {

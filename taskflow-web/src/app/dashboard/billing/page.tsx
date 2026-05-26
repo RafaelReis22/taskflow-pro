@@ -23,8 +23,6 @@ function daysUntil(dateStr: string): number {
   return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
 }
 
-const ICON_MAP = { PRO: Zap, BUSINESS: Building2 } as const;
-
 function formatBytes(bytes: number) {
   if (bytes >= 1024 * 1024 * 1024) return `${Math.round(bytes / (1024 * 1024 * 1024))} GB`;
   return `${Math.round(bytes / (1024 * 1024))} MB`;
