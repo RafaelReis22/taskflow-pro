@@ -34,6 +34,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -62,9 +63,9 @@ class AttachmentServiceTest {
             .organizationId(orgId)
             .plan(PlanTier.BUSINESS)
             .build();
-        when(subscriptionRepository.findByOrganizationId(any()))
+        lenient().when(subscriptionRepository.findByOrganizationId(any()))
             .thenReturn(java.util.Optional.of(businessSub));
-        when(attachmentRepository.getTotalSizeByOrganization(any())).thenReturn(0L);
+        lenient().when(attachmentRepository.getTotalSizeByOrganization(any())).thenReturn(0L);
 
         service = new AttachmentService(
             attachmentRepository, storagePort, orgMemberRepository,
