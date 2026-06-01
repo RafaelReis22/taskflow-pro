@@ -23,7 +23,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Component
 public class RateLimitFilter extends OncePerRequestFilter {
 
-    private static final Logger log = LoggerFactory.getLogger(RateLimitFilter.class);
+    private static final Logger LOG = LoggerFactory.getLogger(RateLimitFilter.class);
 
     private final AppProperties.Security.RateLimit config;
     private final ObjectMapper mapper;
@@ -51,7 +51,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         if (bucket.tryConsume(1)) {
             chain.doFilter(request, response);
         } else {
-            log.warn("Rate limit excedido: client={} uri={}", clientKey, request.getRequestURI());
+            LOG.warn("Rate limit excedido: client={} uri={}", clientKey, request.getRequestURI());
             response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
             response.getWriter().write(mapper.writeValueAsString(
