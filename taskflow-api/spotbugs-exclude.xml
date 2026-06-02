@@ -37,6 +37,14 @@
         <Bug pattern="EI_EXPOSE_REP2"/>
         <Class name="~com\.taskflowpro\.shared\.security\.jwt\.JwtTokenProvider.*"/>
     </Match>
+    <!--
+        EI_EXPOSE_REP2 em RateLimitFilter.mapper: ObjectMapper é singleton gerenciado
+        pelo Spring — não há exposição a código externo não confiável.
+    -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="com.taskflowpro.shared.security.ratelimit.RateLimitFilter"/>
+    </Match>
 
     <!--
         EI_EXPOSE_REP/2 em entidades JPA e serviços com @RequiredArgsConstructor:
