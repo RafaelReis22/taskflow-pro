@@ -2,7 +2,7 @@
 // Tipos de domínio — espelham a API do backend Spring Boot
 // ============================================================
 
-export type UserRole = "OWNER" | "ADMIN" | "MEMBER";
+export type UserRole = "OWNER" | "ADMIN" | "MEMBER" | "SYSTEM_ADMIN";
 
 export interface User {
   id: string;
