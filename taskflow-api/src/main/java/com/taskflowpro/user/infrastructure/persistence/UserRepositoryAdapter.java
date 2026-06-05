@@ -38,4 +38,9 @@ public class UserRepositoryAdapter implements UserRepositoryPort {
     public boolean existsByEmailNormalized(String emailNormalized) {
         return jpa.existsByEmailNormalized(emailNormalized);
     }
+
+    @Override
+    public Optional<User> findByOauthCode(String oauthCode) {
+        return jpa.findByOauthCode(oauthCode);
+    }
 }

@@ -13,4 +13,6 @@ public interface UserJpaRepository extends JpaRepository<User, UUID> {
     Optional<User> findByEmailNormalized(String emailNormalized);
 
     boolean existsByEmailNormalized(String emailNormalized);
+
+    Optional<User> findByOauthCode(String oauthCode);
 }

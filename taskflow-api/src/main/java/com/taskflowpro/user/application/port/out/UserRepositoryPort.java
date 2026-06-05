@@ -16,4 +16,6 @@ public interface UserRepositoryPort {
     Optional<User> findByEmailNormalized(String emailNormalized);
 
     boolean existsByEmailNormalized(String emailNormalized);
+
+    Optional<User> findByOauthCode(String oauthCode);
 }

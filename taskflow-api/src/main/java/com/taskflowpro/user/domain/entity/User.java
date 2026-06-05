@@ -40,8 +40,21 @@ public class User {
     @Column(name = "email_normalized", nullable = false, unique = true)
     private String emailNormalized;
 
-    @Column(name = "password_hash", nullable = false)
+    @Column(name = "password_hash")
     private String passwordHash;
+
+    @Column(name = "provider", nullable = false, length = 50)
+    @Builder.Default
+    private String provider = "local";
+
+    @Column(name = "provider_id", length = 255)
+    private String providerId;
+
+    @Column(name = "oauth_code", length = 64)
+    private String oauthCode;
+
+    @Column(name = "oauth_code_exp")
+    private Instant oauthCodeExp;
 
     @Column(name = "first_name", nullable = false, length = 100)
     private String firstName;
