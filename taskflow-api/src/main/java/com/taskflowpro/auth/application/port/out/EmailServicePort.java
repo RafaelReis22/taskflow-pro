@@ -9,4 +9,12 @@ public interface EmailServicePort {
     void sendInvitation(String toEmail, String organizationName, String inviteLink);
 
     void sendWelcome(String toEmail, String firstName);
+
+    void sendTrialWillEnd(String toEmail, String firstName, int daysLeft, String billingUrl);
+
+    void sendPaymentFailed(String toEmail, String firstName, String updatePaymentUrl);
+
+    void sendSubscriptionCanceled(String toEmail, String firstName, String orgName);
+
+    void sendSubscriptionActivated(String toEmail, String firstName, String planName);
 }
