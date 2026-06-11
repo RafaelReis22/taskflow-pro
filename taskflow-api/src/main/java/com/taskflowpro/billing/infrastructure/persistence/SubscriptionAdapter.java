@@ -5,6 +5,7 @@ import com.taskflowpro.billing.domain.entity.Subscription;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -27,5 +28,10 @@ public class SubscriptionAdapter implements SubscriptionRepository {
     @Override
     public Optional<Subscription> findByStripeSubscriptionId(String stripeSubscriptionId) {
         return jpaRepository.findByStripeSubscriptionId(stripeSubscriptionId);
+    }
+
+    @Override
+    public List<Subscription> findAll() {
+        return jpaRepository.findAll();
     }
 }
