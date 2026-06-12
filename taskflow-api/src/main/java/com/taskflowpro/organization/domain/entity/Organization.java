@@ -71,6 +71,23 @@ public class Organization {
     @Builder.Default
     private int maxProjects = 3;
 
+    @Column(name = "billing_email", length = 255)
+    private String billingEmail;
+
+    @Column(name = "billing_name", length = 255)
+    private String billingName;
+
+    @Column(name = "cnpj", length = 18)
+    private String cnpj;
+
+    @Column(name = "ie", length = 30)
+    private String ie;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "billing_address", columnDefinition = "jsonb", nullable = false)
+    @Builder.Default
+    private Map<String, Object> billingAddress = Map.of();
+
     @Column(name = "deleted_at")
     private Instant deletedAt;
 
