@@ -39,6 +39,7 @@ public class TaskService {
     private final ProjectMemberRepositoryPort projectMemberRepository;
     private final UserRepositoryPort userRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final TaskAssignedEmailHandler taskAssignedEmailHandler;
 
     @Transactional
     public TaskResponse create(UUID orgId, UUID projectId, CreateTaskRequest request, UUID reporterId) {
@@ -93,6 +94,9 @@ public class TaskService {
                     "TASK",
                     saved.getId()
                 )));
+            taskAssignedEmailHandler.notifyAssignee(
+                saved.getId(), saved.getTitle(), assignee.getId(),
+                projectId, project.getName());
         }
 
         return TaskResponse.from(saved);
