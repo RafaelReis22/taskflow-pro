@@ -89,6 +89,12 @@ public class User {
     @Builder.Default
     private boolean mfaEnabled = false;
 
+    @Column(name = "mfa_secret", length = 64)
+    private String mfaSecret;
+
+    @Column(name = "mfa_backup_codes", columnDefinition = "TEXT")
+    private String mfaBackupCodes;
+
     @Column(name = "email_verified_at")
     private Instant emailVerifiedAt;
 

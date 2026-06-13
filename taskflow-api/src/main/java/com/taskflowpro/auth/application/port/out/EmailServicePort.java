@@ -17,4 +17,10 @@ public interface EmailServicePort {
     void sendSubscriptionCanceled(String toEmail, String firstName, String orgName);
 
     void sendSubscriptionActivated(String toEmail, String firstName, String planName);
+
+    void sendTaskAssigned(String toEmail, String firstName, String taskTitle, String projectName, String taskUrl);
+
+    void sendDueDateReminder(
+            String toEmail, String firstName, String taskTitle,
+            java.time.LocalDate dueDate, String taskUrl);
 }

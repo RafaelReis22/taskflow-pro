@@ -456,4 +456,34 @@ public class ResendEmailService implements EmailServicePort {
             """.formatted(planName, firstName, frontendUrl);
         enviar(toEmail, "Plano " + planName + " ativado — TaskFlow Pro", html);
     }
+
+    @Async
+    @Override
+    public void sendTaskAssigned(String toEmail, String firstName, String taskTitle,
+                                 String projectName, String taskUrl) {
+        String html = """
+            <!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"></head>
+            <body style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px">
+              <h1 style="color:#1e293b">Olá, %s!</h1>
+              <p>A tarefa <strong>"%s"</strong> foi atribuída a você no projeto <strong>%s</strong>.</p>
+              <a href="%s" style="display:inline-block;padding:12px 24px;background:#6366f1;color:#fff;text-decoration:none;border-radius:6px;font-weight:600">Ver tarefa</a>
+            </body></html>
+            """.formatted(firstName, taskTitle, projectName, taskUrl);
+        enviar(toEmail, "Tarefa atribuída: " + taskTitle, html);
+    }
+
+    @Async
+    @Override
+    public void sendDueDateReminder(String toEmail, String firstName, String taskTitle,
+                                    java.time.LocalDate dueDate, String taskUrl) {
+        String html = """
+            <!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"></head>
+            <body style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px">
+              <h1 style="color:#dc2626">Olá, %s — tarefa vencendo amanhã!</h1>
+              <p>A tarefa <strong>"%s"</strong> vence em <strong>%s</strong>.</p>
+              <a href="%s" style="display:inline-block;padding:12px 24px;background:#dc2626;color:#fff;text-decoration:none;border-radius:6px;font-weight:600">Ver tarefa</a>
+            </body></html>
+            """.formatted(firstName, taskTitle, dueDate.toString(), taskUrl);
+        enviar(toEmail, "Lembrete: \"" + taskTitle + "\" vence amanhã", html);
+    }
 }
