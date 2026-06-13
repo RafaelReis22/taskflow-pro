@@ -241,4 +241,33 @@
         <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
         <Class name="~com\.taskflowpro\.export\.presentation\..*"/>
     </Match>
+    <!-- API Keys module -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.apikey\..*"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.shared\.security\.apikey\..*"/>
+    </Match>
+    <!-- SSO module -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.sso\..*"/>
+    </Match>
+    <!-- Admin module -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.admin\..*"/>
+    </Match>
+    <!-- OAuth2 infrastructure -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.auth\.infrastructure\.oauth2\..*"/>
+    </Match>
+    <!-- SubscriptionGateFilter -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="com.taskflowpro.shared.security.billing.SubscriptionGateFilter"/>
+    </Match>
 </FindBugsFilter>

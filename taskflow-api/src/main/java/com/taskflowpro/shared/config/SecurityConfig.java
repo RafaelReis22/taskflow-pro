@@ -1,5 +1,9 @@
 package com.taskflowpro.shared.config;
 
+import com.taskflowpro.auth.infrastructure.oauth2.CustomOAuth2UserService;
+import com.taskflowpro.auth.infrastructure.oauth2.OAuth2AuthenticationSuccessHandler;
+import com.taskflowpro.shared.security.apikey.ApiKeyAuthenticationFilter;
+import com.taskflowpro.shared.security.billing.SubscriptionGateFilter;
 import com.taskflowpro.shared.security.jwt.JwtAuthenticationFilter;
 import com.taskflowpro.shared.security.ratelimit.RateLimitFilter;
 import lombok.RequiredArgsConstructor;
@@ -34,9 +38,13 @@ import java.util.List;
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final ApiKeyAuthenticationFilter apiKeyAuthenticationFilter;
+    private final SubscriptionGateFilter subscriptionGateFilter;
     private final RateLimitFilter rateLimitFilter;
     private final UserDetailsService userDetailsService;
     private final AppProperties appProperties;
+    private final CustomOAuth2UserService customOAuth2UserService;
+    private final OAuth2AuthenticationSuccessHandler oAuth2SuccessHandler;
 
     private static final String[] PUBLIC_ENDPOINTS = {
         "/api/v1/auth/login",
@@ -46,6 +54,7 @@ public class SecurityConfig {
         "/api/v1/auth/verify-email",
         "/api/v1/auth/forgot-password",
         "/api/v1/auth/reset-password",
+        "/api/v1/auth/oauth2/exchange",
         "/api/v1/invitations/preview",
         "/actuator/health",
         "/actuator/info",
@@ -58,14 +67,23 @@ public class SecurityConfig {
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .csrf(AbstractHttpConfigurer::disable)
             .sessionManagement(session -> session
-                .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                .requestMatchers("/api/v1/billing/webhook").permitAll()
+                .requestMatchers("/oauth2/**", "/login/oauth2/**").permitAll()
                 .anyRequest().authenticated())
             .authenticationProvider(authenticationProvider())
             .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterBefore(apiKeyAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterAfter(subscriptionGateFilter, JwtAuthenticationFilter.class)
+            .oauth2Login(oauth2 -> oauth2
+                .userInfoEndpoint(userInfo -> userInfo
+                    .userService(customOAuth2UserService))
+                .successHandler(oAuth2SuccessHandler)
+                .failureUrl("/api/v1/auth/oauth2/failure"))
             .headers(headers -> {
                 headers.frameOptions(frame -> frame.deny());
                 headers.xssProtection(xss -> xss.disable());
@@ -110,6 +128,7 @@ public class SecurityConfig {
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", config);
+        source.registerCorsConfiguration("/oauth2/**", config);
         return source;
     }
 
