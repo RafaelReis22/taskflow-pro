@@ -57,6 +57,12 @@ public class AuditLog {
     @Builder.Default
     private Map<String, Object> details = Map.of();
 
+    @Column(name = "resource_id")
+    private UUID resourceId;
+
+    @Column(name = "resource_type", length = 50)
+    private String resourceType;
+
     @Column(name = "correlation_id", length = 36)
     private String correlationId;
 
