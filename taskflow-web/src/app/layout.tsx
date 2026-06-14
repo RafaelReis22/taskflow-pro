@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import Script from "next/script";
 import { Toaster } from "sonner";
 import { Providers } from "@/components/layout/Providers";
+import { CookieConsent } from "@/components/ui/CookieConsent";
 import "@/styles/globals.css";
 
 const inter = Inter({
@@ -41,6 +42,7 @@ export default function RootLayout({
           {children}
           <Toaster richColors position="top-right" />
         </Providers>
+        <CookieConsent />
         <Script id="tawk-to" strategy="lazyOnload">{`
           var Tawk_API=Tawk_API||{}, Tawk_LoadStart=new Date();
           (function(){

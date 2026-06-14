@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -32,23 +33,29 @@ function GoogleIcon() {
   );
 }
 
+interface MfaStep {
+  required: true;
+  userId: string;
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const setUser = useAuthStore((s) => s.setUser);
+  const [mfaStep, setMfaStep] = useState<MfaStep | null>(null);
+  const [mfaCode, setMfaCode] = useState("");
+  const [mfaLoading, setMfaLoading] = useState(false);
 
   const {
     register,
     handleSubmit,
-    getValues,
     formState: { errors, isSubmitting },
   } = useForm<FormData>({ resolver: zodResolver(schema) });
 
   async function onSubmit(data: FormData) {
     try {
-      // Verificar SSO antes de tentar login com senha
       const email = data.email;
       try {
-        const ssoRes = await apiClient.get(`/auth/sso/check?email=${encodeURIComponent(email)}`);
+        const ssoRes = await apiClient.get<{ hasSso?: boolean; redirectUrl?: string }>(`/auth/sso/check?email=${encodeURIComponent(email)}`);
         if (ssoRes.data?.hasSso && ssoRes.data?.redirectUrl) {
           window.location.href = ssoRes.data.redirectUrl;
           return;
@@ -57,8 +64,12 @@ export default function LoginPage() {
         // SSO check falhou — prosseguir com login normal
       }
 
-      const response = await apiClient.post<{ user: User }>("/auth/login", data);
-      setUser(response.data.user);
+      const response = await apiClient.post<{ user?: User; mfaRequired?: boolean; userId?: string }>("/auth/login", data);
+      if (response.data?.mfaRequired && response.data?.userId) {
+        setMfaStep({ required: true, userId: response.data.userId });
+        return;
+      }
+      if (response.data?.user) setUser(response.data.user);
       router.push("/dashboard");
       router.refresh();
     } catch (err) {
@@ -66,8 +77,69 @@ export default function LoginPage() {
     }
   }
 
+  async function onMfaSubmit() {
+    if (!mfaStep || mfaCode.length !== 6) return;
+    setMfaLoading(true);
+    try {
+      const response = await apiClient.post<{ user: User }>("/auth/mfa/verify", {
+        userId: mfaStep.userId,
+        code: parseInt(mfaCode, 10),
+      });
+      setUser(response.data.user);
+      router.push("/dashboard");
+      router.refresh();
+    } catch {
+      toast.error("Código inválido. Tente novamente.");
+    } finally {
+      setMfaLoading(false);
+    }
+  }
+
   function handleGoogleLogin() {
     window.location.href = "/api/auth/oauth2/google";
+  }
+
+  if (mfaStep) {
+    return (
+      <div className="space-y-8">
+        <div className="space-y-2">
+          <h1 className="text-3xl font-bold tracking-tight text-[var(--color-text)]">
+            Verificação em 2 etapas
+          </h1>
+          <p className="text-[var(--color-text-muted)]">
+            Abra seu app de autenticação e insira o código de 6 dígitos.
+          </p>
+        </div>
+        <div className="space-y-5">
+          <input
+            type="text"
+            inputMode="numeric"
+            maxLength={6}
+            placeholder="000000"
+            value={mfaCode}
+            autoFocus
+            onChange={e => setMfaCode(e.target.value.replace(/\D/g, ""))}
+            className="w-full px-4 py-3 border border-slate-300 rounded-lg text-center text-2xl tracking-[0.5em] font-mono"
+          />
+          <Button
+            type="button"
+            className="w-full"
+            loading={mfaLoading}
+            disabled={mfaCode.length !== 6}
+            onClick={onMfaSubmit}
+          >
+            Verificar
+          </Button>
+          <button
+            type="button"
+            onClick={() => { setMfaStep(null); setMfaCode(""); }}
+            className="w-full text-sm text-[var(--color-text-muted)] hover:underline"
+          >
+            Voltar ao login
+          </button>
+        </div>
+      </div>
+    );
   }
 
   return (

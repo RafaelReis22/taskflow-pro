@@ -16,6 +16,7 @@ import {
   ChevronRight,
   Key,
   Lock,
+  ShieldCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
@@ -99,6 +100,22 @@ export function Sidebar() {
               </Link>
             );
           })}
+          <Link
+            href="/dashboard/settings/security"
+            aria-current={pathname.startsWith("/dashboard/settings/security") ? "page" : undefined}
+            className={cn(
+              "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-100",
+              pathname.startsWith("/dashboard/settings/security")
+                ? "bg-[var(--color-accent)]/10 text-[var(--color-accent)]"
+                : "text-[var(--color-text-muted)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text)]"
+            )}
+          >
+            <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
+            Segurança
+            {pathname.startsWith("/dashboard/settings/security") && (
+              <ChevronRight className="ml-auto size-3 opacity-60" aria-hidden="true" />
+            )}
+          </Link>
           {isOwner && (
             <Link
               href="/dashboard/settings/sso"

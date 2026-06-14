@@ -9,6 +9,12 @@ interface TopbarProps {
   children?: React.ReactNode;
 }
 
+function triggerSearch() {
+  window.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true })
+  );
+}
+
 export function Topbar({ title, children }: TopbarProps) {
   return (
     <header className="flex h-14 shrink-0 items-center gap-4 border-b border-[var(--color-border)] bg-[var(--color-surface)] px-6">
@@ -20,6 +26,7 @@ export function Topbar({ title, children }: TopbarProps) {
       {children}
       <div className="ml-auto flex items-center gap-2">
         <button
+          onClick={triggerSearch}
           className={cn(
             "flex items-center gap-2 h-9 px-3 rounded-lg text-sm",
             "text-[var(--color-text-muted)] bg-[var(--color-surface-raised)] border border-[var(--color-border)]",
