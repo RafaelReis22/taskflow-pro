@@ -24,10 +24,17 @@ export default function RefundPage() {
       </header>
 
       <main className="mx-auto max-w-3xl px-6 py-16">
-        <h1 className="text-3xl font-bold mb-2">Política de Reembolso e Cancelamento</h1>
-        <p className="text-slate-400 text-sm mb-10">Última atualização: Julho de 2026</p>
+        <div className="relative mb-10 overflow-hidden rounded-2xl">
+          <div
+            className="pointer-events-none absolute -top-20 -left-10 h-56 w-56 rounded-full blur-3xl"
+            aria-hidden="true"
+            style={{ background: "radial-gradient(circle, oklch(65% 0.19 265 / 0.2), transparent 70%)" }}
+          />
+          <h1 className="relative text-3xl font-bold mb-2">Política de Reembolso e Cancelamento</h1>
+          <p className="relative text-slate-500 dark:text-slate-400 text-sm">Última atualização: Julho de 2026</p>
+        </div>
 
-        <div className="space-y-8 text-slate-300 leading-relaxed">
+        <div className="space-y-8 text-slate-600 dark:text-slate-300 leading-relaxed">
           <section>
             <h2 className="text-xl font-semibold text-slate-900 dark:text-white mb-3">1. Cancelamento</h2>
             <p>Você pode cancelar sua assinatura a qualquer momento pelo portal de cobrança em <strong>/dashboard/billing</strong>, sem multa ou taxa de cancelamento. O acesso aos recursos pagos permanece ativo até o fim do período já pago; ao final desse período, a organização é automaticamente rebaixada ao plano gratuito.</p>

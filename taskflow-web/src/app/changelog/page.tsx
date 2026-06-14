@@ -82,9 +82,14 @@ export default function ChangelogPage() {
       </header>
 
       <main className="max-w-3xl mx-auto px-6 py-12">
-        <div className="mb-10">
-          <h1 className="text-3xl font-bold text-slate-900">Changelog</h1>
-          <p className="text-slate-500 mt-2">Acompanhe as novidades e melhorias do TaskFlow Pro.</p>
+        <div className="relative mb-10 overflow-hidden rounded-2xl">
+          <div
+            className="pointer-events-none absolute -top-20 -left-10 h-56 w-56 rounded-full blur-3xl"
+            aria-hidden="true"
+            style={{ background: "radial-gradient(circle, oklch(65% 0.19 265 / 0.18), transparent 70%)" }}
+          />
+          <h1 className="relative text-3xl font-bold text-slate-900">Changelog</h1>
+          <p className="relative text-slate-500 mt-2">Acompanhe as novidades e melhorias do TaskFlow Pro.</p>
         </div>
 
         {/* Timeline */}

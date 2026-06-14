@@ -57,10 +57,17 @@ export default function SupportPage() {
       </header>
 
       <main className="mx-auto max-w-3xl px-6 py-16">
-        <h1 className="text-3xl font-bold mb-2">Suporte</h1>
-        <p className="text-slate-400 text-sm mb-10">
-          Estamos aqui para ajudar. Veja abaixo como falar com a gente e as dúvidas mais comuns.
-        </p>
+        <div className="relative mb-10 overflow-hidden rounded-2xl">
+          <div
+            className="pointer-events-none absolute -top-20 -left-10 h-56 w-56 rounded-full blur-3xl"
+            aria-hidden="true"
+            style={{ background: "radial-gradient(circle, oklch(65% 0.19 265 / 0.2), transparent 70%)" }}
+          />
+          <h1 className="relative text-3xl font-bold mb-2">Suporte</h1>
+          <p className="relative text-slate-500 dark:text-slate-400 text-sm">
+            Estamos aqui para ajudar. Veja abaixo como falar com a gente e as dúvidas mais comuns.
+          </p>
+        </div>
 
         <div className="mb-12 grid gap-4 sm:grid-cols-3">
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-5">
@@ -73,12 +80,12 @@ export default function SupportPage() {
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-5">
             <Clock className="mb-3 h-5 w-5 text-indigo-500" />
             <p className="text-sm font-semibold text-slate-900 dark:text-white mb-1">Tempo de resposta</p>
-            <p className="text-sm text-slate-400">Até 2 dias úteis (planos pagos têm prioridade)</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">Até 2 dias úteis (planos pagos têm prioridade)</p>
           </div>
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-5">
             <MessageCircle className="mb-3 h-5 w-5 text-indigo-500" />
             <p className="text-sm font-semibold text-slate-900 dark:text-white mb-1">Chat</p>
-            <p className="text-sm text-slate-400">Disponível dentro do app para usuários autenticados</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">Disponível dentro do app para usuários autenticados</p>
           </div>
         </div>
 
@@ -87,7 +94,7 @@ export default function SupportPage() {
           {FAQ.map(({ question, answer }) => (
             <div key={question} className="border-b border-slate-200 dark:border-slate-800 pb-5">
               <p className="font-medium text-slate-900 dark:text-white mb-2">{question}</p>
-              <p className="text-sm text-slate-400 leading-relaxed">{answer}</p>
+              <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{answer}</p>
             </div>
           ))}
         </div>
