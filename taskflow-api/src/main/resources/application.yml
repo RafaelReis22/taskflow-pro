@@ -287,3 +287,10 @@ app:
   export:
     max-concurrent-exports-per-org: 5
     export-file-ttl-hours: 1
+
+focusnfe:
+  enabled: ${FOCUSNFE_ENABLED:false}
+  token: ${FOCUSNFE_TOKEN:}
+  base-url: ${FOCUSNFE_BASE_URL:https://homologacao.focusnfe.com.br/v2}
+  prestador-cnpj: ${FOCUSNFE_PRESTADOR_CNPJ:}
+  prestador-inscricao-municipal: ${FOCUSNFE_PRESTADOR_INSCRICAO_MUNICIPAL:}

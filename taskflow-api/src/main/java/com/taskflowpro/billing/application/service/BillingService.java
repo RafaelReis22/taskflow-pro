@@ -60,6 +60,10 @@ public class BillingService {
                             com.stripe.param.checkout.SessionCreateParams.builder()
                                     .setMode(com.stripe.param.checkout.SessionCreateParams.Mode.SUBSCRIPTION)
                                     .setCustomer(customerId)
+                                    .addPaymentMethodType(
+                                            com.stripe.param.checkout.SessionCreateParams.PaymentMethodType.CARD)
+                                    .addPaymentMethodType(
+                                            com.stripe.param.checkout.SessionCreateParams.PaymentMethodType.PIX)
                                     .addLineItem(com.stripe.param.checkout.SessionCreateParams.LineItem.builder()
                                             .setPrice(priceId)
                                             .setQuantity(1L)
