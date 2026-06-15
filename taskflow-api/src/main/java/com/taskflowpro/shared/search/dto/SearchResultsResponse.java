@@ -7,6 +7,11 @@ public record SearchResultsResponse(
     List<ProjectSearchResult> projects,
     int total
 ) {
+    public SearchResultsResponse {
+        tasks = List.copyOf(tasks);
+        projects = List.copyOf(projects);
+    }
+
     public static SearchResultsResponse empty() {
         return new SearchResultsResponse(List.of(), List.of(), 0);
     }

@@ -7,6 +7,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Base64;
@@ -91,7 +92,8 @@ public class NfseService {
             String json = objectMapper.writeValueAsString(payload);
 
             HttpClient client = HttpClient.newHttpClient();
-            String credentials = Base64.getEncoder().encodeToString((focusNfeToken + ":").getBytes());
+            String credentials = Base64.getEncoder()
+                    .encodeToString((focusNfeToken + ":").getBytes(StandardCharsets.UTF_8));
 
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(baseUrl + "/nfse?ref=" + reference))

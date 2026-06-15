@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useEffect } from "react";
 
 interface TaskResult {
@@ -105,7 +106,7 @@ export function SearchModal() {
             <div className="p-2">
               <p className="text-xs font-medium text-slate-400 uppercase tracking-wider px-3 py-2">Projetos</p>
               {results.projects.map(p => (
-                <a
+                <Link
                   key={p.id}
                   href={`/dashboard/projects/${p.id}`}
                   onClick={() => { setOpen(false); setQuery(""); }}
@@ -118,7 +119,7 @@ export function SearchModal() {
                     <p className="text-sm font-medium text-slate-900">{p.name}</p>
                     <p className="text-xs text-slate-400">{p.memberCount} membros</p>
                   </div>
-                </a>
+                </Link>
               ))}
             </div>
           )}
@@ -127,7 +128,7 @@ export function SearchModal() {
             <div className="p-2">
               <p className="text-xs font-medium text-slate-400 uppercase tracking-wider px-3 py-2">Tarefas</p>
               {results.tasks.map(t => (
-                <a
+                <Link
                   key={t.id}
                   href="/dashboard/projects"
                   onClick={() => { setOpen(false); setQuery(""); }}
@@ -138,7 +139,7 @@ export function SearchModal() {
                     <p className="text-sm text-slate-900 truncate">{t.title}</p>
                     <p className="text-xs text-slate-400">{t.projectName}</p>
                   </div>
-                </a>
+                </Link>
               ))}
             </div>
           )}

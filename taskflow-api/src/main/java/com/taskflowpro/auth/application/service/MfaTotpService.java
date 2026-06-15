@@ -58,7 +58,7 @@ public class MfaTotpService {
     public List<String> generateBackupCodes() {
         List<String> codes = new ArrayList<>(BACKUP_CODE_COUNT);
         for (int i = 0; i < BACKUP_CODE_COUNT; i++) {
-            long value = Math.abs(secureRandom.nextLong()) % pow10(BACKUP_CODE_DIGITS);
+            long value = secureRandom.nextLong(pow10(BACKUP_CODE_DIGITS));
             codes.add(String.format("%0" + BACKUP_CODE_DIGITS + "d", value));
         }
         return codes;

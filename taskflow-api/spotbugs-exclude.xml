@@ -270,4 +270,19 @@
         <Bug pattern="EI_EXPOSE_REP2"/>
         <Class name="com.taskflowpro.shared.security.billing.SubscriptionGateFilter"/>
     </Match>
+    <!-- NFS-e module: ObjectMapper e JdbcTemplate são singletons Spring — sem exposição -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.nfse\..*"/>
+    </Match>
+    <!-- Drip email module: JdbcTemplate é singleton Spring — sem exposição -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="com.taskflowpro.drip.application.service.DripEmailScheduler"/>
+    </Match>
+    <!-- shared.search.dto: record com compact constructor List.copyOf() -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.shared\.search\..*"/>
+    </Match>
 </FindBugsFilter>
