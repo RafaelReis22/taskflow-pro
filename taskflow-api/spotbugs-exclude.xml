@@ -285,4 +285,12 @@
         <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
         <Class name="~com\.taskflowpro\.shared\.search\..*"/>
     </Match>
+    <!--
+        EI_EXPOSE_REP2 em DashboardService: JdbcTemplate e OrganizationMemberRepositoryPort
+        são singletons Spring injetados via construtor — sem exposição a código não confiável.
+    -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="com.taskflowpro.shared.dashboard.DashboardService"/>
+    </Match>
 </FindBugsFilter>

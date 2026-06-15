@@ -18,6 +18,7 @@ import java.util.UUID;
 public class NotificationService {
 
     private final NotificationRepositoryPort notificationRepository;
+    private final NotificationPublisher notificationPublisher;
 
     @Transactional
     public NotificationResponse create(CreateNotificationRequest request) {
@@ -30,7 +31,9 @@ public class NotificationService {
             .entityId(request.entityId())
             .read(false)
             .build();
-        return NotificationResponse.from(notificationRepository.save(notification));
+        NotificationResponse response = NotificationResponse.from(notificationRepository.save(notification));
+        notificationPublisher.push(request.userId(), response);
+        return response;
     }
 
     @Transactional(readOnly = true)
