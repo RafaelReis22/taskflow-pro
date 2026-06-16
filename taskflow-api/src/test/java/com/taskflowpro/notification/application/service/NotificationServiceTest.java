@@ -4,6 +4,7 @@ import com.taskflowpro.notification.application.dto.request.CreateNotificationRe
 import com.taskflowpro.notification.application.dto.response.NotificationResponse;
 import com.taskflowpro.notification.application.dto.response.UnreadCountResponse;
 import com.taskflowpro.notification.application.port.out.NotificationRepositoryPort;
+import com.taskflowpro.notification.application.service.NotificationPublisher;
 import com.taskflowpro.notification.domain.entity.Notification;
 import com.taskflowpro.notification.domain.enums.NotificationType;
 import com.taskflowpro.shared.exception.ResourceNotFoundException;
@@ -33,11 +34,14 @@ class NotificationServiceTest {
     @Mock
     NotificationRepositoryPort notificationRepository;
 
+    @Mock
+    NotificationPublisher notificationPublisher;
+
     private NotificationService service;
 
     @BeforeEach
     void setUp() {
-        service = new NotificationService(notificationRepository);
+        service = new NotificationService(notificationRepository, notificationPublisher);
     }
 
     @Nested

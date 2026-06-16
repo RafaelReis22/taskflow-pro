@@ -49,6 +49,7 @@ class TaskServiceTest {
     @Mock ProjectMemberRepositoryPort projectMemberRepository;
     @Mock UserRepositoryPort userRepository;
     @Mock ApplicationEventPublisher eventPublisher;
+    @Mock TaskAssignedEmailHandler taskAssignedEmailHandler;
 
     private TaskService service;
 
@@ -56,7 +57,7 @@ class TaskServiceTest {
     void setUp() {
         service = new TaskService(
             taskRepository, projectRepository, projectMemberRepository,
-            userRepository, eventPublisher);
+            userRepository, eventPublisher, taskAssignedEmailHandler);
     }
 
     @Nested
