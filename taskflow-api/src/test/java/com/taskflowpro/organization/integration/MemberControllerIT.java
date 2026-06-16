@@ -13,7 +13,6 @@ import com.taskflowpro.user.domain.entity.User;
 import com.taskflowpro.user.domain.enums.UserStatus;
 import com.taskflowpro.user.infrastructure.persistence.UserJpaRepository;
 import jakarta.servlet.http.Cookie;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -39,14 +38,6 @@ class MemberControllerIT extends AbstractIntegrationTest {
     @Autowired OrganizationMemberJpaRepository orgMemberRepository;
     @Autowired OrganizationJpaRepository organizationRepository;
     @Autowired PasswordEncoder passwordEncoder;
-
-    @BeforeEach
-    void limparBanco() {
-        orgMemberRepository.deleteAll();
-        organizationRepository.deleteAll();
-        emailVerificationRepository.deleteAll();
-        userRepository.deleteAll();
-    }
 
     @Nested
     @DisplayName("GET /api/v1/organizations/{orgId}/members")

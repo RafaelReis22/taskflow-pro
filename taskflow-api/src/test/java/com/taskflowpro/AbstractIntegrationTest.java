@@ -11,6 +11,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
@@ -57,18 +59,26 @@ public abstract class AbstractIntegrationTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
+    private PlatformTransactionManager transactionManager;
+
+    @Autowired
     private RedisTemplate<String, Object> redisTemplate;
 
+    // TransactionTemplate garante COMMIT mesmo com hikari.auto-commit=false
     @BeforeEach
     protected void truncarTabelas() {
-        jdbcTemplate.execute(
-            "TRUNCATE TABLE webhook_deliveries, webhooks, exports, attachments, " +
-            "task_comments, task_assignees, tasks, labels, " +
-            "project_members, projects, invitations, " +
-            "organization_members, activity_logs, subscriptions, organizations, " +
-            "notifications, audit_logs, refresh_tokens, password_reset_tokens, " +
-            "email_verification_tokens, users RESTART IDENTITY CASCADE"
-        );
+        new TransactionTemplate(transactionManager).execute(status -> {
+            jdbcTemplate.execute(
+                "TRUNCATE TABLE drip_email_log, nfse_emissions, api_keys, sso_configs, " +
+                "webhook_deliveries, webhooks, exports, attachments, " +
+                "task_comments, task_assignees, tasks, labels, " +
+                "project_members, projects, invitations, " +
+                "organization_members, activity_logs, subscriptions, organizations, " +
+                "notifications, audit_logs, refresh_tokens, password_reset_tokens, " +
+                "email_verification_tokens, users RESTART IDENTITY CASCADE"
+            );
+            return null;
+        });
     }
 
     @AfterEach

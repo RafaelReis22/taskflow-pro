@@ -14,13 +14,39 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: "TaskFlow Pro",
+    default: "TaskFlow Pro — Gestão de Projetos Moderna",
     template: "%s | TaskFlow Pro",
   },
-  description: "Enterprise project management platform for modern teams.",
+  description:
+    "Plataforma SaaS de gerenciamento de projetos para equipes modernas. Kanban, colaboração em tempo real, automações, relatórios e segurança enterprise. Comece grátis.",
+  keywords: [
+    "gestão de projetos",
+    "kanban",
+    "saas",
+    "gerenciamento de tarefas",
+    "colaboração em equipe",
+    "lgpd",
+  ],
+  authors: [{ name: "TaskFlow Pro" }],
+  creator: "TaskFlow Pro",
+  metadataBase: new URL("https://taskflowpro.com.br"),
+  openGraph: {
+    type: "website",
+    locale: "pt_BR",
+    siteName: "TaskFlow Pro",
+    title: "TaskFlow Pro — Gestão de Projetos Moderna",
+    description:
+      "Plataforma SaaS de gerenciamento de projetos com Kanban, notificações em tempo real, webhooks e conformidade LGPD.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "TaskFlow Pro — Gestão de Projetos Moderna",
+    description: "Plataforma SaaS de gestão de projetos para equipes modernas.",
+  },
   robots: {
     index: true,
     follow: true,
+    googleBot: { index: true, follow: true },
   },
 };
 

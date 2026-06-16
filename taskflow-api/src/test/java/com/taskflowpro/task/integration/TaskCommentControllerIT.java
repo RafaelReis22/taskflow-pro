@@ -22,7 +22,6 @@ import com.taskflowpro.user.domain.entity.User;
 import com.taskflowpro.user.domain.enums.UserStatus;
 import com.taskflowpro.user.infrastructure.persistence.UserJpaRepository;
 import jakarta.servlet.http.Cookie;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -53,19 +52,6 @@ class TaskCommentControllerIT extends AbstractIntegrationTest {
     @Autowired TaskCommentJpaRepository taskCommentRepository;
     @Autowired TaskJpaRepository taskRepository;
     @Autowired PasswordEncoder passwordEncoder;
-
-    @BeforeEach
-    void limparBanco() {
-        taskAssigneeRepository.deleteAll();
-        taskCommentRepository.deleteAll();
-        taskRepository.deleteAll();
-        projectMemberRepository.deleteAll();
-        projectRepository.deleteAll();
-        orgMemberRepository.deleteAll();
-        organizationRepository.deleteAll();
-        emailVerificationRepository.deleteAll();
-        userRepository.deleteAll();
-    }
 
     @Nested
     @DisplayName("POST /api/v1/organizations/{orgId}/projects/{projectId}/tasks/{taskId}/comments")

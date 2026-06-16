@@ -23,7 +23,6 @@ import com.taskflowpro.user.domain.entity.User;
 import com.taskflowpro.user.domain.enums.UserStatus;
 import com.taskflowpro.user.infrastructure.persistence.UserJpaRepository;
 import jakarta.servlet.http.Cookie;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -54,20 +53,6 @@ class AttachmentControllerIT extends AbstractIntegrationTest {
     @Autowired TaskJpaRepository taskRepository;
     @Autowired AttachmentJpaRepository attachmentRepository;
     @Autowired PasswordEncoder passwordEncoder;
-
-    @BeforeEach
-    void limparBanco() {
-        attachmentRepository.deleteAll();
-        taskAssigneeRepository.deleteAll();
-        taskCommentRepository.deleteAll();
-        taskRepository.deleteAll();
-        projectMemberRepository.deleteAll();
-        projectRepository.deleteAll();
-        orgMemberRepository.deleteAll();
-        organizationRepository.deleteAll();
-        emailVerificationRepository.deleteAll();
-        userRepository.deleteAll();
-    }
 
     @Nested
     @DisplayName("GET /api/v1/organizations/{orgId}/attachments/{entityType}/{entityId}")

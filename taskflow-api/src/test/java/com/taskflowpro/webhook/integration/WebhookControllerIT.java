@@ -16,7 +16,6 @@ import com.taskflowpro.webhook.domain.enums.WebhookEventType;
 import com.taskflowpro.webhook.infrastructure.persistence.WebhookDeliveryJpaRepository;
 import com.taskflowpro.webhook.infrastructure.persistence.WebhookJpaRepository;
 import jakarta.servlet.http.Cookie;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -45,16 +44,6 @@ class WebhookControllerIT extends AbstractIntegrationTest {
     @Autowired WebhookDeliveryJpaRepository webhookDeliveryRepository;
     @Autowired WebhookJpaRepository webhookRepository;
     @Autowired PasswordEncoder passwordEncoder;
-
-    @BeforeEach
-    void limparBanco() {
-        webhookDeliveryRepository.deleteAll();
-        webhookRepository.deleteAll();
-        orgMemberRepository.deleteAll();
-        organizationRepository.deleteAll();
-        emailVerificationRepository.deleteAll();
-        userRepository.deleteAll();
-    }
 
     @Nested
     @DisplayName("POST /api/v1/organizations/{orgId}/webhooks")

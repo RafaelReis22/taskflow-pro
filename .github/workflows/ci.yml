@@ -124,16 +124,18 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Type Check
-        run: npm run type-check
-
-      - name: Unit Tests
-        run: npm run test:unit -- --coverage
-
       - name: Build
         run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: 1
+
+      - name: Type Check
+        run: npm run type-check
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+
+      - name: Unit Tests
+        run: npm run test:unit -- --coverage
 
       - name: Upload Build Artifact
         uses: actions/upload-artifact@v4

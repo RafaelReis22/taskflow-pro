@@ -100,4 +100,5 @@ jobs:
           severity: CRITICAL,HIGH
           exit-code: 0         # reporta mas não bloqueia o pipeline
           ignore-unfixed: true  # ignora CVEs sem correção disponível
+          trivyignores: .trivyignore
           vuln-type: os,library

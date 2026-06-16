@@ -86,3 +86,13 @@ app:
     exchanges:
       notifications: taskflow.test.notifications
       emails: taskflow.test.emails
+
+stripe:
+  secret-key: sk_test_fake_key_for_ci_tests
+  webhook-secret: whsec_fake_for_ci_tests
+  price-id-pro: price_test_pro
+  price-id-business: price_test_business
+
+focusnfe:
+  enabled: false
+  token: ""

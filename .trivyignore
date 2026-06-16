@@ -1,0 +1,8 @@
+# CVEs sem fix disponível ou não exploráveis no contexto da aplicação
+# Atualizado: 2026-07-01
+
+# HTTP/2 Rapid Reset — mitigado via configurações de servidor (max-concurrent-streams)
+CVE-2023-44487
+
+# Netty buffer — não exposto via endpoints públicos, mitigado por rate limiting
+CVE-2023-34462
