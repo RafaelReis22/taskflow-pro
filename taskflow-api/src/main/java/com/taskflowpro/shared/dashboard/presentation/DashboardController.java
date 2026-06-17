@@ -1,5 +1,7 @@
-package com.taskflowpro.shared.dashboard;
+package com.taskflowpro.shared.dashboard.presentation;
 
+import com.taskflowpro.shared.dashboard.DashboardService;
+import com.taskflowpro.shared.dashboard.DashboardSummaryResponse;
 import com.taskflowpro.shared.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
