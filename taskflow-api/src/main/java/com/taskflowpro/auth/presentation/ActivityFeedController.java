@@ -1,7 +1,7 @@
 package com.taskflowpro.auth.presentation;
 
+import com.taskflowpro.auth.application.service.ActivityFeedService;
 import com.taskflowpro.auth.domain.entity.AuditLog;
-import com.taskflowpro.auth.infrastructure.persistence.AuditLogJpaRepository;
 import com.taskflowpro.shared.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -27,7 +27,7 @@ public class ActivityFeedController {
 
     private static final int DEFAULT_PAGE_SIZE = 20;
 
-    private final AuditLogJpaRepository auditLogRepository;
+    private final ActivityFeedService activityFeedService;
 
     @Operation(summary = "Listar atividades de um projeto")
     @GetMapping
@@ -35,8 +35,8 @@ public class ActivityFeedController {
             @PathVariable UUID projectId,
             @RequestParam(defaultValue = "0") int page) {
 
-        Page<Map<String, Object>> feed = auditLogRepository
-            .findByResourceIdOrderByCreatedAtDesc(projectId, PageRequest.of(page, DEFAULT_PAGE_SIZE))
+        Page<Map<String, Object>> feed = activityFeedService
+            .findByResourceId(projectId, PageRequest.of(page, DEFAULT_PAGE_SIZE))
             .map(this::toResponse);
 
         return ResponseEntity.ok(ApiResponse.ok(feed));

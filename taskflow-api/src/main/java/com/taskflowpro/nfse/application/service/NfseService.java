@@ -1,8 +1,8 @@
 package com.taskflowpro.nfse.application.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.taskflowpro.nfse.application.port.out.NfseEmissionRepositoryPort;
 import com.taskflowpro.nfse.domain.entity.NfseEmission;
-import com.taskflowpro.nfse.infrastructure.persistence.NfseEmissionJpaRepository;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -42,7 +42,7 @@ public class NfseService {
     private static final int HTTP_STATUS_ACCEPTED = 202;
     private static final double CENTAVOS_PARA_REAIS = 100.0;
 
-    private final NfseEmissionJpaRepository repository;
+    private final NfseEmissionRepositoryPort repository;
     private final ObjectMapper objectMapper;
 
     @Value("${focusnfe.token:}")

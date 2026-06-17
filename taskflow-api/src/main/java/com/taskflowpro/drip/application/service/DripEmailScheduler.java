@@ -1,7 +1,7 @@
 package com.taskflowpro.drip.application.service;
 
+import com.taskflowpro.drip.application.port.out.DripEmailLogRepositoryPort;
 import com.taskflowpro.drip.domain.entity.DripEmailLog;
-import com.taskflowpro.drip.infrastructure.persistence.DripEmailLogJpaRepository;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -23,7 +23,7 @@ public class DripEmailScheduler {
     private static final String TYPE_DAY12 = "ONBOARDING_DAY12";
     private static final int DAYS_WINDOW = 1;
 
-    private final DripEmailLogJpaRepository logRepository;
+    private final DripEmailLogRepositoryPort logRepository;
     private final DripEmailSender emailSender;
     private final JdbcTemplate jdbcTemplate;
 
