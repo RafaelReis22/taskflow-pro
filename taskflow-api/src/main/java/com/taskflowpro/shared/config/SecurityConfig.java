@@ -7,6 +7,7 @@ import com.taskflowpro.shared.security.billing.SubscriptionGateFilter;
 import com.taskflowpro.shared.security.jwt.JwtAuthenticationFilter;
 import com.taskflowpro.shared.security.ratelimit.RateLimitFilter;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -22,6 +23,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
@@ -62,8 +64,11 @@ public class SecurityConfig {
     };
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        return http
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            ObjectProvider<ClientRegistrationRepository> clientRegistrationRepo) throws Exception {
+
+        http
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .csrf(AbstractHttpConfigurer::disable)
             .sessionManagement(session -> session
@@ -79,11 +84,6 @@ public class SecurityConfig {
             .addFilterBefore(apiKeyAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterAfter(subscriptionGateFilter, JwtAuthenticationFilter.class)
-            .oauth2Login(oauth2 -> oauth2
-                .userInfoEndpoint(userInfo -> userInfo
-                    .userService(customOAuth2UserService))
-                .successHandler(oAuth2SuccessHandler)
-                .failureUrl("/api/v1/auth/oauth2/failure"))
             .headers(headers -> {
                 headers.frameOptions(frame -> frame.deny());
                 headers.xssProtection(xss -> xss.disable());
@@ -109,8 +109,17 @@ public class SecurityConfig {
                     response.setStatus(403);
                     response.setContentType("application/json");
                     response.getWriter().write("{\"error\":\"Forbidden\",\"status\":403}");
-                }))
-            .build();
+                }));
+
+        if (clientRegistrationRepo.getIfAvailable() != null) {
+            http.oauth2Login(oauth2 -> oauth2
+                .userInfoEndpoint(userInfo -> userInfo
+                    .userService(customOAuth2UserService))
+                .successHandler(oAuth2SuccessHandler)
+                .failureUrl("/api/v1/auth/oauth2/failure"));
+        }
+
+        return http.build();
     }
 
     @Bean
