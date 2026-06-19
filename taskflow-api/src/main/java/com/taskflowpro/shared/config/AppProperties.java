@@ -85,12 +85,23 @@ public class AppProperties {
 
     @Data
     public static class Storage {
+        private String type = "local";
         private String location = "/tmp/taskflow-attachments";
         private long maxFileSizeBytes = 52428800L;
         private java.util.List<String> allowedMimeTypes = java.util.List.of(
             "image/jpeg", "image/png", "image/webp", "image/gif",
             "application/pdf"
         );
+        private S3 s3 = new S3();
+
+        @Data
+        public static class S3 {
+            private String bucket;
+            private String region = "auto";
+            private String endpoint;
+            private String accessKey;
+            private String secretKey;
+        }
     }
 
     @Data

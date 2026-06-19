@@ -1,6 +1,6 @@
 spring:
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:taskflow_dev}
+    url: jdbc:postgresql://${DB_HOST:127.0.0.1}:${DB_PORT:15432}/${DB_NAME:taskflow_dev}
     username: ${DB_USER:taskflow}
     password: ${DB_PASSWORD:taskflow_dev_pass}
     driver-class-name: org.postgresql.Driver
@@ -27,12 +27,19 @@ spring:
     properties:
       mail.smtp.auth: false
       mail.smtp.starttls.enable: false
+      mail.smtp.starttls.required: false
 
   data:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
-      password: ${REDIS_PASSWORD:}
+      password: ${REDIS_PASSWORD:redis_dev_pass}
+
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:taskflow}
+    password: ${RABBITMQ_PASSWORD:rabbitmq_dev_pass}
 
 logging:
   level:
@@ -51,9 +58,19 @@ springdoc:
     enabled: true
 
 management:
+  endpoint:
+    health:
+      show-details: always
+      show-components: always
   tracing:
     sampling:
       probability: 1.0
+
+otel:
+  traces:
+    exporter: none
+  logs:
+    exporter: none
 
 app:
   security:

@@ -124,7 +124,7 @@ otel:
   traces:
     exporter: otlp
   metrics:
-    exporter: prometheus
+    exporter: none
   logs:
     exporter: otlp
 
@@ -274,6 +274,7 @@ app:
       webhook-dlq: webhooks.dlq
       audit: audit.queue
   storage:
+    type: ${APP_STORAGE_TYPE:local}
     location: ${ATTACHMENT_STORAGE_PATH:/tmp/taskflow-attachments}
     max-file-size-bytes: 52428800  # 50MB
     allowed-mime-types:
@@ -284,6 +285,12 @@ app:
       - application/pdf
       - application/vnd.openxmlformats-officedocument.wordprocessingml.document
       - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+    s3:
+      bucket: ${S3_BUCKET:}
+      region: ${S3_REGION:auto}
+      endpoint: ${S3_ENDPOINT:}
+      access-key: ${S3_ACCESS_KEY:}
+      secret-key: ${S3_SECRET_KEY:}
   export:
     max-concurrent-exports-per-org: 5
     export-file-ttl-hours: 1

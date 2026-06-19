@@ -59,6 +59,7 @@ public class SecurityConfig {
         "/api/v1/auth/oauth2/exchange",
         "/api/v1/invitations/preview",
         "/actuator/health",
+        "/actuator/health/**",
         "/actuator/info",
         "/actuator/prometheus"
     };

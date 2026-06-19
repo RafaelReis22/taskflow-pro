@@ -92,7 +92,7 @@ chmod +x scripts/generate-keys.sh
 ### 2. Iniciar a infraestrutura
 
 ```bash
-docker-compose up -d postgres redis rabbitmq opa mailhog
+make infra-up
 ```
 
 ### 3. Backend
@@ -137,22 +137,31 @@ Copie o arquivo de exemplo e ajuste:
 
 ```bash
 cp taskflow-api/.env.example taskflow-api/.env
+cp taskflow-web/.env.example taskflow-web/.env.local
 ```
 
 Principais variáveis do backend:
 
 | Variável | Padrão | Descrição |
 |---|---|---|
-| `DB_URL` | `jdbc:postgresql://localhost:5432/taskflow` | URL do banco |
-| `DB_USERNAME` | `taskflow` | Usuário do banco |
+| `DB_HOST` | `127.0.0.1` | Host do banco em dev |
+| `DB_PORT` | `15432` | Porta do banco em dev fora do Docker |
+| `DB_PORT_HOST` | `15432` | Porta exposta pelo Docker Compose |
+| `DB_NAME` | `taskflow_dev` | Banco em dev |
+| `DATABASE_URL` | — | URL JDBC completa para produção |
+| `DB_USER` | `taskflow` | Usuário do banco |
 | `DB_PASSWORD` | — | Senha do banco |
 | `REDIS_HOST` | `localhost` | Host do Redis |
 | `REDIS_PASSWORD` | — | Senha do Redis |
 | `RABBITMQ_HOST` | `localhost` | Host do RabbitMQ |
-| `RABBITMQ_USER` | `guest` | Usuário do RabbitMQ |
-| `RABBITMQ_PASSWORD` | `guest` | Senha do RabbitMQ |
+| `RABBITMQ_USER` | `taskflow` | Usuário do RabbitMQ |
+| `RABBITMQ_PASSWORD` | — | Senha do RabbitMQ |
 | `FRONTEND_URL` | `http://localhost:3000` | URL do frontend (CORS) |
 | `ATTACHMENT_STORAGE_PATH` | `/tmp/taskflow-attachments` | Diretório de anexos |
+| `APP_STORAGE_TYPE` | `local` | `local` em dev ou `s3` em produção |
+| `S3_BUCKET` | — | Bucket S3/R2 de anexos |
+| `STRIPE_API_KEY` | — | Chave da API Stripe |
+| `STRIPE_WEBHOOK_SECRET` | — | Secret do webhook Stripe |
 
 > Segredos nunca são expostos em variáveis `NEXT_PUBLIC_`. Toda comunicação sensível passa exclusivamente pelo backend.
 
@@ -161,19 +170,22 @@ Principais variáveis do backend:
 ## Testes
 
 ```bash
-cd taskflow-api
-
 # Todos os testes unitários
-./mvnw test
+make api-test
 
-# Cobertura (relatório em target/site/jacoco/index.html)
-./mvnw verify
+# Validação rápida API + web
+make quality
 
-# SpotBugs
-./mvnw spotbugs:check
+# Cobertura e integração (relatório em taskflow-api/target/site/jacoco/index.html)
+make api-verify
+```
 
-# Checkstyle
-./mvnw checkstyle:check
+O Compose expõe o Postgres em `15432` para evitar conflito com Postgres local em `5432`.
+
+Se o Postgres local falhar com `FATAL: role "taskflow" does not exist`, você provavelmente está conectando no Postgres errado ou o volume Docker foi criado com outro usuário. Se não houver dados locais importantes:
+
+```bash
+make infra-reset
 ```
 
 ---
@@ -221,6 +233,13 @@ GitHub Actions com os seguintes pipelines:
 | **Security Scan** (CodeQL) | push em `main` e `develop` |
 | **OWASP Dependency Check** | push em `main` e `develop` |
 | **Docker — Build Image** | push em `main` |
+
+---
+
+## Lançamento Comercial
+
+Antes de vender publicamente, siga o checklist em [`docs/launch-readiness.md`](docs/launch-readiness.md).
+Para incidentes, restore e rotina de operação, use [`docs/operations/runbook.md`](docs/operations/runbook.md).
 
 ---
 
