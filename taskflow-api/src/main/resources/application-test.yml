@@ -88,10 +88,10 @@ app:
       emails: taskflow.test.emails
 
 stripe:
-  api-key: sk_test_fake_key_for_ci_tests
-  webhook-secret: whsec_fake_for_ci_tests
-  price-id-pro: price_test_pro
-  price-id-business: price_test_business
+  api-key: ""
+  webhook-secret: ""
+  price-id-pro: ""
+  price-id-business: ""
 
 focusnfe:
   enabled: false

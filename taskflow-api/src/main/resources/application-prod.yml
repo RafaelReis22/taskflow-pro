@@ -78,3 +78,24 @@ app:
   opa:
     base-url: ${OPA_BASE_URL:http://opa-sidecar:8181}
     cache-ttl-seconds: 30
+  jwt:
+    private-key-path: ${JWT_PRIVATE_KEY_PATH}
+    public-key-path: ${JWT_PUBLIC_KEY_PATH}
+  storage:
+    type: s3
+    s3:
+      bucket: ${S3_BUCKET}
+      region: ${S3_REGION:auto}
+      endpoint: ${S3_ENDPOINT:}
+      access-key: ${S3_ACCESS_KEY}
+      secret-key: ${S3_SECRET_KEY}
+
+resend:
+  api-key: ${RESEND_API_KEY}
+  from-email: ${RESEND_FROM_EMAIL:noreply@taskflowpro.com}
+
+stripe:
+  api-key: ${STRIPE_API_KEY}
+  webhook-secret: ${STRIPE_WEBHOOK_SECRET}
+  price-id-pro: ${STRIPE_PRICE_ID_PRO}
+  price-id-business: ${STRIPE_PRICE_ID_BUSINESS}

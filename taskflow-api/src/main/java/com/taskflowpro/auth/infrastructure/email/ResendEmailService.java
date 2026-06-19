@@ -10,8 +10,11 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
+import org.springframework.context.annotation.Primary;
+
 @Slf4j
 @Service
+@Primary
 @ConditionalOnProperty(name = "resend.api-key")
 public class ResendEmailService implements EmailServicePort {
 

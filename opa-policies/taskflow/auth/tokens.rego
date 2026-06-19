@@ -4,12 +4,12 @@ package taskflow.auth.tokens
 # Validações adicionais além do JWT (claims, contexto)
 
 # Token de acesso válido para a organização solicitada
-valid_org_context(input) if {
+valid_org_context if {
     input.user.orgId == input.resource.orgId
 }
 
 # Usuário ativo (não suspenso)
-active_user(input) if {
+active_user if {
     input.user.status == "ACTIVE"
 }
 
