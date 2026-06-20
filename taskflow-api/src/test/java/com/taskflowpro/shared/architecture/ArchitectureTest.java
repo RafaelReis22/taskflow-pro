@@ -20,6 +20,7 @@ class ArchitectureTest {
     static void importarClasses() {
         classes = new ClassFileImporter()
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+            .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_ARCHIVES)
             .importPackages("com.taskflowpro");
     }
 

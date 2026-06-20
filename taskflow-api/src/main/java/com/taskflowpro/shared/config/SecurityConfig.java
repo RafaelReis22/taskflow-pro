@@ -31,6 +31,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.util.Arrays;
 import java.util.List;
 
 @Configuration
@@ -87,7 +88,6 @@ public class SecurityConfig {
             .addFilterAfter(subscriptionGateFilter, JwtAuthenticationFilter.class)
             .headers(headers -> {
                 headers.frameOptions(frame -> frame.deny());
-                headers.xssProtection(xss -> xss.disable());
                 headers.contentTypeOptions(cto -> {});
                 headers.httpStrictTransportSecurity(hsts -> hsts
                     .maxAgeInSeconds(31536000)
@@ -97,8 +97,17 @@ public class SecurityConfig {
                     .policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN));
                 headers.permissionsPolicy(pp -> pp
                     .policy("camera=(), microphone=(), geolocation=(), payment=()"));
-                headers.contentSecurityPolicy(csp -> csp
-                    .policyDirectives("default-src 'none'; frame-ancestors 'none'; base-uri 'self'"));
+                headers.contentSecurityPolicy(csp -> csp.policyDirectives(
+                    "default-src 'none'; "
+                    + "script-src 'self'; "
+                    + "style-src 'self'; "
+                    + "img-src 'self' data:; "
+                    + "connect-src 'self'; "
+                    + "font-src 'self'; "
+                    + "base-uri 'self'; "
+                    + "form-action 'self'; "
+                    + "frame-ancestors 'none';"));
+                headers.cacheControl(cache -> cache.disable());
             })
             .exceptionHandling(ex -> ex
                 .authenticationEntryPoint((request, response, authException) -> {
@@ -126,8 +135,10 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(
-            List.of(appProperties.getSecurity().getAllowedOrigins().split(",")));
+        config.setAllowedOrigins(Arrays.stream(appProperties.getSecurity().getAllowedOrigins().split(","))
+            .map(String::trim)
+            .filter(origin -> !origin.isEmpty())
+            .toList());
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of(
             "Authorization", "Content-Type", "X-Requested-With",
