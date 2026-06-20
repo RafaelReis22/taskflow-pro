@@ -30,6 +30,13 @@ export default function OnboardingPage() {
   const inviteForm = useForm<InviteForm>();
   const projectForm = useForm<ProjectForm>();
 
+  function applyDemoPreset() {
+    orgForm.setValue("name", "Acme Labs");
+    inviteForm.setValue("email", "demo@taskflowpro.com.br");
+    projectForm.setValue("name", "Lançamento SaaS");
+    projectForm.setValue("description", "Projeto demo para validar onboarding, propostas e métricas de ativação.");
+  }
+
   const currentIndex = STEPS.findIndex((s) => s.id === step);
 
   async function handleOrg(data: OrgForm) {
@@ -126,6 +133,13 @@ export default function OnboardingPage() {
                 <h2 className="text-lg font-semibold text-slate-900 mb-1">Nome da organização</h2>
                 <p className="text-sm text-slate-500">Como sua empresa ou time será chamado</p>
               </div>
+              <button
+                type="button"
+                onClick={applyDemoPreset}
+                className="text-sm text-indigo-600 hover:text-indigo-700 font-medium"
+              >
+                Usar dados de demo
+              </button>
               <div>
                 <input
                   {...orgForm.register("name", { required: "Nome obrigatório", minLength: { value: 2, message: "Mínimo 2 caracteres" } })}
@@ -178,6 +192,13 @@ export default function OnboardingPage() {
                 <h2 className="text-lg font-semibold text-slate-900 mb-1">Crie seu primeiro projeto</h2>
                 <p className="text-sm text-slate-500">Organize suas tarefas por projeto</p>
               </div>
+              <button
+                type="button"
+                onClick={applyDemoPreset}
+                className="text-sm text-indigo-600 hover:text-indigo-700 font-medium"
+              >
+                Usar dados de demo
+              </button>
               <div className="space-y-3">
                 <input
                   {...projectForm.register("name", { required: "Nome obrigatório" })}
