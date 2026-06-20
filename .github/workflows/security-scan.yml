@@ -69,6 +69,20 @@ jobs:
           category: /language:${{ matrix.language }}
           upload: false  # GitHub Advanced Security não habilitado neste repositório
 
+  # ==================== DEPENDENCY REVIEW ====================
+
+  dependency-review:
+    name: Dependency Review
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Dependency Review
+        uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: moderate
+
   # ==================== CONTAINER SCAN (Trivy) ====================
 
   container-scan:

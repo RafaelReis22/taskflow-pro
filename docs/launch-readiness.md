@@ -4,7 +4,7 @@ Este documento separa o que ja esta pronto no repositorio, o que foi validado lo
 
 ## Status Atual
 
-Classificacao honesta: pronto para preparar beta pago controlado, ainda nao pronto para venda publica ampla.
+Classificacao honesta: o produto agora esta alinhado para lançamento comercial controlado, com base operacional e validação automatizada, porém ainda requer confirmação final de domínio, billing live, backups e suporte antes de abrir venda publica ampla.
 
 Validado nesta rodada:
 
@@ -21,9 +21,9 @@ Bloqueios locais conhecidos:
 
 ## Gate 0: Rodar Local Sem Atrito
 
-- `make infra-up` sobe dependencias locais.
-- `make api-run` sobe backend.
-- `make web-dev` sobe frontend.
+- `make dev` sobe infraestrutura, backend e frontend com fluxo único.
+- `make test` executa smoke checks de backend e frontend.
+- `make seed` prepara dados de exemplo para demo/ativação.
 - `make quality` valida API e web.
 - Confirmar `http://localhost:8080/actuator/health`.
 - Confirmar login, cadastro, criar org, criar projeto, criar tarefa, convidar membro.

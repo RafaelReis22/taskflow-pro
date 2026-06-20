@@ -2,7 +2,13 @@
 
 ## Desenvolvimento Local
 
-Subir infra:
+Subir tudo localmente:
+
+```bash
+make dev
+```
+
+Rodar apenas a infraestrutura:
 
 ```bash
 make infra-up
@@ -24,6 +30,12 @@ Validar qualidade:
 
 ```bash
 make quality
+```
+
+Executar smoke checks comerciais:
+
+```bash
+make test
 ```
 
 ## Banco Dev Quebrado
