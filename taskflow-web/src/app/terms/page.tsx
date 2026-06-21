@@ -82,6 +82,8 @@ export default function TermsPage() {
         <div className="flex justify-center gap-6">
           <Link href="/" className="hover:text-slate-300">Início</Link>
           <Link href="/privacy" className="hover:text-slate-300">Política de Privacidade</Link>
+          <Link href="/refund" className="hover:text-slate-300">Reembolso</Link>
+          <Link href="/support" className="hover:text-slate-300">Suporte</Link>
         </div>
       </footer>
     </div>

@@ -683,7 +683,8 @@ export default function LandingPage() {
                 {[
                   { label: "Termos de Uso", href: "/terms" },
                   { label: "Privacidade (LGPD)", href: "/privacy" },
-                  { label: "Suporte", href: "/auth/login" },
+                  { label: "Reembolso", href: "/refund" },
+                  { label: "Suporte", href: "/support" },
                 ].map(({ label, href }) => (
                   <li key={label}>
                     <Link href={href} className="text-sm text-slate-500 transition hover:text-slate-300">
