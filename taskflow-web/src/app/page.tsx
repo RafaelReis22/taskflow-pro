@@ -12,7 +12,9 @@ import {
   BarChart3,
   FileText,
   Webhook,
-  Star,
+  Briefcase,
+  Building2,
+  Rocket,
 } from "lucide-react";
 
 export const metadata: Metadata = {
@@ -130,34 +132,23 @@ const FEATURES = [
   },
 ];
 
-const TESTIMONIALS = [
+const AUDIENCES = [
   {
-    quote:
-      "Migramos de três ferramentas para o TaskFlow Pro em uma semana. A produtividade do time aumentou 40% só pela centralização.",
-    name: "Rodrigo Mendes",
-    role: "CTO · Fintech Nordeste",
-    initials: "RM",
-    color: "from-violet-500 to-indigo-500",
+    icon: Briefcase,
+    title: "Freelancers",
+    description: "Organize projetos de clientes separadamente, com convites e visibilidade sob controle.",
   },
   {
-    quote:
-      "O controle de acesso por organização é exatamente o que precisávamos para separar projetos de clientes diferentes sem complexidade.",
-    name: "Camila Torres",
-    role: "Product Manager · Agência Digital SP",
-    initials: "CT",
-    color: "from-indigo-500 to-cyan-500",
+    icon: Rocket,
+    title: "Agências",
+    description: "Um workspace por organização, permissões por projeto e exportação de dados quando o contrato acaba.",
   },
   {
-    quote:
-      "A conformidade LGPD com exportação e anonimização de dados foi determinante para aprovar a ferramenta com nosso jurídico.",
-    name: "Felipe Alves",
-    role: "Engineering Lead · HealthTech RJ",
-    initials: "FA",
-    color: "from-cyan-500 to-teal-500",
+    icon: Building2,
+    title: "Equipes pequenas",
+    description: "Kanban, comentários e notificações em tempo real sem a complexidade de ferramentas enterprise.",
   },
 ];
-
-const COMPANIES = ["Fintech Norte", "AgênciaHub", "HealthIO", "EdTech BR", "Logistics+", "RetailOS"];
 
 /* ─── Kanban mockup ────────────────────────────────────────────────────── */
 
@@ -376,19 +367,20 @@ export default function LandingPage() {
           <KanbanMockup />
         </section>
 
-        {/* ── Social proof ── */}
-        <section className="border-y border-slate-800/50 px-6 py-10" style={{ background: "#0F0F1A" }}>
+        {/* ── Para quem é ── */}
+        <section className="border-y border-slate-800/50 px-6 py-14" style={{ background: "#0F0F1A" }}>
           <div className="mx-auto max-w-5xl">
             <p className="mb-8 text-center text-sm font-medium text-slate-500">
-              Utilizado por mais de <span className="text-slate-300">500 equipes</span> em todo o Brasil
+              Feito para quem organiza projetos de verdade
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-8">
-              {COMPANIES.map((name) => (
-                <div key={name} className="flex items-center gap-2 opacity-40 grayscale transition hover:opacity-70 hover:grayscale-0">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500/30 text-xs font-bold text-indigo-300">
-                    {name.slice(0, 2).toUpperCase()}
+            <div className="grid gap-6 sm:grid-cols-3">
+              {AUDIENCES.map(({ icon: Icon, title, description }) => (
+                <div key={title} className="flex flex-col items-center gap-2 text-center">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-500/15 text-indigo-300">
+                    <Icon className="h-5 w-5" />
                   </div>
-                  <span className="text-sm font-medium text-slate-400">{name}</span>
+                  <p className="text-sm font-semibold text-slate-100">{title}</p>
+                  <p className="text-xs text-slate-500">{description}</p>
                 </div>
               ))}
             </div>
@@ -527,48 +519,29 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* ── Testimonials ── */}
+        {/* ── Confiança ── */}
         <section className="px-6 py-28">
-          <div className="mx-auto max-w-6xl">
-            <div className="mb-16 text-center">
-              <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-indigo-400">Depoimentos</p>
-              <h2
-                className="mb-4 font-bold"
-                style={{ fontSize: "clamp(1.75rem, 3vw + 0.5rem, 2.75rem)" }}
-              >
-                Quem usa, recomenda
-              </h2>
-            </div>
-
-            <div className="grid gap-6 md:grid-cols-3">
-              {TESTIMONIALS.map(({ quote, name, role, initials, color }) => (
-                <article
-                  key={name}
-                  className="flex flex-col gap-5 rounded-2xl border border-slate-800 p-7 transition hover:border-slate-700"
-                  style={{ background: "#0F0F1A" }}
-                >
-                  <div className="flex gap-1">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <Star key={i} className="h-4 w-4 fill-indigo-400 text-indigo-400" />
-                    ))}
-                  </div>
-                  <blockquote className="flex-1 text-sm leading-relaxed text-slate-300">
-                    &ldquo;{quote}&rdquo;
-                  </blockquote>
-                  <footer className="flex items-center gap-3">
-                    <div
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${color} text-xs font-bold text-white`}
-                    >
-                      {initials}
-                    </div>
-                    <div>
-                      <p className="text-sm font-semibold text-slate-100">{name}</p>
-                      <p className="text-xs text-slate-500">{role}</p>
-                    </div>
-                  </footer>
-                </article>
-              ))}
-            </div>
+          <div className="mx-auto max-w-4xl text-center">
+            <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-indigo-400">Confiança</p>
+            <h2
+              className="mb-6 font-bold"
+              style={{ fontSize: "clamp(1.75rem, 3vw + 0.5rem, 2.75rem)" }}
+            >
+              Construído com segurança de verdade, não com promessas
+            </h2>
+            <p className="mx-auto mb-10 max-w-2xl text-slate-400">
+              Estamos em fase inicial de lançamento e preferimos não inventar depoimentos ou números.
+              O que oferecemos hoje: isolamento de dados testado entre organizações, cookies HttpOnly,
+              rate limiting, conformidade LGPD com exportação/anonimização, e um plano gratuito para
+              você testar sem compromisso.
+            </p>
+            <Link
+              href="/support"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-indigo-400 transition hover:text-indigo-300"
+            >
+              Veja perguntas frequentes sobre cobrança e segurança
+              <ArrowRight className="h-4 w-4" />
+            </Link>
           </div>
         </section>
 
