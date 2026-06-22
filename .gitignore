@@ -11,6 +11,10 @@
 # Chaves RSA (geradas por generate-keys.sh)
 taskflow-api/src/main/resources/keys/private.pem
 taskflow-api/src/main/resources/keys/public.pem
+taskflow-api/src/main/resources/keys/rotated-*/
+
+# Dumps de backup do banco (gerados por scripts/backup-db.sh)
+/backups/
 
 # ==================== JAVA / MAVEN ====================
 taskflow-api/target/

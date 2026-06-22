@@ -110,11 +110,24 @@ https://SEU_DOMINIO/api/v1/billing/webhook
 
 ## Backup e Restore
 
-Antes de vender, este procedimento precisa estar testado em staging:
+```bash
+# Gera o dump (local ou produção, via variáveis de ambiente)
+./scripts/backup-db.sh
 
-1. Gerar backup do Postgres.
-2. Restaurar em banco limpo.
-3. Subir API apontando para o banco restaurado.
-4. Validar login, orgs, projetos, tarefas, billing e anexos.
+# Restaura em um banco de teste separado (não sobrescreve o banco real)
+./scripts/restore-db.sh backups/taskflow-<db>-<timestamp>.dump
+```
 
-Sem restore testado, backup ainda nao conta como garantia operacional.
+Rehearsal completo antes de vender (repita em staging real, não só localmente):
+
+1. `./scripts/backup-db.sh` — gera o dump (envia pro S3/R2 se `S3_BUCKET` estiver setado).
+2. `./scripts/restore-db.sh <dump>` — restaura em `taskflow_restore_test`, banco isolado.
+3. Suba a API apontando pro banco restaurado (`DB_NAME=taskflow_restore_test`).
+4. Valide manualmente: login, orgs, projetos, tarefas, billing e anexos.
+
+Sem o passo 4 feito de verdade, backup ainda nao conta como garantia operacional —
+os scripts automatizam 1-2, mas a validação funcional continua manual por design.
+
+Agende `backup-db.sh` via cron diário em produção. Rotação de chaves JWT: ver
+`scripts/rotate-jwt-keys.sh` (seguro sem downtime — access tokens duram 15min e
+refresh tokens não dependem da chave RSA).
