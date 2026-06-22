@@ -6,6 +6,7 @@ import com.taskflowpro.webhook.application.port.out.WebhookDeliveryRepositoryPor
 import com.taskflowpro.webhook.application.port.out.WebhookHttpClientPort;
 import com.taskflowpro.webhook.application.port.out.WebhookRepositoryPort;
 import com.taskflowpro.webhook.domain.entity.Webhook;
+import com.taskflowpro.webhook.domain.enums.WebhookStatus;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -18,7 +19,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -60,14 +60,16 @@ class WebhookDispatcherServiceTest {
             Webhook webhook = Webhook.builder()
                 .id(UUID.randomUUID())
                 .organizationId(orgId)
+                .name("Webhook de teste")
                 .url("https://example.com/hook")
                 .secret("secret")
-                .active(true)
-                .events(Set.of(eventType))
+                .status(WebhookStatus.ACTIVE)
+                .events(eventType)
+                .createdBy(UUID.randomUUID())
                 .build();
 
             WebhookDispatchEvent event = new WebhookDispatchEvent(
-                orgId, eventType, Map.of("id", "123"));
+                this, orgId, eventType, Map.of("id", "123"));
 
             when(webhookRepository.findActiveByOrganizationId(orgId)).thenReturn(List.of(webhook));
             when(httpClient.send(any(), any(), any(), any()))
@@ -87,14 +89,16 @@ class WebhookDispatcherServiceTest {
             Webhook webhook = Webhook.builder()
                 .id(UUID.randomUUID())
                 .organizationId(orgId)
+                .name("Webhook de teste")
                 .url("https://example.com/hook")
                 .secret("secret")
-                .active(true)
-                .events(Set.of("task.deleted"))
+                .status(WebhookStatus.ACTIVE)
+                .events("task.deleted")
+                .createdBy(UUID.randomUUID())
                 .build();
 
             WebhookDispatchEvent event = new WebhookDispatchEvent(
-                orgId, "task.created", Map.of("id", "123"));
+                this, orgId, "task.created", Map.of("id", "123"));
 
             when(webhookRepository.findActiveByOrganizationId(orgId)).thenReturn(List.of(webhook));
 
@@ -113,14 +117,16 @@ class WebhookDispatcherServiceTest {
             Webhook webhook = Webhook.builder()
                 .id(UUID.randomUUID())
                 .organizationId(orgId)
+                .name("Webhook de teste")
                 .url("https://example.com/hook")
                 .secret("secret")
-                .active(true)
-                .events(Set.of(eventType))
+                .status(WebhookStatus.ACTIVE)
+                .events(eventType)
+                .createdBy(UUID.randomUUID())
                 .build();
 
             WebhookDispatchEvent event = new WebhookDispatchEvent(
-                orgId, eventType, Map.of("id", "456"));
+                this, orgId, eventType, Map.of("id", "456"));
 
             when(webhookRepository.findActiveByOrganizationId(orgId)).thenReturn(List.of(webhook));
             when(httpClient.send(any(), any(), any(), any()))
@@ -136,7 +142,7 @@ class WebhookDispatcherServiceTest {
         void naoDeveEntregarSemWebhooks() {
             UUID orgId = UUID.randomUUID();
             WebhookDispatchEvent event = new WebhookDispatchEvent(
-                orgId, "task.created", Map.of());
+                this, orgId, "task.created", Map.of());
 
             when(webhookRepository.findActiveByOrganizationId(orgId)).thenReturn(List.of());
 
