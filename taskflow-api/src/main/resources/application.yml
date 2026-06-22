@@ -222,6 +222,8 @@ resilience4j:
 # Application custom properties
 app:
   frontend-url: ${FRONTEND_URL:http://localhost:3000}
+  mail:
+    from-email: ${MAIL_FROM:noreply@taskflowpro.com}
   jwt:
     private-key-path: classpath:keys/private.pem
     public-key-path: classpath:keys/public.pem

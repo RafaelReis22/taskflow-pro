@@ -22,7 +22,7 @@ public class SmtpEmailService implements EmailServicePort {
 
     private final JavaMailSender mailSender;
 
-    @Value("${spring.mail.username:noreply@taskflowpro.com}")
+    @Value("${app.mail.from-email:noreply@taskflowpro.com}")
     private String fromEmail;
 
     @Value("${app.frontend-url:http://localhost:3000}")
