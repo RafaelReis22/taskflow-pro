@@ -173,11 +173,11 @@ services:
       - backend-net
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "/opa", "eval", "1"]
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8181/health || exit 1"]
       interval: 10s
-      timeout: 3s
-      retries: 3
-      start_period: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
   # ==================== DEV EMAIL ====================
 
