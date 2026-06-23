@@ -13,6 +13,7 @@ import { apiClient } from "@/lib/api/axios";
 import { useAuthStore } from "@/store/auth";
 import type { User } from "@/lib/types";
 import { getErrorMessage } from "@/lib/utils";
+import { trackEvent } from "@/lib/analytics";
 
 const schema = z.object({
   name: z.string().min(2, "Nome muito curto"),
@@ -52,6 +53,7 @@ export default function RegisterPage() {
     try {
       const response = await apiClient.post<{ user: User }>("/auth/register", data);
       setUser(response.data.user);
+      trackEvent("Signup");
       router.push("/dashboard");
       router.refresh();
     } catch (err) {

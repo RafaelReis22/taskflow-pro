@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { apiClient } from "@/lib/api/axios";
 import { useOrgStore } from "@/store/org";
+import { trackEvent } from "@/lib/analytics";
 import { CheckCircle, Building2, UserPlus, FolderOpen, ArrowRight, Loader2 } from "lucide-react";
 
 type Step = "org" | "invite" | "project";
@@ -76,6 +77,7 @@ export default function OnboardingPage() {
         description: data.description || null,
         organizationId: orgId,
       });
+      trackEvent("Activation");
       router.push("/dashboard");
     } catch {
       projectForm.setError("name", { message: "Não foi possível criar o projeto" });

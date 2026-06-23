@@ -10,6 +10,7 @@ import { Topbar } from "@/components/layout/Topbar";
 import { Check, Zap, Building2, Loader2, ExternalLink, AlertCircle, Clock, FileText } from "lucide-react";
 import { PLANS } from "@/lib/plans";
 import { toast } from "sonner";
+import { trackEvent } from "@/lib/analytics";
 
 interface Subscription {
   plan: "FREE" | "PRO" | "BUSINESS";
@@ -76,7 +77,10 @@ export default function BillingPage() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get("success")) setSuccessMsg("Assinatura ativada com sucesso!");
+    if (params.get("success")) {
+      setSuccessMsg("Assinatura ativada com sucesso!");
+      trackEvent("CheckoutCompleted");
+    }
     if (params.get("canceled")) setSuccessMsg(null);
   }, []);
 
@@ -93,6 +97,7 @@ export default function BillingPage() {
     setUpgrading(planId);
     try {
       const res = await apiClient.post(`/billing/checkout/${currentOrg.id}?plano=${planId}`);
+      trackEvent("CheckoutStarted", { plan: planId });
       window.location.href = res.data.data.checkoutUrl;
     } catch {
       setUpgrading(null);

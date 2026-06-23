@@ -69,6 +69,14 @@ export default function RootLayout({
           <Toaster richColors position="top-right" />
         </Providers>
         <CookieConsent />
+        {process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN && (
+          <Script
+            defer
+            data-domain={process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN}
+            src="https://plausible.io/js/script.outbound-links.js"
+            strategy="afterInteractive"
+          />
+        )}
         <Script id="tawk-to" strategy="lazyOnload">{`
           var Tawk_API=Tawk_API||{}, Tawk_LoadStart=new Date();
           (function(){
