@@ -32,7 +32,9 @@ test.describe("Billing e planos", () => {
 
   test("página de preços não exibe valores inconsistentes", async ({ page }) => {
     await page.goto("/");
-    const body = await page.locator("body").textContent();
+    // innerText (não textContent) — evita falso positivo com o payload RSC
+    // embutido em <script>, que sempre contém a string "undefined".
+    const body = await page.locator("body").innerText();
     expect(body).not.toContain("NaN");
     expect(body).not.toContain("undefined");
     expect(body).not.toContain("[object Object]");

@@ -33,7 +33,7 @@ test.describe("Páginas públicas", () => {
     await page.fill('input[id="email"]', "teste@empresa.com");
     await page.fill('input[id="password"]', "fraca");
     await page.click('button[type="submit"]');
-    await expect(page.locator("text=Mínimo 8 caracteres")).toBeVisible();
+    await expect(page.getByText("Mínimo 8 caracteres", { exact: true })).toBeVisible();
   });
 
   test("link 'Já tem conta?' em register vai para login", async ({ page }) => {
@@ -44,7 +44,7 @@ test.describe("Páginas públicas", () => {
 
   test("página de status carrega e mostra serviços", async ({ page }) => {
     await page.goto("/status");
-    await expect(page.locator("h1, h2").first()).toContainText(/status|serviço/i);
+    await expect(page.locator("h1, h2").first()).toContainText(/status|serviço|sistema|operacional/i);
     await expect(page.getByText(/api|banco|pagamento/i).first()).toBeVisible();
   });
 

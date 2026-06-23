@@ -173,7 +173,10 @@ services:
       - backend-net
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8181/health || exit 1"]
+      # A imagem "-static" do OPA não tem /bin/sh, então CMD-SHELL falha
+      # ("unable to start container process: exec: /bin/sh: no such file").
+      # Forma exec (CMD) chamando o binário /opa direto funciona sem shell.
+      test: ["CMD", "/opa", "eval", "1"]
       interval: 10s
       timeout: 5s
       retries: 5

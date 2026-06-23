@@ -11,6 +11,10 @@ const PUBLIC_ROUTES = [
   "/invite",
   "/terms",
   "/privacy",
+  "/refund",
+  "/support",
+  "/status",
+  "/changelog",
 ];
 
 const AUTH_ROUTES = [
