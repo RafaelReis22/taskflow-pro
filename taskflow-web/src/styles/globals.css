@@ -12,8 +12,9 @@
     --color-surface-raised: oklch(96% 0 0);
     --color-border: oklch(88% 0 0);
     --color-muted: oklch(55% 0 0);
-    --color-accent: oklch(56% 0.22 250);
-    --color-accent-hover: oklch(50% 0.22 250);
+    /* Alinhado ao indigo-500/600 do Tailwind, usado na landing e no dashboard */
+    --color-accent: oklch(58.5% 0.204 277.1);
+    --color-accent-hover: oklch(51.1% 0.230 277.0);
     --color-destructive: oklch(56% 0.22 25);
     --color-success: oklch(56% 0.16 145);
     --color-warning: oklch(72% 0.18 65);

@@ -99,36 +99,61 @@ const FEATURES = [
     title: "Kanban inteligente",
     description:
       "Drag-and-drop fluido entre colunas. Prioridade visual, datas de entrega e responsáveis em cada card.",
-  },
-  {
-    icon: Users,
-    title: "Colaboração em tempo real",
-    description:
-      "Multi-tenancy com organizações isoladas. Convide membros, defina papéis e colabore sem conflitos.",
-  },
-  {
-    icon: Bell,
-    title: "Notificações inteligentes",
-    description:
-      "Alertas de atribuições, comentários @menção e mudanças de status. Email e push em tempo real.",
-  },
-  {
-    icon: Zap,
-    title: "Automações",
-    description:
-      "Webhooks configuráveis para qualquer evento. Integre com Slack, GitHub, Zapier ou seus próprios sistemas.",
-  },
-  {
-    icon: BarChart3,
-    title: "Relatórios e analytics",
-    description:
-      "Dashboards de progresso, velocity e burndown. Exporte em CSV, PDF ou via API REST.",
+    glow: "oklch(65% 0.2 290)",
+    tint: "text-violet-300",
+    tintBg: "bg-violet-500/10",
+    tintBorder: "border-violet-500/20 group-hover:border-violet-500/40",
+    big: true,
   },
   {
     icon: Shield,
     title: "Segurança enterprise",
     description:
       "SSO, MFA, Row Level Security no PostgreSQL, cookies HttpOnly, rate limiting e conformidade LGPD.",
+    glow: "oklch(65% 0.18 250)",
+    tint: "text-indigo-300",
+    tintBg: "bg-indigo-500/10",
+    tintBorder: "border-indigo-500/20 group-hover:border-indigo-500/40",
+  },
+  {
+    icon: Users,
+    title: "Colaboração em tempo real",
+    description:
+      "Multi-tenancy com organizações isoladas. Convide membros, defina papéis e colabore sem conflitos.",
+    glow: "oklch(70% 0.16 200)",
+    tint: "text-cyan-300",
+    tintBg: "bg-cyan-500/10",
+    tintBorder: "border-cyan-500/20 group-hover:border-cyan-500/40",
+  },
+  {
+    icon: Zap,
+    title: "Automações",
+    description:
+      "Webhooks configuráveis para qualquer evento. Integre com Slack, GitHub, Zapier ou seus próprios sistemas.",
+    glow: "oklch(75% 0.18 85)",
+    tint: "text-amber-300",
+    tintBg: "bg-amber-500/10",
+    tintBorder: "border-amber-500/20 group-hover:border-amber-500/40",
+  },
+  {
+    icon: Bell,
+    title: "Notificações inteligentes",
+    description:
+      "Alertas de atribuições, comentários @menção e mudanças de status. Email e push em tempo real.",
+    glow: "oklch(68% 0.19 20)",
+    tint: "text-rose-300",
+    tintBg: "bg-rose-500/10",
+    tintBorder: "border-rose-500/20 group-hover:border-rose-500/40",
+  },
+  {
+    icon: BarChart3,
+    title: "Relatórios e analytics",
+    description:
+      "Dashboards de progresso, velocity e burndown. Exporte em CSV, PDF ou via API REST.",
+    glow: "oklch(72% 0.17 155)",
+    tint: "text-emerald-300",
+    tintBg: "bg-emerald-500/10",
+    tintBorder: "border-emerald-500/20 group-hover:border-emerald-500/40",
   },
 ];
 
@@ -368,19 +393,35 @@ export default function LandingPage() {
         </section>
 
         {/* ── Para quem é ── */}
-        <section className="border-y border-slate-800/50 px-6 py-14" style={{ background: "#0F0F1A" }}>
-          <div className="mx-auto max-w-5xl">
-            <p className="mb-8 text-center text-sm font-medium text-slate-500">
+        <section className="relative overflow-hidden border-y border-slate-800/50 px-6 py-20" style={{ background: "#0F0F1A" }}>
+          <div
+            className="pointer-events-none absolute inset-0"
+            aria-hidden="true"
+            style={{
+              background: "radial-gradient(ellipse 50% 50% at 50% 0%, oklch(56% 0.22 265 / 0.08), transparent)",
+            }}
+          />
+          <div className="relative mx-auto max-w-5xl">
+            <p className="mb-10 text-center text-sm font-semibold uppercase tracking-widest text-indigo-400">
               Feito para quem organiza projetos de verdade
             </p>
-            <div className="grid gap-6 sm:grid-cols-3">
+            <div className="grid gap-5 sm:grid-cols-3">
               {AUDIENCES.map(({ icon: Icon, title, description }) => (
-                <div key={title} className="flex flex-col items-center gap-2 text-center">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-500/15 text-indigo-300">
+                <div
+                  key={title}
+                  className="group relative overflow-hidden rounded-2xl border border-slate-800/80 p-7 text-center transition-all duration-300 hover:-translate-y-1 hover:border-indigo-500/30"
+                  style={{ background: "linear-gradient(160deg, #14141f 0%, #0c0c14 100%)" }}
+                >
+                  <div
+                    className="pointer-events-none absolute left-1/2 top-0 h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-30"
+                    style={{ background: "oklch(65% 0.2 275)" }}
+                    aria-hidden="true"
+                  />
+                  <div className="relative mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-indigo-500/20 bg-indigo-500/10 text-indigo-300">
                     <Icon className="h-5 w-5" />
                   </div>
-                  <p className="text-sm font-semibold text-slate-100">{title}</p>
-                  <p className="text-xs text-slate-500">{description}</p>
+                  <p className="relative mb-1.5 text-sm font-semibold text-slate-100">{title}</p>
+                  <p className="relative text-xs leading-relaxed text-slate-500">{description}</p>
                 </div>
               ))}
             </div>
@@ -404,32 +445,60 @@ export default function LandingPage() {
               </p>
             </div>
 
-            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {FEATURES.map(({ icon: Icon, title, description }, i) => (
+            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3 lg:auto-rows-[1fr]">
+              {FEATURES.map(({ icon: Icon, title, description, glow, tint, tintBg, tintBorder, big }) => (
                 <article
                   key={title}
-                  className="group relative overflow-hidden rounded-2xl border border-slate-800 p-7 transition hover:border-indigo-500/40"
-                  style={{ background: "#0F0F1A" }}
+                  className={`group relative flex flex-col overflow-hidden rounded-2xl border border-slate-800/80 p-7 transition-all duration-300 hover:-translate-y-1 hover:border-slate-700 ${
+                    big ? "lg:col-span-2 lg:row-span-2 lg:p-9" : ""
+                  }`}
+                  style={{
+                    background: "linear-gradient(160deg, #12121e 0%, #0c0c14 100%)",
+                  }}
                 >
-                  {/* Subtle corner glow on hover */}
+                  {/* Glow orb — soft colored light bleeding from a top corner */}
                   <div
-                    className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full opacity-0 transition-opacity duration-500 group-hover:opacity-100"
-                    style={{ background: "radial-gradient(circle, oklch(56% 0.22 265 / 0.12), transparent)" }}
+                    className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-40"
+                    style={{ background: glow }}
                     aria-hidden="true"
                   />
                   <div
-                    className="mb-5 flex h-11 w-11 items-center justify-center rounded-xl border border-indigo-500/20 bg-indigo-500/10 text-indigo-400 transition group-hover:border-indigo-500/40 group-hover:bg-indigo-500/15"
+                    className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full opacity-[0.12] blur-2xl"
+                    style={{ background: glow }}
                     aria-hidden="true"
-                  >
-                    <Icon className="h-5 w-5" />
-                  </div>
-                  <h3 className="mb-2 font-semibold text-slate-100">{title}</h3>
-                  <p className="text-sm leading-relaxed text-slate-400">{description}</p>
-                  {i === 0 && (
-                    <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-indigo-400">
-                      <Globe className="h-3 w-3" /> Disponível em todos os planos
+                  />
+
+                  <div className="relative">
+                    <div
+                      className={`relative mb-5 flex items-center justify-center rounded-2xl border ${tintBorder} ${tintBg} ${tint} transition-colors ${
+                        big ? "h-16 w-16" : "h-12 w-12"
+                      }`}
+                      aria-hidden="true"
+                    >
+                      <div
+                        className="absolute inset-0 rounded-2xl opacity-30 blur-md"
+                        style={{ background: glow }}
+                      />
+                      <Icon className={big ? "relative h-7 w-7" : "relative h-5 w-5"} />
                     </div>
-                  )}
+                    <h3 className={`mb-2 font-semibold text-slate-100 ${big ? "text-xl" : "text-base"}`}>
+                      {title}
+                    </h3>
+                    <p className={`leading-relaxed text-slate-400 ${big ? "max-w-sm text-sm" : "text-sm"}`}>
+                      {description}
+                    </p>
+
+                    {big && (
+                      <div className="mt-6 flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/60 px-4 py-3">
+                        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-violet-500/20">
+                          <CheckCircle2 className="h-3.5 w-3.5 text-violet-300" />
+                        </div>
+                        <span className="text-xs font-medium text-slate-300">
+                          Disponível em todos os planos, inclusive o gratuito
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 </article>
               ))}
             </div>
