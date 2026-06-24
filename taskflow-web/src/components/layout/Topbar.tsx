@@ -3,6 +3,7 @@
 import { Bell, Search } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 
 interface TopbarProps {
   title?: string;
@@ -50,6 +51,7 @@ export function Topbar({ title, children }: TopbarProps) {
         >
           <Bell className="size-4" aria-hidden="true" />
         </Link>
+        <ThemeToggle />
       </div>
     </header>
   );

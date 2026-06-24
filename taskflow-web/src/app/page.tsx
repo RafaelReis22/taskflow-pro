@@ -20,6 +20,7 @@ import {
   Rows3,
 } from "lucide-react";
 import { Reveal } from "@/components/ui/Reveal";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 
 export const metadata: Metadata = {
   title: "TaskFlow Pro — Gestão de Projetos Moderna",
@@ -116,8 +117,8 @@ const FEATURES = [
       "SSO, MFA, Row Level Security no PostgreSQL, cookies HttpOnly, rate limiting e conformidade LGPD.",
     glow: "oklch(65% 0.18 250)",
     tint: "text-indigo-600",
-    tintBg: "bg-indigo-50",
-    tintBorder: "border-indigo-200 group-hover:border-indigo-400",
+    tintBg: "bg-indigo-50 dark:bg-indigo-500/10",
+    tintBorder: "border-indigo-200 dark:border-indigo-500/30 group-hover:border-indigo-400",
   },
   {
     icon: Users,
@@ -206,7 +207,7 @@ function KanbanMockup() {
   const columns = [
     {
       label: "A Fazer",
-      color: "text-slate-500",
+      color: "text-slate-500 dark:text-slate-400",
       cards: [
         { title: "Redesign onboarding", tag: "Design", tagColor: "bg-violet-100 text-violet-700" },
         { title: "API de pagamentos", tag: "Backend", tagColor: "bg-indigo-100 text-indigo-700" },
@@ -233,22 +234,22 @@ function KanbanMockup() {
       color: "text-emerald-600",
       cards: [
         { title: "Deploy infra AWS", tag: "DevOps", tagColor: "bg-emerald-100 text-emerald-700" },
-        { title: "Documentação API", tag: "Docs", tagColor: "bg-slate-100 text-slate-600" },
+        { title: "Documentação API", tag: "Docs", tagColor: "bg-slate-100 text-slate-600 dark:text-slate-400" },
       ],
     },
   ];
 
   return (
-    <div className="relative mx-auto mt-16 max-w-5xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-300/40">
+    <div className="relative mx-auto mt-16 max-w-5xl overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 shadow-2xl shadow-slate-300/40">
       {/* Window chrome */}
-      <div className="flex items-center gap-2 border-b border-slate-100 bg-slate-50 px-5 py-3">
+      <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 px-5 py-3">
         <div className="h-3 w-3 rounded-full bg-red-400" />
         <div className="h-3 w-3 rounded-full bg-amber-400" />
         <div className="h-3 w-3 rounded-full bg-emerald-400" />
         <div className="mx-auto h-5 w-48 rounded bg-slate-200" />
       </div>
       {/* App toolbar */}
-      <div className="flex items-center justify-between border-b border-slate-100 px-5 py-2.5">
+      <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-5 py-2.5">
         <div className="flex items-center gap-3">
           <div className="h-4 w-4 rounded bg-indigo-200" />
           <div className="h-3 w-28 rounded bg-slate-200" />
@@ -259,20 +260,20 @@ function KanbanMockup() {
         </div>
       </div>
       {/* Columns */}
-      <div className="grid grid-cols-4 gap-3 bg-slate-50/60 p-4">
+      <div className="grid grid-cols-4 gap-3 bg-slate-50/60 dark:bg-slate-900/60 p-4">
         {columns.map((col) => (
           <div key={col.label} className="flex flex-col gap-2">
             <div className="flex items-center justify-between px-1">
               <span className={`text-xs font-semibold ${col.color}`}>{col.label}</span>
-              <span className="text-xs text-slate-400">{col.cards.length}</span>
+              <span className="text-xs text-slate-400 dark:text-slate-500">{col.cards.length}</span>
             </div>
             <div className="flex flex-col gap-2">
               {col.cards.map((card) => (
                 <div
                   key={card.title}
-                  className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm transition-transform hover:-translate-y-0.5 hover:shadow-md"
+                  className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-3 shadow-sm transition-transform hover:-translate-y-0.5 hover:shadow-md"
                 >
-                  <p className="mb-2 text-xs font-medium leading-tight text-slate-700">{card.title}</p>
+                  <p className="mb-2 text-xs font-medium leading-tight text-slate-700 dark:text-slate-300">{card.title}</p>
                   <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${card.tagColor}`}>
                     {card.tag}
                   </span>
@@ -290,29 +291,30 @@ function KanbanMockup() {
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-white text-slate-900">
+    <div className="min-h-screen bg-white dark:bg-slate-950 text-slate-900 dark:text-white">
 
       {/* ── Nav ── */}
-      <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/85 backdrop-blur-xl">
+      <header className="sticky top-0 z-50 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/85 dark:bg-slate-950/85 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <div className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500 shadow-lg shadow-indigo-500/25">
               <Zap className="h-4 w-4 text-white" />
             </div>
-            <span className="text-lg font-bold tracking-tight text-slate-900">TaskFlow Pro</span>
+            <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">TaskFlow Pro</span>
           </div>
 
-          <nav className="hidden items-center gap-8 text-sm text-slate-500 md:flex">
-            <Link href="#features" className="transition-colors hover:text-slate-900">Recursos</Link>
-            <Link href="#pricing" className="transition-colors hover:text-slate-900">Preços</Link>
-            <Link href="/changelog" className="transition-colors hover:text-slate-900">Changelog</Link>
-            <Link href="/status" className="transition-colors hover:text-slate-900">Status</Link>
+          <nav className="hidden items-center gap-8 text-sm text-slate-500 dark:text-slate-400 md:flex">
+            <Link href="#features" className="transition-colors hover:text-slate-900 dark:text-white">Recursos</Link>
+            <Link href="#pricing" className="transition-colors hover:text-slate-900 dark:text-white">Preços</Link>
+            <Link href="/changelog" className="transition-colors hover:text-slate-900 dark:text-white">Changelog</Link>
+            <Link href="/status" className="transition-colors hover:text-slate-900 dark:text-white">Status</Link>
           </nav>
 
           <div className="flex items-center gap-3">
+            <ThemeToggle />
             <Link
               href="/auth/login"
-              className="hidden text-sm text-slate-500 transition-colors hover:text-slate-900 sm:block"
+              className="hidden text-sm text-slate-500 dark:text-slate-400 transition-colors hover:text-slate-900 dark:text-white sm:block"
             >
               Entrar
             </Link>
@@ -353,13 +355,13 @@ export default function LandingPage() {
           />
 
           <Reveal className="relative mx-auto max-w-4xl">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-4 py-1.5 text-sm font-medium text-indigo-600">
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50 dark:bg-indigo-500/10 px-4 py-1.5 text-sm font-medium text-indigo-600">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-indigo-500" />
               Novo · SSO, MFA e NFS-e automática já disponíveis
             </div>
 
             <h1
-              className="mb-6 font-extrabold leading-[1.08] tracking-tight text-slate-900"
+              className="mb-6 font-extrabold leading-[1.08] tracking-tight text-slate-900 dark:text-white"
               style={{ fontSize: "clamp(2.5rem, 5vw + 1rem, 5rem)" }}
             >
               Onde projetos
@@ -377,7 +379,7 @@ export default function LandingPage() {
             </h1>
 
             <p
-              className="mx-auto mb-10 max-w-2xl leading-relaxed text-slate-600"
+              className="mx-auto mb-10 max-w-2xl leading-relaxed text-slate-600 dark:text-slate-400"
               style={{ fontSize: "clamp(1rem, 1.5vw + 0.5rem, 1.25rem)" }}
             >
               TaskFlow Pro é a plataforma de gestão de projetos para equipes que
@@ -395,13 +397,13 @@ export default function LandingPage() {
               </Link>
               <Link
                 href="/auth/login"
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-8 py-4 text-base font-semibold text-slate-700 transition-all duration-300 hover:scale-[1.03] hover:border-slate-400 hover:text-slate-900"
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-300 dark:border-slate-700 px-8 py-4 text-base font-semibold text-slate-700 dark:text-slate-300 transition-all duration-300 hover:scale-[1.03] hover:border-slate-400 hover:text-slate-900 dark:text-white"
               >
                 Ver demonstração
               </Link>
             </div>
 
-            <p className="mt-5 text-sm text-slate-500">
+            <p className="mt-5 text-sm text-slate-500 dark:text-slate-400">
               Plano gratuito para sempre · Sem cartão de crédito · Setup em 2 minutos
             </p>
           </Reveal>
@@ -414,7 +416,7 @@ export default function LandingPage() {
         </section>
 
         {/* ── Para quem é ── */}
-        <section className="relative overflow-hidden border-y border-slate-100 bg-slate-50/60 px-6 py-20">
+        <section className="relative overflow-hidden border-y border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60 px-6 py-20">
           <div
             className="pointer-events-none absolute inset-0"
             aria-hidden="true"
@@ -431,17 +433,17 @@ export default function LandingPage() {
             <div className="grid gap-5 sm:grid-cols-3">
               {AUDIENCES.map(({ icon: Icon, title, description }, i) => (
                 <Reveal key={title} delay={i * 0.1}>
-                  <div className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-7 text-center shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-indigo-300 hover:shadow-lg">
+                  <div className="group relative overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-7 text-center shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-indigo-300 hover:shadow-lg">
                     <div
                       className="pointer-events-none absolute left-1/2 top-0 h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-40"
                       style={{ background: "oklch(70% 0.14 275)" }}
                       aria-hidden="true"
                     />
-                    <div className="relative mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-indigo-200 bg-indigo-50 text-indigo-600">
+                    <div className="relative mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600">
                       <Icon className="h-5 w-5" />
                     </div>
-                    <p className="relative mb-1.5 text-sm font-semibold text-slate-900">{title}</p>
-                    <p className="relative text-xs leading-relaxed text-slate-500">{description}</p>
+                    <p className="relative mb-1.5 text-sm font-semibold text-slate-900 dark:text-white">{title}</p>
+                    <p className="relative text-xs leading-relaxed text-slate-500 dark:text-slate-400">{description}</p>
                   </div>
                 </Reveal>
               ))}
@@ -455,7 +457,7 @@ export default function LandingPage() {
             <Reveal className="mb-16 text-center">
               <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-indigo-500">Como funciona</p>
               <h2
-                className="mb-4 font-bold text-slate-900"
+                className="mb-4 font-bold text-slate-900 dark:text-white"
                 style={{ fontSize: "clamp(1.75rem, 3vw + 0.5rem, 2.75rem)" }}
               >
                 Do cadastro à primeira entrega em minutos
@@ -472,7 +474,7 @@ export default function LandingPage() {
 
               {HOW_IT_WORKS.map(({ step, icon: Icon, title, description }, i) => (
                 <Reveal key={step} delay={i * 0.15} className="relative text-center">
-                  <div className="relative mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-indigo-200 bg-white text-indigo-600 shadow-lg shadow-indigo-500/10">
+                  <div className="relative mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-indigo-200 dark:border-indigo-500/30 bg-white dark:bg-slate-950 text-indigo-600 shadow-lg shadow-indigo-500/10">
                     <div
                       className="absolute inset-0 rounded-2xl opacity-25 blur-lg"
                       style={{ background: "oklch(65% 0.18 265)" }}
@@ -483,8 +485,8 @@ export default function LandingPage() {
                       {step}
                     </span>
                   </div>
-                  <h3 className="mb-2 font-semibold text-slate-900">{title}</h3>
-                  <p className="mx-auto max-w-xs text-sm leading-relaxed text-slate-500">{description}</p>
+                  <h3 className="mb-2 font-semibold text-slate-900 dark:text-white">{title}</h3>
+                  <p className="mx-auto max-w-xs text-sm leading-relaxed text-slate-500 dark:text-slate-400">{description}</p>
                 </Reveal>
               ))}
             </div>
@@ -492,17 +494,17 @@ export default function LandingPage() {
         </section>
 
         {/* ── Features ── */}
-        <section id="features" className="bg-slate-50/60 px-6 py-28">
+        <section id="features" className="bg-slate-50/60 dark:bg-slate-900/60 px-6 py-28">
           <div className="mx-auto max-w-6xl">
             <Reveal className="mb-16 text-center">
               <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-indigo-500">Funcionalidades</p>
               <h2
-                className="mb-4 font-bold text-slate-900"
+                className="mb-4 font-bold text-slate-900 dark:text-white"
                 style={{ fontSize: "clamp(1.75rem, 3vw + 0.5rem, 2.75rem)" }}
               >
                 Tudo que sua equipe precisa
               </h2>
-              <p className="mx-auto max-w-xl text-slate-600">
+              <p className="mx-auto max-w-xl text-slate-600 dark:text-slate-400">
                 Do Kanban ao compliance LGPD, TaskFlow Pro cobre o ciclo completo
                 de gestão de projetos com segurança de nível enterprise.
               </p>
@@ -512,7 +514,7 @@ export default function LandingPage() {
               {FEATURES.map(({ icon: Icon, title, description, glow, tint, tintBg, tintBorder, big }, i) => (
                 <Reveal key={title} delay={(i % 3) * 0.1} className={big ? "lg:col-span-2 lg:row-span-2" : ""}>
                   <article
-                    className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-7 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg ${
+                    className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-7 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg ${
                       big ? "lg:p-9" : ""
                     }`}
                   >
@@ -537,19 +539,19 @@ export default function LandingPage() {
                       >
                         <Icon className={big ? "relative h-7 w-7" : "relative h-5 w-5"} />
                       </div>
-                      <h3 className={`mb-2 font-semibold text-slate-900 ${big ? "text-xl" : "text-base"}`}>
+                      <h3 className={`mb-2 font-semibold text-slate-900 dark:text-white ${big ? "text-xl" : "text-base"}`}>
                         {title}
                       </h3>
-                      <p className={`leading-relaxed text-slate-600 ${big ? "max-w-sm text-sm" : "text-sm"}`}>
+                      <p className={`leading-relaxed text-slate-600 dark:text-slate-400 ${big ? "max-w-sm text-sm" : "text-sm"}`}>
                         {description}
                       </p>
 
                       {big && (
-                        <div className="mt-6 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                        <div className="mt-6 flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 px-4 py-3">
                           <div className="flex h-6 w-6 items-center justify-center rounded-full bg-violet-100">
                             <CheckCircle2 className="h-3.5 w-3.5 text-violet-600" />
                           </div>
-                          <span className="text-xs font-medium text-slate-600">
+                          <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
                             Disponível em todos os planos, inclusive o gratuito
                           </span>
                         </div>
@@ -568,12 +570,12 @@ export default function LandingPage() {
             <Reveal className="mb-16 text-center">
               <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-indigo-500">Preços</p>
               <h2
-                className="mb-4 font-bold text-slate-900"
+                className="mb-4 font-bold text-slate-900 dark:text-white"
                 style={{ fontSize: "clamp(1.75rem, 3vw + 0.5rem, 2.75rem)" }}
               >
                 Simples e transparente
               </h2>
-              <p className="text-slate-600">
+              <p className="text-slate-600 dark:text-slate-400">
                 Comece grátis. Faça upgrade quando precisar. Cancele quando quiser.
               </p>
             </Reveal>
@@ -584,8 +586,8 @@ export default function LandingPage() {
                   <article
                     className={`relative flex h-full flex-col rounded-2xl border p-8 transition-all duration-300 hover:-translate-y-1 ${
                       plan.highlight
-                        ? "border-indigo-300 bg-white shadow-2xl shadow-indigo-500/15"
-                        : "border-slate-200 bg-white shadow-sm hover:border-slate-300 hover:shadow-md"
+                        ? "border-indigo-300 bg-white dark:bg-slate-950 shadow-2xl shadow-indigo-500/15"
+                        : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 shadow-sm hover:border-slate-300 dark:border-slate-700 hover:shadow-md"
                     }`}
                   >
                     {plan.highlight && (
@@ -604,22 +606,22 @@ export default function LandingPage() {
                     )}
 
                     <div className="mb-7">
-                      <h3 className="mb-1 text-lg font-bold text-slate-900">{plan.name}</h3>
-                      <p className="mb-5 text-sm text-slate-500">{plan.description}</p>
+                      <h3 className="mb-1 text-lg font-bold text-slate-900 dark:text-white">{plan.name}</h3>
+                      <p className="mb-5 text-sm text-slate-500 dark:text-slate-400">{plan.description}</p>
                       <div className="flex items-baseline gap-1.5">
-                        <span className="text-4xl font-extrabold tabular-nums text-slate-900">
+                        <span className="text-4xl font-extrabold tabular-nums text-slate-900 dark:text-white">
                           {plan.price}
                         </span>
-                        <span className="text-sm text-slate-500">{plan.period}</span>
+                        <span className="text-sm text-slate-500 dark:text-slate-400">{plan.period}</span>
                       </div>
-                      <p className="mt-2 text-xs text-slate-400">{plan.limits}</p>
+                      <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">{plan.limits}</p>
                     </div>
 
                     <ul className="mb-8 flex flex-col gap-3 text-sm">
                       {plan.features.map((feature) => (
                         <li key={feature} className="flex items-start gap-2.5">
                           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-indigo-500" />
-                          <span className="text-slate-600">{feature}</span>
+                          <span className="text-slate-600 dark:text-slate-400">{feature}</span>
                         </li>
                       ))}
                     </ul>
@@ -629,7 +631,7 @@ export default function LandingPage() {
                       className={`mt-auto rounded-xl px-6 py-3.5 text-center text-sm font-semibold transition-all duration-300 hover:scale-[1.02] ${
                         plan.highlight
                           ? "bg-indigo-500 text-white shadow-lg shadow-indigo-500/25 hover:bg-indigo-400"
-                          : "border border-slate-300 text-slate-700 hover:border-slate-400 hover:text-slate-900"
+                          : "border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-slate-400 hover:text-slate-900 dark:text-white"
                       }`}
                     >
                       {plan.cta}
@@ -639,7 +641,7 @@ export default function LandingPage() {
               ))}
             </div>
 
-            <p className="mt-8 text-center text-sm text-slate-500">
+            <p className="mt-8 text-center text-sm text-slate-500 dark:text-slate-400">
               Precisa de um plano customizado?{" "}
               <Link href="/auth/register" className="text-indigo-600 transition hover:text-indigo-500">
                 Fale com nossa equipe
@@ -649,16 +651,16 @@ export default function LandingPage() {
         </section>
 
         {/* ── Confiança ── */}
-        <section className="border-t border-slate-100 bg-slate-50/60 px-6 py-28">
+        <section className="border-t border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60 px-6 py-28">
           <Reveal className="mx-auto max-w-4xl text-center">
             <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-indigo-500">Confiança</p>
             <h2
-              className="mb-6 font-bold text-slate-900"
+              className="mb-6 font-bold text-slate-900 dark:text-white"
               style={{ fontSize: "clamp(1.75rem, 3vw + 0.5rem, 2.75rem)" }}
             >
               Construído com segurança de verdade, não com promessas
             </h2>
-            <p className="mx-auto mb-10 max-w-2xl text-slate-600">
+            <p className="mx-auto mb-10 max-w-2xl text-slate-600 dark:text-slate-400">
               Estamos em fase inicial de lançamento e preferimos não inventar depoimentos ou números.
               O que oferecemos hoje: isolamento de dados testado entre organizações, cookies HttpOnly,
               rate limiting, conformidade LGPD com exportação/anonimização, e um plano gratuito para
@@ -677,7 +679,7 @@ export default function LandingPage() {
         {/* ── Final CTA ── */}
         <section className="px-6 py-28">
           <Reveal
-            className="relative mx-auto max-w-4xl overflow-hidden rounded-3xl border border-indigo-100 bg-white p-14 text-center shadow-xl shadow-indigo-500/5"
+            className="relative mx-auto max-w-4xl overflow-hidden rounded-3xl border border-indigo-100 dark:border-indigo-500/20 bg-white dark:bg-slate-950 p-14 text-center shadow-xl shadow-indigo-500/5"
           >
             <div
               className="pointer-events-none absolute inset-0 rounded-3xl"
@@ -695,12 +697,12 @@ export default function LandingPage() {
             />
             <div className="relative">
               <h2
-                className="mb-4 font-bold text-slate-900"
+                className="mb-4 font-bold text-slate-900 dark:text-white"
                 style={{ fontSize: "clamp(1.75rem, 3vw + 0.5rem, 2.5rem)" }}
               >
                 Comece hoje, grátis por 14 dias.
               </h2>
-              <p className="mx-auto mb-10 max-w-lg text-slate-600">
+              <p className="mx-auto mb-10 max-w-lg text-slate-600 dark:text-slate-400">
                 Sem cartão de crédito. Sem lock-in. Configure em menos de 2 minutos
                 e convide seu time hoje mesmo.
               </p>
@@ -718,7 +720,7 @@ export default function LandingPage() {
                   name="email"
                   type="email"
                   placeholder="seu@email.com"
-                  className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
+                  className="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-4 py-3.5 text-sm text-slate-900 dark:text-white outline-none placeholder:text-slate-400 dark:text-slate-500 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                 />
                 <button
                   type="submit"
@@ -729,13 +731,13 @@ export default function LandingPage() {
                 </button>
               </form>
 
-              <p className="mt-5 text-xs text-slate-500">
+              <p className="mt-5 text-xs text-slate-500 dark:text-slate-400">
                 Ao continuar, você concorda com nossos{" "}
-                <Link href="/terms" className="text-slate-500 underline hover:text-slate-700 transition">
+                <Link href="/terms" className="text-slate-500 dark:text-slate-400 underline hover:text-slate-700 dark:text-slate-300 transition">
                   Termos de Uso
                 </Link>{" "}
                 e{" "}
-                <Link href="/privacy" className="text-slate-500 underline hover:text-slate-700 transition">
+                <Link href="/privacy" className="text-slate-500 dark:text-slate-400 underline hover:text-slate-700 dark:text-slate-300 transition">
                   Política de Privacidade
                 </Link>
                 .
@@ -747,7 +749,7 @@ export default function LandingPage() {
       </main>
 
       {/* ── Footer ── */}
-      <footer className="border-t border-slate-200 bg-slate-50 px-6 py-12">
+      <footer className="border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 px-6 py-12">
         <div className="mx-auto max-w-6xl">
           <div className="mb-10 grid gap-8 md:grid-cols-4">
             {/* Brand */}
@@ -756,16 +758,16 @@ export default function LandingPage() {
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500 shadow-lg shadow-indigo-500/25">
                   <Zap className="h-4 w-4 text-white" />
                 </div>
-                <span className="text-base font-bold text-slate-900">TaskFlow Pro</span>
+                <span className="text-base font-bold text-slate-900 dark:text-white">TaskFlow Pro</span>
               </div>
-              <p className="text-sm leading-relaxed text-slate-500">
+              <p className="text-sm leading-relaxed text-slate-500 dark:text-slate-400">
                 Gestão de projetos moderna para equipes que entregam resultados.
               </p>
             </div>
 
             {/* Produto */}
             <div>
-              <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-slate-400">Produto</p>
+              <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Produto</p>
               <ul className="flex flex-col gap-2.5">
                 {[
                   { label: "Funcionalidades", href: "#features" },
@@ -774,7 +776,7 @@ export default function LandingPage() {
                   { label: "Status", href: "/status" },
                 ].map(({ label, href }) => (
                   <li key={label}>
-                    <Link href={href} className="text-sm text-slate-500 transition hover:text-slate-900">
+                    <Link href={href} className="text-sm text-slate-500 dark:text-slate-400 transition hover:text-slate-900 dark:text-white">
                       {label}
                     </Link>
                   </li>
@@ -784,7 +786,7 @@ export default function LandingPage() {
 
             {/* Empresa */}
             <div>
-              <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-slate-400">Empresa</p>
+              <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Empresa</p>
               <ul className="flex flex-col gap-2.5">
                 {[
                   { label: "Termos de Uso", href: "/terms" },
@@ -793,7 +795,7 @@ export default function LandingPage() {
                   { label: "Suporte", href: "/support" },
                 ].map(({ label, href }) => (
                   <li key={label}>
-                    <Link href={href} className="text-sm text-slate-500 transition hover:text-slate-900">
+                    <Link href={href} className="text-sm text-slate-500 dark:text-slate-400 transition hover:text-slate-900 dark:text-white">
                       {label}
                     </Link>
                   </li>
@@ -803,7 +805,7 @@ export default function LandingPage() {
 
             {/* CTA */}
             <div>
-              <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-slate-400">Começar</p>
+              <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Começar</p>
               <Link
                 href="/auth/register"
                 className="inline-flex items-center gap-2 rounded-lg bg-indigo-500 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-500/20 transition hover:bg-indigo-400"
@@ -811,12 +813,12 @@ export default function LandingPage() {
                 Criar conta grátis
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
-              <p className="mt-3 text-xs text-slate-400">Sem cartão de crédito.</p>
+              <p className="mt-3 text-xs text-slate-400 dark:text-slate-500">Sem cartão de crédito.</p>
             </div>
           </div>
 
-          <div className="flex flex-col items-center justify-between gap-4 border-t border-slate-200 pt-8 md:flex-row">
-            <p className="text-xs text-slate-400">
+          <div className="flex flex-col items-center justify-between gap-4 border-t border-slate-200 dark:border-slate-800 pt-8 md:flex-row">
+            <p className="text-xs text-slate-400 dark:text-slate-500">
               © {new Date().getFullYear()} TaskFlow Pro. Todos os direitos reservados.
             </p>
             <div className="flex items-center gap-4">

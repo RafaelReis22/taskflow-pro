@@ -6,6 +6,13 @@ import { Providers } from "@/components/layout/Providers";
 import { CookieConsent } from "@/components/ui/CookieConsent";
 import "@/styles/globals.css";
 
+// Nota: não há script inline de pré-hidratação para o tema (evita flash de
+// tema errado) porque o nonce de CSP é gerado por requisição no middleware,
+// mas esta página é estaticamente otimizada — o nonce embutido no HTML
+// ficaria congelado do build e nunca bateria com o header CSP real,
+// bloqueando o script. O ThemeProvider aplica a classe no mount (leve
+// flash aceitável) em vez disso.
+
 const inter = Inter({
   subsets: ["latin"],
   display: "swap",
@@ -62,7 +69,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={inter.variable} suppressHydrationWarning>
+    <html lang="pt-BR" className={inter.variable} suppressHydrationWarning>
       <body className="min-h-screen bg-background text-foreground antialiased">
         <Providers>
           {children}

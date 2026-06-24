@@ -1,3 +1,5 @@
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
+
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="grid min-h-svh lg:grid-cols-2">
@@ -25,7 +27,10 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       </aside>
 
       {/* Painel direito — formulário */}
-      <main className="flex items-center justify-center px-6 py-12 bg-[var(--color-surface)]">
+      <main className="relative flex items-center justify-center px-6 py-12 bg-[var(--color-surface)]">
+        <div className="absolute right-6 top-6">
+          <ThemeToggle />
+        </div>
         <div className="w-full max-w-sm">{children}</div>
       </main>
     </div>
