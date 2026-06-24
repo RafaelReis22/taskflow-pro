@@ -12,14 +12,39 @@ export const apiClient = axios.create({
   withCredentials: true,  // Sends HttpOnly cookies automatically
 });
 
+// Endpoints públicos de autenticação: um 401 aqui é uma resposta de negócio
+// normal (credenciais inválidas, sem SSO, etc.), não uma sessão expirada —
+// nunca deve disparar refresh silencioso nem redirect forçado.
+const AUTH_ENDPOINTS = [
+  "/auth/login",
+  "/auth/register",
+  "/auth/refresh",
+  "/auth/sso/check",
+  "/auth/forgot-password",
+  "/auth/reset-password",
+  "/auth/verify-email",
+  "/auth/mfa/verify",
+];
+
+function isAuthEndpoint(url?: string): boolean {
+  if (!url) return false;
+  return AUTH_ENDPOINTS.some((endpoint) => url.includes(endpoint));
+}
+
 // Response interceptor — global error handling
 apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
 
-    // Token expired: attempt refresh via BFF
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    // Token expired: attempt refresh via BFF (nunca para os próprios
+    // endpoints de auth, senão um 401 esperado vira um redirect forçado
+    // que aborta a requisição original em andamento).
+    if (
+      error.response?.status === 401 &&
+      !originalRequest._retry &&
+      !isAuthEndpoint(originalRequest?.url)
+    ) {
       originalRequest._retry = true;
 
       try {

@@ -21,7 +21,8 @@ test.describe("Páginas públicas", () => {
     await expect(page.locator("h1, h2").first()).toContainText(
       /criar conta|registrar/i
     );
-    await expect(page.locator('input[id="name"]')).toBeVisible();
+    await expect(page.locator('input[id="firstName"]')).toBeVisible();
+    await expect(page.locator('input[id="lastName"]')).toBeVisible();
     await expect(page.locator('input[id="email"]')).toBeVisible();
     await expect(page.locator('input[id="password"]')).toBeVisible();
     await expect(page.locator('button[type="submit"]')).toBeVisible();
@@ -29,7 +30,8 @@ test.describe("Páginas públicas", () => {
 
   test("validação de senha fraca no registro", async ({ page }) => {
     await page.goto("/auth/register");
-    await page.fill('input[id="name"]', "Teste");
+    await page.fill('input[id="firstName"]', "Teste");
+    await page.fill('input[id="lastName"]', "Silva");
     await page.fill('input[id="email"]', "teste@empresa.com");
     await page.fill('input[id="password"]', "fraca");
     await page.click('button[type="submit"]');

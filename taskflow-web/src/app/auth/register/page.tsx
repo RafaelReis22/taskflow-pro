@@ -1,29 +1,32 @@
 "use client";
 
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apiClient } from "@/lib/api/axios";
-import { useAuthStore } from "@/store/auth";
-import type { User } from "@/lib/types";
 import { getErrorMessage } from "@/lib/utils";
 import { trackEvent } from "@/lib/analytics";
 
+// Espelha exatamente as regras do backend (RegisterRequest.java) — divergir
+// daqui faz o cadastro sempre falhar com 422.
 const schema = z.object({
-  name: z.string().min(2, "Nome muito curto"),
-  organizationName: z.string().min(2, "Nome da organização muito curto"),
+  firstName: z.string().min(2, "Nome muito curto").max(100),
+  lastName: z.string().min(2, "Sobrenome muito curto").max(100),
   email: z.string().email("E-mail inválido"),
   password: z
     .string()
     .min(8, "Mínimo 8 caracteres")
+    .regex(/[a-z]/, "Precisa de ao menos uma minúscula")
     .regex(/[A-Z]/, "Precisa de ao menos uma maiúscula")
-    .regex(/[0-9]/, "Precisa de ao menos um número"),
+    .regex(/[0-9]/, "Precisa de ao menos um número")
+    .regex(/[@$!%*?&]/, "Precisa de ao menos um caractere especial (@$!%*?&)"),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -40,8 +43,7 @@ function GoogleIcon() {
 }
 
 export default function RegisterPage() {
-  const router = useRouter();
-  const setUser = useAuthStore((s) => s.setUser);
+  const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
 
   const {
     register,
@@ -51,11 +53,11 @@ export default function RegisterPage() {
 
   async function onSubmit(data: FormData) {
     try {
-      const response = await apiClient.post<{ user: User }>("/auth/register", data);
-      setUser(response.data.user);
+      // O backend não cria sessão no cadastro — exige verificação de e-mail
+      // antes do primeiro login (ver AuthService.register).
+      await apiClient.post<{ message: string }>("/auth/register", data);
       trackEvent("Signup");
-      router.push("/dashboard");
-      router.refresh();
+      setRegisteredEmail(data.email);
     } catch (err) {
       toast.error(getErrorMessage(err) || "Erro ao criar conta");
     }
@@ -63,6 +65,31 @@ export default function RegisterPage() {
 
   function handleGoogleLogin() {
     window.location.href = "/api/auth/oauth2/google";
+  }
+
+  if (registeredEmail) {
+    return (
+      <div className="space-y-6 text-center">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+          <CheckCircle2 className="h-7 w-7" />
+        </div>
+        <div className="space-y-2">
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text)]">
+            Verifique seu e-mail
+          </h1>
+          <p className="text-[var(--color-text-muted)]">
+            Enviamos um link de confirmação para <strong className="text-[var(--color-text)]">{registeredEmail}</strong>.
+            Clique nele para ativar sua conta e poder entrar.
+          </p>
+        </div>
+        <Link
+          href="/auth/login"
+          className="inline-block font-medium text-[var(--color-accent)] hover:underline underline-offset-4"
+        >
+          Voltar para o login
+        </Link>
+      </div>
+    );
   }
 
   return (
@@ -100,31 +127,33 @@ export default function RegisterPage() {
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-        <div className="space-y-1.5">
-          <Label htmlFor="name" required>
-            Seu nome
-          </Label>
-          <Input
-            id="name"
-            type="text"
-            autoComplete="name"
-            placeholder="Ana Silva"
-            error={errors.name?.message}
-            {...register("name")}
-          />
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="organizationName" required>
-            Nome da organização
-          </Label>
-          <Input
-            id="organizationName"
-            type="text"
-            placeholder="Minha Empresa Ltda"
-            error={errors.organizationName?.message}
-            {...register("organizationName")}
-          />
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="firstName" required>
+              Nome
+            </Label>
+            <Input
+              id="firstName"
+              type="text"
+              autoComplete="given-name"
+              placeholder="Ana"
+              error={errors.firstName?.message}
+              {...register("firstName")}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="lastName" required>
+              Sobrenome
+            </Label>
+            <Input
+              id="lastName"
+              type="text"
+              autoComplete="family-name"
+              placeholder="Silva"
+              error={errors.lastName?.message}
+              {...register("lastName")}
+            />
+          </div>
         </div>
 
         <div className="space-y-1.5">
@@ -154,7 +183,7 @@ export default function RegisterPage() {
             {...register("password")}
           />
           <p className="text-xs text-[var(--color-text-muted)]">
-            Mínimo 8 caracteres, uma maiúscula e um número.
+            Mínimo 8 caracteres, com maiúscula, minúscula, número e caractere especial (@$!%*?&amp;).
           </p>
         </div>
 

@@ -46,6 +46,12 @@ export function middleware(request: NextRequest) {
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("x-pathname", pathname);
 
+  // Rotas de API (BFF proxy) não passam pelo auth-guard de navegação: o
+  // backend já aplica sua própria autorização, e endpoints como
+  // /api/auth/login e /api/auth/register precisam ser alcançáveis por
+  // usuários não autenticados (senão ninguém consegue nem logar).
+  const isApiRoute = pathname.startsWith("/api/");
+
   // Auth guard
   const accessToken = request.cookies.get("access_token");
   const isAuthenticated = Boolean(accessToken?.value);
@@ -56,16 +62,18 @@ export function middleware(request: NextRequest) {
     (route) => pathname === route || pathname.startsWith(route + "/")
   );
 
-  // Redirect authenticated users away from auth pages
-  if (isAuthenticated && isAuthRoute) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
-  }
+  if (!isApiRoute) {
+    // Redirect authenticated users away from auth pages
+    if (isAuthenticated && isAuthRoute) {
+      return NextResponse.redirect(new URL("/dashboard", request.url));
+    }
 
-  // Redirect unauthenticated users to login
-  if (!isAuthenticated && !isPublicRoute) {
-    const loginUrl = new URL("/auth/login", request.url);
-    loginUrl.searchParams.set("callbackUrl", pathname);
-    return NextResponse.redirect(loginUrl);
+    // Redirect unauthenticated users to login
+    if (!isAuthenticated && !isPublicRoute) {
+      const loginUrl = new URL("/auth/login", request.url);
+      loginUrl.searchParams.set("callbackUrl", pathname);
+      return NextResponse.redirect(loginUrl);
+    }
   }
 
   const response = NextResponse.next({

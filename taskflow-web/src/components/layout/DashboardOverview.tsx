@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 import { apiClient } from "@/lib/api/axios";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { useOrgStore } from "@/store/org";
 import { formatRelative } from "@/lib/utils";
 import type { Project, Task, Notification } from "@/lib/types";
 
@@ -52,7 +53,8 @@ function StatsCard({ icon: Icon, label, value, href, accent }: StatsCardProps) {
 
 export function DashboardOverview() {
   const { user } = useCurrentUser();
-  const orgId = user?.organizationId;
+  const currentOrg = useOrgStore((s) => s.currentOrg);
+  const orgId = currentOrg?.id;
 
   const { data: projects, isLoading: loadingProjects } = useQuery({
     queryKey: ["projects", orgId],
@@ -131,7 +133,7 @@ export function DashboardOverview() {
         <StatsCard
           icon={Users}
           label="Organização"
-          value={user?.role ?? "—"}
+          value={currentOrg?.name ?? "—"}
           href="/dashboard/settings"
         />
       </div>
