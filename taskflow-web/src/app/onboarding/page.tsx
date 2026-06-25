@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
+import { useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api/axios";
 import { useOrgStore } from "@/store/org";
 import { trackEvent } from "@/lib/analytics";
 import { CheckCircle, Building2, UserPlus, FolderOpen, ArrowRight, Loader2 } from "lucide-react";
+import type { Organization } from "@/lib/types";
 
 type Step = "org" | "invite" | "project";
 
@@ -35,6 +37,7 @@ function slugify(text: string): string {
 
 export default function OnboardingPage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { setCurrentOrg } = useOrgStore();
   const [step, setStep] = useState<Step>("org");
   const [loading, setLoading] = useState(false);
@@ -52,6 +55,14 @@ export default function OnboardingPage() {
       const slug = slugify(data.name) || `org-${Date.now()}`;
       const res = await apiClient.post("/organizations", { name: data.name, slug });
       const org = res.data.data;
+      // Atualiza o cache do useCurrentOrg/OrgBootstrap na hora — sem isso,
+      // ele continua achando (cache de 5min) que o usuário não tem
+      // organização e manda de volta pro onboarding assim que a gente
+      // navega pro dashboard, criando um loop.
+      queryClient.setQueryData<Organization[]>(["organizations", "me"], (old) => [
+        ...(old ?? []),
+        org,
+      ]);
       setOrgId(org.id);
       setCurrentOrg(org);
       setStep("invite");
