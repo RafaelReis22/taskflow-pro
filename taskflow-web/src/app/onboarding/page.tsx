@@ -20,6 +20,19 @@ const STEPS: { id: Step; label: string; icon: typeof Building2 }[] = [
   { id: "project", label: "Primeiro projeto", icon: FolderOpen },
 ];
 
+/** Gera um slug válido (letras minúsculas, números e hífens) a partir de um
+ * texto livre — os endpoints de organização e projeto exigem slug. */
+function slugify(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 100);
+}
+
 export default function OnboardingPage() {
   const router = useRouter();
   const { setCurrentOrg } = useOrgStore();
@@ -31,19 +44,13 @@ export default function OnboardingPage() {
   const inviteForm = useForm<InviteForm>();
   const projectForm = useForm<ProjectForm>();
 
-  function applyDemoPreset() {
-    orgForm.setValue("name", "Acme Labs");
-    inviteForm.setValue("email", "demo@taskflowpro.com.br");
-    projectForm.setValue("name", "Lançamento SaaS");
-    projectForm.setValue("description", "Projeto demo para validar onboarding, propostas e métricas de ativação.");
-  }
-
   const currentIndex = STEPS.findIndex((s) => s.id === step);
 
   async function handleOrg(data: OrgForm) {
     setLoading(true);
     try {
-      const res = await apiClient.post("/organizations", { name: data.name });
+      const slug = slugify(data.name) || `org-${Date.now()}`;
+      const res = await apiClient.post("/organizations", { name: data.name, slug });
       const org = res.data.data;
       setOrgId(org.id);
       setCurrentOrg(org);
@@ -59,7 +66,10 @@ export default function OnboardingPage() {
     if (!orgId) return;
     setLoading(true);
     try {
-      await apiClient.post(`/organizations/${orgId}/invitations`, { email: data.email });
+      await apiClient.post(`/organizations/${orgId}/invitations`, {
+        email: data.email,
+        role: "MEMBER",
+      });
     } catch {
       /* convite falhou — seguir mesmo assim */
     } finally {
@@ -72,10 +82,12 @@ export default function OnboardingPage() {
     if (!orgId) return;
     setLoading(true);
     try {
-      await apiClient.post("/projects", {
+      const slug = slugify(data.name) || `projeto-${Date.now()}`;
+      await apiClient.post(`/organizations/${orgId}/projects`, {
         name: data.name,
+        slug,
         description: data.description || null,
-        organizationId: orgId,
+        visibility: "PRIVATE",
       });
       trackEvent("Activation");
       router.push("/dashboard");
@@ -87,15 +99,15 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4">
       <div className="w-full max-w-lg">
         {/* Logo + heading */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-indigo-600 mb-4">
             <span className="text-white font-bold text-xl">T</span>
           </div>
-          <h1 className="text-2xl font-bold text-slate-900">Bem-vindo ao TaskFlow Pro</h1>
-          <p className="text-slate-500 mt-1">Configure sua conta em 3 passos rápidos</p>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Bem-vindo ao TaskFlow Pro</h1>
+          <p className="text-slate-500 dark:text-slate-400 mt-1">Configure sua conta em 3 passos rápidos</p>
         </div>
 
         {/* Step indicators */}
@@ -108,19 +120,19 @@ export default function OnboardingPage() {
                 <div className="flex flex-col items-center">
                   <div className={`
                     flex items-center justify-center w-9 h-9 rounded-full border-2 transition-all
-                    ${done ? "bg-indigo-600 border-indigo-600" : active ? "border-indigo-600 bg-white" : "border-slate-300 bg-white"}
+                    ${done ? "bg-indigo-600 border-indigo-600" : active ? "border-indigo-600 bg-white dark:bg-slate-900" : "border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"}
                   `}>
                     {done
                       ? <CheckCircle size={18} className="text-white" />
                       : <s.icon size={16} className={active ? "text-indigo-600" : "text-slate-400"} />
                     }
                   </div>
-                  <span className={`text-xs mt-1 font-medium ${active ? "text-indigo-600" : done ? "text-slate-700" : "text-slate-400"}`}>
+                  <span className={`text-xs mt-1 font-medium ${active ? "text-indigo-600" : done ? "text-slate-700 dark:text-slate-300" : "text-slate-400"}`}>
                     {s.label}
                   </span>
                 </div>
                 {i < STEPS.length - 1 && (
-                  <div className={`flex-1 h-px mx-2 mb-5 ${done ? "bg-indigo-600" : "bg-slate-200"}`} />
+                  <div className={`flex-1 h-px mx-2 mb-5 ${done ? "bg-indigo-600" : "bg-slate-200 dark:bg-slate-800"}`} />
                 )}
               </div>
             );
@@ -128,25 +140,18 @@ export default function OnboardingPage() {
         </div>
 
         {/* Cards */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-6">
           {step === "org" && (
             <form onSubmit={orgForm.handleSubmit(handleOrg)} className="space-y-5">
               <div>
-                <h2 className="text-lg font-semibold text-slate-900 mb-1">Nome da organização</h2>
-                <p className="text-sm text-slate-500">Como sua empresa ou time será chamado</p>
+                <h2 className="text-lg font-semibold text-slate-900 dark:text-white mb-1">Nome da organização</h2>
+                <p className="text-sm text-slate-500 dark:text-slate-400">Como sua empresa ou time será chamado</p>
               </div>
-              <button
-                type="button"
-                onClick={applyDemoPreset}
-                className="text-sm text-indigo-600 hover:text-indigo-700 font-medium"
-              >
-                Usar dados de demo
-              </button>
               <div>
                 <input
                   {...orgForm.register("name", { required: "Nome obrigatório", minLength: { value: 2, message: "Mínimo 2 caracteres" } })}
                   placeholder="Ex: Acme Corp, Meu Time..."
-                  className="w-full px-4 py-3 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+                  className="w-full px-4 py-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
                 />
                 {orgForm.formState.errors.name && (
                   <p className="text-red-500 text-xs mt-1">{orgForm.formState.errors.name.message}</p>
@@ -163,20 +168,20 @@ export default function OnboardingPage() {
           {step === "invite" && (
             <form onSubmit={inviteForm.handleSubmit(handleInvite)} className="space-y-5">
               <div>
-                <h2 className="text-lg font-semibold text-slate-900 mb-1">Convide alguém</h2>
-                <p className="text-sm text-slate-500">Adicione um colega à sua organização (opcional)</p>
+                <h2 className="text-lg font-semibold text-slate-900 dark:text-white mb-1">Convide alguém</h2>
+                <p className="text-sm text-slate-500 dark:text-slate-400">Adicione um colega à sua organização (opcional)</p>
               </div>
               <div>
                 <input
                   {...inviteForm.register("email")}
                   type="email"
                   placeholder="colega@empresa.com"
-                  className="w-full px-4 py-3 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+                  className="w-full px-4 py-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
                 />
               </div>
               <div className="flex gap-3">
                 <button type="button" onClick={() => setStep("project")}
-                  className="flex-1 py-3 px-4 border border-slate-200 text-slate-600 rounded-lg font-medium hover:bg-slate-50 transition-colors text-sm">
+                  className="flex-1 py-3 px-4 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 rounded-lg font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors text-sm">
                   Pular por agora
                 </button>
                 <button type="submit" disabled={loading}
@@ -191,21 +196,14 @@ export default function OnboardingPage() {
           {step === "project" && (
             <form onSubmit={projectForm.handleSubmit(handleProject)} className="space-y-5">
               <div>
-                <h2 className="text-lg font-semibold text-slate-900 mb-1">Crie seu primeiro projeto</h2>
-                <p className="text-sm text-slate-500">Organize suas tarefas por projeto</p>
+                <h2 className="text-lg font-semibold text-slate-900 dark:text-white mb-1">Crie seu primeiro projeto</h2>
+                <p className="text-sm text-slate-500 dark:text-slate-400">Organize suas tarefas por projeto</p>
               </div>
-              <button
-                type="button"
-                onClick={applyDemoPreset}
-                className="text-sm text-indigo-600 hover:text-indigo-700 font-medium"
-              >
-                Usar dados de demo
-              </button>
               <div className="space-y-3">
                 <input
                   {...projectForm.register("name", { required: "Nome obrigatório" })}
                   placeholder="Ex: Lançamento do produto, Redesign..."
-                  className="w-full px-4 py-3 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+                  className="w-full px-4 py-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
                 />
                 {projectForm.formState.errors.name && (
                   <p className="text-red-500 text-xs">{projectForm.formState.errors.name.message}</p>
@@ -214,7 +212,7 @@ export default function OnboardingPage() {
                   {...projectForm.register("description")}
                   placeholder="Descrição (opcional)"
                   rows={3}
-                  className="w-full px-4 py-3 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm resize-none"
+                  className="w-full px-4 py-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm resize-none"
                 />
               </div>
               <button type="submit" disabled={loading}

@@ -121,13 +121,40 @@ App disponível em `http://localhost:3000`
 docker-compose up -d otel-collector jaeger prometheus grafana loki
 ```
 
-| Serviço | URL |
-|---|---|
-| Jaeger | http://localhost:16686 |
-| Prometheus | http://localhost:9090 |
-| Grafana | http://localhost:3001 |
-| MailHog | http://localhost:8025 |
-| RabbitMQ UI | http://localhost:15672 |
+---
+
+## Todos os endereços locais (`localhost`)
+
+Referência completa de tudo que roda na sua máquina com `make dev` / `docker compose up`.
+
+| URL | O que é | Login/observação |
+|---|---|---|
+| http://localhost:3000 | **App web** (Next.js) — é isso que você abre no navegador | — |
+| http://localhost:8080 | **API backend** (Spring Boot) — o frontend fala com ela via proxy interno, você normalmente não acessa direto | `GET /actuator/health` pra checar se está no ar |
+| http://localhost:8080/swagger-ui/index.html | **Swagger** — documentação/teste interativo de todos os endpoints da API | Sem login em dev; desativado em produção |
+| http://localhost:8080/api-docs | JSON cru do OpenAPI (usado pelo Swagger acima) | — |
+| http://localhost:8025 | **MailHog** — captura todos os e-mails enviados em dev (verificação de cadastro, redefinição de senha, convites) em vez de mandar de verdade | Sem login |
+| http://localhost:15432 | **Postgres** (porta exposta do container; a porta interna real é 5432) | Usuário/senha do `.env` (`DB_USER`/`DB_PASSWORD`) |
+| http://localhost:6379 | **Redis** (cache, rate limit, sessões) | Senha do `.env` (`REDIS_PASSWORD`) |
+| http://localhost:5672 | **RabbitMQ** — protocolo AMQP usado pela API | Usuário/senha do `.env` |
+| http://localhost:15672 | **RabbitMQ Management UI** — painel visual das filas | `RABBITMQ_USER`/`RABBITMQ_PASSWORD` do `.env` (padrão dev: `taskflow` / `rabbitmq_dev_pass`) |
+| http://localhost:8181 | **OPA** (Open Policy Agent) — motor de autorização | Sem UI, só API |
+| http://localhost:16686 | **Jaeger** — rastreamento distribuído (trace de requisições ponta a ponta) | Sem login |
+| http://localhost:9090 | **Prometheus** — métricas cruas | Sem login |
+| http://localhost:3001 | **Grafana** — dashboards em cima do Prometheus/Loki | `GRAFANA_USER`/`GRAFANA_PASSWORD` do `.env` (padrão dev: `admin` / `grafana_dev_pass`) |
+| http://localhost:9093 | **Alertmanager** — alertas do Prometheus | Sem login |
+| http://localhost:4317 / :4318 | **OTEL Collector** (gRPC/HTTP) — recebe telemetria da API, não se acessa direto no navegador | — |
+
+> Nem tudo sobe junto: `make dev` sobe API + web + infraestrutura básica (Postgres/Redis/RabbitMQ/OPA/MailHog).
+> A stack de observabilidade (Jaeger/Prometheus/Grafana/Alertmanager/OTEL) é opcional — suba com o comando da seção 5 acima.
+
+### Login com Google não funciona em dev — isso é esperado
+
+O botão "Continuar com Google" precisa de credenciais reais do Google Cloud Console
+(`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`), que não vêm configuradas por padrão —
+sem elas, o clique retorna erro 500. Veja o passo a passo para ativar em
+`taskflow-api/.env.example` (seção "GOOGLE OAUTH2"). Login por e-mail/senha
+funciona normalmente sem isso.
 
 ---
 

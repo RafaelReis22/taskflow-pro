@@ -62,7 +62,14 @@ public class SecurityConfig {
         "/actuator/health",
         "/actuator/health/**",
         "/actuator/info",
-        "/actuator/prometheus"
+        "/actuator/prometheus",
+        // Desabilitado em prod via springdoc.swagger-ui.enabled=false /
+        // api-docs.enabled=false (application-prod.yml) — os endpoints nem
+        // existem lá, então liberar aqui só afeta dev/test.
+        "/swagger-ui.html",
+        "/swagger-ui/**",
+        "/api-docs",
+        "/api-docs/**"
     };
 
     @Bean
