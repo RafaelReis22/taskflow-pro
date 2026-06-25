@@ -10,6 +10,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { InviteMemberDialog } from "./InviteMemberDialog";
 import { apiClient } from "@/lib/api/axios";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { useOrgStore } from "@/store/org";
 import { formatDate } from "@/lib/utils";
 import type { Member, UserRole } from "@/lib/types";
 
@@ -22,21 +23,26 @@ const roleConfig: Record<UserRole, { label: string; variant: "success" | "info" 
 
 export function MembersView() {
   const { user } = useCurrentUser();
-  const orgId = user?.organizationId;
+  const orgId = useOrgStore((s) => s.currentOrg?.id);
   const [inviteOpen, setInviteOpen] = useState(false);
 
   const { data: members = [], isLoading } = useQuery({
     queryKey: ["members", orgId],
     queryFn: async () => {
-      const res = await apiClient.get<{ content: Member[] }>(
+      const res = await apiClient.get<{ data: Member[] }>(
         `/organizations/${orgId}/members`
       );
-      return res.data.content;
+      return res.data.data;
     },
     enabled: !!orgId,
   });
 
-  const canInvite = user?.role === "OWNER" || user?.role === "ADMIN";
+  // O papel do usuário na organização (OWNER/ADMIN/MEMBER/VIEWER) não vem no
+  // login nem em /users/me/profile — só existe na lista de membros. "role"
+  // no objeto de sessão é o papel de sistema do Spring Security (ROLE_USER),
+  // sem relação com permissão dentro da organização.
+  const myMembership = members.find((m) => m.user.id === user?.id);
+  const canInvite = myMembership?.role === "OWNER" || myMembership?.role === "ADMIN";
 
   return (
     <div className="space-y-6 max-w-3xl">

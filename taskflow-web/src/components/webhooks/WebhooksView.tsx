@@ -15,18 +15,22 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { apiClient } from "@/lib/api/axios";
-import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { useOrgStore } from "@/store/org";
 import { getErrorMessage } from "@/lib/utils";
 import type { Webhook } from "@/lib/types";
 
+// Precisa bater exatamente com o enum WebhookEventType no backend.
 const WEBHOOK_EVENTS = [
-  "task.created",
-  "task.updated",
-  "task.deleted",
-  "project.created",
-  "project.updated",
-  "member.invited",
-  "comment.created",
+  "TASK_CREATED",
+  "TASK_UPDATED",
+  "TASK_DELETED",
+  "TASK_ASSIGNED",
+  "COMMENT_ADDED",
+  "COMMENT_DELETED",
+  "PROJECT_CREATED",
+  "PROJECT_UPDATED",
+  "PROJECT_MEMBER_ADDED",
+  "PROJECT_MEMBER_REMOVED",
 ];
 
 const schema = z.object({
@@ -37,18 +41,17 @@ const schema = z.object({
 type FormData = z.infer<typeof schema>;
 
 export function WebhooksView() {
-  const { user } = useCurrentUser();
-  const orgId = user?.organizationId;
+  const orgId = useOrgStore((s) => s.currentOrg?.id);
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
 
   const { data, isLoading } = useQuery({
     queryKey: ["webhooks", orgId],
     queryFn: async () => {
-      const res = await apiClient.get<{ content: Webhook[] }>(
+      const res = await apiClient.get<{ data: Webhook[] }>(
         `/organizations/${orgId}/webhooks`
       );
-      return res.data.content;
+      return res.data.data;
     },
     enabled: !!orgId,
   });
@@ -78,11 +81,11 @@ export function WebhooksView() {
 
   const createMutation = useMutation({
     mutationFn: async (body: FormData) => {
-      const res = await apiClient.post<Webhook>(
+      const res = await apiClient.post<{ data: Webhook }>(
         `/organizations/${orgId}/webhooks`,
         body
       );
-      return res.data;
+      return res.data.data;
     },
     onSuccess: () => {
       toast.success("Webhook criado");
@@ -94,8 +97,8 @@ export function WebhooksView() {
   });
 
   const toggleMutation = useMutation({
-    mutationFn: async ({ id, active }: { id: string; active: boolean }) => {
-      await apiClient.patch(`/organizations/${orgId}/webhooks/${id}`, { active });
+    mutationFn: async ({ id, status }: { id: string; status: Webhook["status"] }) => {
+      await apiClient.put(`/organizations/${orgId}/webhooks/${id}`, { status });
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["webhooks", orgId] }),
     onError: (err) => toast.error(getErrorMessage(err)),
@@ -194,8 +197,8 @@ export function WebhooksView() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">
                     <p className="text-sm font-medium text-[var(--color-text)]">{webhook.name}</p>
-                    <Badge variant={webhook.active ? "success" : "muted"}>
-                      {webhook.active ? "Ativo" : "Inativo"}
+                    <Badge variant={webhook.status === "ACTIVE" ? "success" : "muted"}>
+                      {webhook.status === "ACTIVE" ? "Ativo" : webhook.status === "FAILED" ? "Falhou" : "Inativo"}
                     </Badge>
                   </div>
                   <p className="text-xs text-[var(--color-text-muted)] truncate">{webhook.url}</p>
@@ -210,11 +213,16 @@ export function WebhooksView() {
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   <button
-                    onClick={() => toggleMutation.mutate({ id: webhook.id, active: !webhook.active })}
+                    onClick={() =>
+                      toggleMutation.mutate({
+                        id: webhook.id,
+                        status: webhook.status === "ACTIVE" ? "DISABLED" : "ACTIVE",
+                      })
+                    }
                     className="p-2 rounded-lg text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-raised)] transition-colors"
-                    aria-label={webhook.active ? "Desativar" : "Ativar"}
+                    aria-label={webhook.status === "ACTIVE" ? "Desativar" : "Ativar"}
                   >
-                    {webhook.active ? (
+                    {webhook.status === "ACTIVE" ? (
                       <ToggleRight className="size-5 text-[var(--color-accent)]" />
                     ) : (
                       <ToggleLeft className="size-5" />

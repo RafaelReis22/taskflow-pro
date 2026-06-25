@@ -7,6 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api/axios";
 import { useOrgStore } from "@/store/org";
 import { trackEvent } from "@/lib/analytics";
+import { slugify } from "@/lib/utils";
 import { CheckCircle, Building2, UserPlus, FolderOpen, ArrowRight, Loader2 } from "lucide-react";
 import type { Organization } from "@/lib/types";
 
@@ -21,19 +22,6 @@ const STEPS: { id: Step; label: string; icon: typeof Building2 }[] = [
   { id: "invite", label: "Convidar membro", icon: UserPlus },
   { id: "project", label: "Primeiro projeto", icon: FolderOpen },
 ];
-
-/** Gera um slug válido (letras minúsculas, números e hífens) a partir de um
- * texto livre — os endpoints de organização e projeto exigem slug. */
-function slugify(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 100);
-}
 
 export default function OnboardingPage() {
   const router = useRouter();

@@ -25,7 +25,7 @@ import { TaskColumn } from "./TaskColumn";
 import { CreateTaskDialog } from "./CreateTaskDialog";
 import { TaskDetailSheet } from "./TaskDetailSheet";
 import { apiClient } from "@/lib/api/axios";
-import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { useOrgStore } from "@/store/org";
 import { getErrorMessage } from "@/lib/utils";
 import type { Task, TaskStatus } from "@/lib/types";
 
@@ -41,8 +41,7 @@ interface KanbanBoardClientProps {
 }
 
 export function KanbanBoardClient({ projectId }: KanbanBoardClientProps) {
-  const { user } = useCurrentUser();
-  const orgId = user?.organizationId;
+  const orgId = useOrgStore((s) => s.currentOrg?.id);
   const qc = useQueryClient();
   const [activeTask, setActiveTask] = useState<Task | null>(null);
   const [createStatus, setCreateStatus] = useState<TaskStatus | null>(null);
@@ -55,10 +54,10 @@ export function KanbanBoardClient({ projectId }: KanbanBoardClientProps) {
   const { data: tasks = [], isLoading } = useQuery({
     queryKey: ["tasks", orgId, projectId],
     queryFn: async () => {
-      const res = await apiClient.get<{ content: Task[] }>(
+      const res = await apiClient.get<{ data: Task[] }>(
         `/organizations/${orgId}/projects/${projectId}/tasks`
       );
-      return res.data.content;
+      return res.data.data;
     },
     enabled: !!orgId,
   });

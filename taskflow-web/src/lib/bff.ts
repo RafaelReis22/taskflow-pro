@@ -31,10 +31,23 @@ export async function proxyToBackend(
       cache: "no-store",
     });
 
-    const text = await backendResponse.text();
-    const data = text ? (JSON.parse(text) as unknown) : null;
+    const responseContentType = backendResponse.headers.get("content-type") ?? "";
+    const isJson = responseContentType.includes("application/json");
 
-    const next = NextResponse.json(data, { status: backendResponse.status });
+    let next: NextResponse;
+    if (isJson) {
+      const text = await backendResponse.text();
+      const data = text ? (JSON.parse(text) as unknown) : null;
+      next = NextResponse.json(data, { status: backendResponse.status });
+    } else {
+      // Downloads (CSV/PDF/anexos) não são JSON — repassa o binário sem
+      // tentar fazer parse, senão o arquivo fica corrompido.
+      const blob = await backendResponse.blob();
+      next = new NextResponse(blob, { status: backendResponse.status });
+      if (responseContentType) next.headers.set("Content-Type", responseContentType);
+      const disposition = backendResponse.headers.get("content-disposition");
+      if (disposition) next.headers.set("Content-Disposition", disposition);
+    }
 
     // Repassa Set-Cookie do backend para o browser
     backendResponse.headers.getSetCookie().forEach((cookie) => {

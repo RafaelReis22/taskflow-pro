@@ -14,7 +14,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { apiClient } from "@/lib/api/axios";
-import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useOrgStore } from "@/store/org";
 import { getErrorMessage } from "@/lib/utils";
 import type { Organization } from "@/lib/types";
@@ -40,8 +39,7 @@ const PLAN_COLORS: Record<string, string> = {
 };
 
 export function OrganizationSettingsView() {
-  const { user } = useCurrentUser();
-  const orgId = user?.organizationId;
+  const orgId = useOrgStore((s) => s.currentOrg?.id);
   const setCurrentOrg = useOrgStore((s) => s.setCurrentOrg);
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -52,8 +50,8 @@ export function OrganizationSettingsView() {
   const { data: org, isLoading } = useQuery({
     queryKey: ["organization", orgId],
     queryFn: async () => {
-      const res = await apiClient.get<Organization>(`/organizations/${orgId}`);
-      return res.data;
+      const res = await apiClient.get<{ data: Organization }>(`/organizations/${orgId}`);
+      return res.data.data;
     },
     enabled: !!orgId,
   });
@@ -65,8 +63,8 @@ export function OrganizationSettingsView() {
 
   const updateOrg = useMutation({
     mutationFn: async (data: NameForm) => {
-      const res = await apiClient.patch<Organization>(`/organizations/${orgId}`, data);
-      return res.data;
+      const res = await apiClient.put<{ data: Organization }>(`/organizations/${orgId}`, data);
+      return res.data.data;
     },
     onSuccess: (updated) => {
       toast.success("Organização atualizada");

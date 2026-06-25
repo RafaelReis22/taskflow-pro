@@ -93,11 +93,13 @@ export interface Notification {
   createdAt: string;
 }
 
+export type WebhookStatus = "ACTIVE" | "DISABLED" | "FAILED";
+
 export interface Webhook {
   id: string;
   name: string;
   url: string;
-  active: boolean;
+  status: WebhookStatus;
   events: string[];
   organizationId: string;
   createdAt: string;
@@ -110,12 +112,14 @@ export interface Export {
   id: string;
   status: ExportStatus;
   format: ExportFormat;
-  fileUrl: string | null;
+  fileName: string | null;
   organizationId: string;
   projectId: string;
-  requestedById: string;
+  requestedBy: string;
+  rowCount: number | null;
   createdAt: string;
   completedAt: string | null;
+  expiresAt: string | null;
 }
 
 // Tipos de paginação

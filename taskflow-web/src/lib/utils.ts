@@ -36,6 +36,19 @@ export function initials(name: string): string {
     .toUpperCase();
 }
 
+/** Gera um slug válido (letras minúsculas, números e hífens) a partir de um
+ * texto livre — os endpoints de organização e projeto exigem slug. */
+export function slugify(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 100);
+}
+
 export function getErrorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
   if (

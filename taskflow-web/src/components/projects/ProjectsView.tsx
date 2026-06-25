@@ -23,8 +23,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/ui/spinner";
 import { apiClient } from "@/lib/api/axios";
-import { useCurrentUser } from "@/hooks/useCurrentUser";
-import { getErrorMessage, formatDate } from "@/lib/utils";
+import { useOrgStore } from "@/store/org";
+import { getErrorMessage, formatDate, slugify } from "@/lib/utils";
 import type { Project } from "@/lib/types";
 
 const createSchema = z.object({
@@ -34,18 +34,17 @@ const createSchema = z.object({
 type CreateForm = z.infer<typeof createSchema>;
 
 export function ProjectsView() {
-  const { user } = useCurrentUser();
-  const orgId = user?.organizationId;
+  const orgId = useOrgStore((s) => s.currentOrg?.id);
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
 
   const { data, isLoading } = useQuery({
     queryKey: ["projects", orgId],
     queryFn: async () => {
-      const res = await apiClient.get<{ content: Project[] }>(
+      const res = await apiClient.get<{ data: Project[] }>(
         `/organizations/${orgId}/projects`
       );
-      return res.data.content;
+      return res.data.data;
     },
     enabled: !!orgId,
   });
@@ -59,9 +58,10 @@ export function ProjectsView() {
 
   const createMutation = useMutation({
     mutationFn: async (body: CreateForm) => {
+      const slug = slugify(body.name) || `projeto-${Date.now()}`;
       const res = await apiClient.post<Project>(
         `/organizations/${orgId}/projects`,
-        body
+        { ...body, slug, visibility: "PRIVATE" }
       );
       return res.data;
     },

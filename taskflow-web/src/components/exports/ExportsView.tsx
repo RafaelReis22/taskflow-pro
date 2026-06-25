@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { apiClient } from "@/lib/api/axios";
-import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { useOrgStore } from "@/store/org";
 import { getErrorMessage, formatDateTime } from "@/lib/utils";
 import type { Export, ExportFormat } from "@/lib/types";
 
@@ -35,37 +35,43 @@ const statusMeta: Record<
 };
 
 export function ExportsView() {
-  const { user } = useCurrentUser();
-  const orgId = user?.organizationId;
+  const orgId = useOrgStore((s) => s.currentOrg?.id);
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
+
+  const { data: projects } = useQuery({
+    queryKey: ["projects", orgId, "list"],
+    queryFn: async () => {
+      const res = await apiClient.get<{ data: { id: string; name: string }[] }>(
+        `/organizations/${orgId}/projects`
+      );
+      return res.data.data;
+    },
+    enabled: !!orgId,
+  });
+
+  // A listagem de exportações é por organização, mas a rota no backend
+  // exige um projectId no path (o filtro real é só por orgId — o backend
+  // ignora esse projectId ao consultar). Usa o primeiro projeto disponível
+  // só para satisfazer a URL.
+  const anyProjectId = projects?.[0]?.id;
 
   const { data: exports, isLoading } = useQuery({
     queryKey: ["exports", orgId],
     queryFn: async () => {
-      const res = await apiClient.get<{ content: Export[] }>(
-        `/organizations/${orgId}/exports`
+      // Este endpoint não usa o envelope ApiResponse — retorna a lista direto.
+      const res = await apiClient.get<Export[]>(
+        `/organizations/${orgId}/projects/${anyProjectId}/exports`
       );
-      return res.data.content;
+      return res.data;
     },
-    enabled: !!orgId,
+    enabled: !!orgId && !!anyProjectId,
     refetchInterval: (query) => {
       const hasProcessing = query.state.data?.some((e) =>
         ["PENDING", "PROCESSING"].includes(e.status)
       );
       return hasProcessing ? 5000 : false;
     },
-  });
-
-  const { data: projects } = useQuery({
-    queryKey: ["projects", orgId, "list"],
-    queryFn: async () => {
-      const res = await apiClient.get<{ content: { id: string; name: string }[] }>(
-        `/organizations/${orgId}/projects?size=50`
-      );
-      return res.data.content;
-    },
-    enabled: !!orgId,
   });
 
   const {
@@ -80,9 +86,12 @@ export function ExportsView() {
 
   const createMutation = useMutation({
     mutationFn: async (data: FormData) => {
+      // "format" é @RequestParam no backend, não parte do corpo da
+      // requisição. A resposta também não usa o envelope ApiResponse.
       const res = await apiClient.post<Export>(
         `/organizations/${orgId}/projects/${data.projectId}/exports`,
-        { format: data.format }
+        null,
+        { params: { format: data.format } }
       );
       return res.data;
     },
@@ -199,9 +208,9 @@ export function ExportsView() {
                       {exp.completedAt && ` · Concluído em ${formatDateTime(exp.completedAt)}`}
                     </p>
                   </div>
-                  {exp.status === "DONE" && exp.fileUrl && (
+                  {exp.status === "DONE" && (
                     <a
-                      href={exp.fileUrl}
+                      href={`/api/organizations/${orgId}/projects/${exp.projectId}/exports/${exp.id}/download`}
                       download
                       className="shrink-0 p-2 rounded-lg text-[var(--color-accent)] hover:bg-[var(--color-accent)]/10 transition-colors"
                       aria-label="Baixar exportação"
