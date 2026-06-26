@@ -11,6 +11,7 @@ import { Check, Zap, Building2, Loader2, ExternalLink, AlertCircle, Clock, FileT
 import { PLANS } from "@/lib/plans";
 import { toast } from "sonner";
 import { trackEvent } from "@/lib/analytics";
+import { getErrorMessage } from "@/lib/utils";
 
 interface Subscription {
   plan: "FREE" | "PRO" | "BUSINESS";
@@ -99,7 +100,8 @@ export default function BillingPage() {
       const res = await apiClient.post(`/billing/checkout/${currentOrg.id}?plano=${planId}`);
       trackEvent("CheckoutStarted", { plan: planId });
       window.location.href = res.data.data.checkoutUrl;
-    } catch {
+    } catch (err) {
+      toast.error(getErrorMessage(err) || "Não foi possível iniciar o checkout.");
       setUpgrading(null);
     }
   }
@@ -110,7 +112,8 @@ export default function BillingPage() {
     try {
       const res = await apiClient.post(`/billing/portal/${currentOrg.id}`);
       window.location.href = res.data.data.url ?? res.data.data.checkoutUrl;
-    } catch {
+    } catch (err) {
+      toast.error(getErrorMessage(err) || "Não foi possível abrir o portal de cobrança.");
       setUpgrading(null);
     }
   }

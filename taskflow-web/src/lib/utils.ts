@@ -50,6 +50,27 @@ export function slugify(text: string): string {
 }
 
 export function getErrorMessage(error: unknown): string {
+  // Erros do axios trazem a mensagem real do backend em
+  // error.response.data.message — error.message é só um texto genérico
+  // do axios ("Request failed with status code 422"), então precisa
+  // checar isso ANTES de cair no Error.message.
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "response" in error &&
+    typeof (error as { response?: unknown }).response === "object"
+  ) {
+    const response = (error as { response?: { data?: unknown } }).response;
+    const data = response?.data;
+    if (
+      typeof data === "object" &&
+      data !== null &&
+      "message" in data &&
+      typeof (data as { message: unknown }).message === "string"
+    ) {
+      return (data as { message: string }).message;
+    }
+  }
   if (error instanceof Error) return error.message;
   if (
     typeof error === "object" &&

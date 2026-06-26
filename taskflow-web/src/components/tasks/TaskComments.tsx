@@ -33,10 +33,10 @@ export function TaskComments({ orgId, projectId, taskId }: TaskCommentsProps) {
   const { data: comments = [], isLoading } = useQuery({
     queryKey: ["comments", orgId, projectId, taskId],
     queryFn: async () => {
-      const res = await apiClient.get<{ content: Comment[] }>(
+      const res = await apiClient.get<{ data: Comment[] }>(
         `/organizations/${orgId}/projects/${projectId}/tasks/${taskId}/comments`
       );
-      return res.data.content;
+      return res.data.data;
     },
     enabled: !!orgId && !!projectId && !!taskId,
   });
@@ -47,11 +47,11 @@ export function TaskComments({ orgId, projectId, taskId }: TaskCommentsProps) {
 
   const addMutation = useMutation({
     mutationFn: async (body: FormData) => {
-      const res = await apiClient.post<Comment>(
+      const res = await apiClient.post<{ data: Comment }>(
         `/organizations/${orgId}/projects/${projectId}/tasks/${taskId}/comments`,
         body
       );
-      return res.data;
+      return res.data.data;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["comments", orgId, projectId, taskId] });
@@ -80,15 +80,14 @@ export function TaskComments({ orgId, projectId, taskId }: TaskCommentsProps) {
           {comments.map((comment) => (
             <li key={comment.id} className="flex gap-3">
               <Avatar
-                src={comment.author.avatarUrl}
-                name={comment.author.name}
+                name={comment.authorName}
                 size="sm"
                 className="shrink-0 mt-0.5"
               />
               <div className="flex-1 min-w-0">
                 <div className="flex items-baseline gap-2 flex-wrap">
                   <span className="text-sm font-medium text-[var(--color-text)]">
-                    {comment.author.name}
+                    {comment.authorName}
                   </span>
                   <span className="text-xs text-[var(--color-text-muted)]">
                     {formatRelative(comment.createdAt)}

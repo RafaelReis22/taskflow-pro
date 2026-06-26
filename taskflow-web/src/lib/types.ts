@@ -70,16 +70,21 @@ export interface Comment {
   content: string;
   taskId: string;
   authorId: string;
-  author: Pick<User, "id" | "name" | "avatarUrl">;
+  authorName: string;
   createdAt: string;
 }
 
 export type NotificationType =
   | "TASK_ASSIGNED"
-  | "TASK_UPDATED"
+  | "TASK_MENTIONED"
+  | "TASK_DUE_SOON"
+  | "TASK_OVERDUE"
+  | "TASK_COMPLETED"
   | "COMMENT_ADDED"
-  | "PROJECT_CREATED"
-  | "MEMBER_INVITED";
+  | "PROJECT_INVITATION"
+  | "ORGANIZATION_INVITATION"
+  | "WEBHOOK_FAILED"
+  | "EXPORT_READY";
 
 export interface Notification {
   id: string;
@@ -87,7 +92,6 @@ export interface Notification {
   title: string;
   message: string;
   read: boolean;
-  userId: string;
   entityId: string | null;
   entityType: string | null;
   createdAt: string;

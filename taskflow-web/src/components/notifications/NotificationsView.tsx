@@ -13,10 +13,15 @@ import type { Notification } from "@/lib/types";
 
 const typeLabels: Record<Notification["type"], { label: string; variant: "info" | "success" | "warning" | "muted" }> = {
   TASK_ASSIGNED: { label: "Tarefa atribuída", variant: "info" },
-  TASK_UPDATED: { label: "Tarefa atualizada", variant: "muted" },
+  TASK_MENTIONED: { label: "Você foi mencionado", variant: "info" },
+  TASK_DUE_SOON: { label: "Tarefa vencendo", variant: "warning" },
+  TASK_OVERDUE: { label: "Tarefa atrasada", variant: "warning" },
+  TASK_COMPLETED: { label: "Tarefa concluída", variant: "success" },
   COMMENT_ADDED: { label: "Novo comentário", variant: "success" },
-  PROJECT_CREATED: { label: "Novo projeto", variant: "success" },
-  MEMBER_INVITED: { label: "Membro convidado", variant: "warning" },
+  PROJECT_INVITATION: { label: "Convite de projeto", variant: "info" },
+  ORGANIZATION_INVITATION: { label: "Convite de organização", variant: "info" },
+  WEBHOOK_FAILED: { label: "Webhook falhou", variant: "warning" },
+  EXPORT_READY: { label: "Exportação pronta", variant: "success" },
 };
 
 export function NotificationsView() {
@@ -25,16 +30,14 @@ export function NotificationsView() {
   const { data, isLoading } = useQuery({
     queryKey: ["notifications"],
     queryFn: async () => {
-      const res = await apiClient.get<{ content: Notification[] }>(
-        "/notifications?size=50"
-      );
-      return res.data.content;
+      const res = await apiClient.get<{ data: Notification[] }>("/notifications");
+      return res.data.data;
     },
   });
 
   const readAllMutation = useMutation({
     mutationFn: async () => {
-      await apiClient.patch("/notifications/read-all", {});
+      await apiClient.put("/notifications/read-all", {});
     },
     onSuccess: () => {
       toast.success("Todas as notificações foram marcadas como lidas");
@@ -45,7 +48,7 @@ export function NotificationsView() {
 
   const readOneMutation = useMutation({
     mutationFn: async (id: string) => {
-      await apiClient.patch(`/notifications/${id}/read`, {});
+      await apiClient.put(`/notifications/${id}/read`, {});
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["notifications"] });
