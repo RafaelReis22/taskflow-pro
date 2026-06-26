@@ -2,6 +2,7 @@ package com.taskflowpro.task.infrastructure.persistence;
 
 import com.taskflowpro.task.domain.entity.Task;
 import com.taskflowpro.task.domain.enums.TaskStatus;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -31,6 +32,16 @@ public interface TaskJpaRepository extends JpaRepository<Task, UUID> {
 
     @Query("SELECT t FROM Task t WHERE t.parentTaskId = :parentTaskId AND t.deletedAt IS NULL")
     List<Task> findAllByParentTaskId(@Param("parentTaskId") UUID parentTaskId);
+
+    @Query("SELECT t FROM Task t LEFT JOIN FETCH t.assignee"
+        + " WHERE t.assignee.id = :userId AND t.status IN :statuses AND t.deletedAt IS NULL"
+        + " AND t.projectId IN (SELECT p.id FROM Project p WHERE p.organizationId = :orgId AND p.deletedAt IS NULL)"
+        + " ORDER BY t.dueDate ASC NULLS LAST, t.createdAt DESC")
+    List<Task> findAssignedToUserInOrganization(
+        @Param("orgId") UUID orgId,
+        @Param("userId") UUID userId,
+        @Param("statuses") List<TaskStatus> statuses,
+        Pageable pageable);
 
     @Query("SELECT COUNT(t) > 0 FROM Task t"
         + " WHERE t.projectId = :projectId AND t.id = :taskId AND t.deletedAt IS NULL")

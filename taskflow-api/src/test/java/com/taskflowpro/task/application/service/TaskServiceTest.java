@@ -1,5 +1,6 @@
 package com.taskflowpro.task.application.service;
 
+import com.taskflowpro.organization.application.port.out.OrganizationMemberRepositoryPort;
 import com.taskflowpro.project.application.port.out.ProjectMemberRepositoryPort;
 import com.taskflowpro.project.application.port.out.ProjectRepositoryPort;
 import com.taskflowpro.project.domain.entity.Project;
@@ -47,6 +48,7 @@ class TaskServiceTest {
     @Mock TaskRepositoryPort taskRepository;
     @Mock ProjectRepositoryPort projectRepository;
     @Mock ProjectMemberRepositoryPort projectMemberRepository;
+    @Mock OrganizationMemberRepositoryPort orgMemberRepository;
     @Mock UserRepositoryPort userRepository;
     @Mock ApplicationEventPublisher eventPublisher;
     @Mock TaskAssignedEmailHandler taskAssignedEmailHandler;
@@ -56,7 +58,7 @@ class TaskServiceTest {
     @BeforeEach
     void setUp() {
         service = new TaskService(
-            taskRepository, projectRepository, projectMemberRepository,
+            taskRepository, projectRepository, projectMemberRepository, orgMemberRepository,
             userRepository, eventPublisher, taskAssignedEmailHandler);
     }
 

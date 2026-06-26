@@ -10,7 +10,7 @@ import { apiClient } from "@/lib/api/axios";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useOrgStore } from "@/store/org";
 import { formatRelative } from "@/lib/utils";
-import type { Project, Task, Notification } from "@/lib/types";
+import type { Project, Task } from "@/lib/types";
 
 interface StatsCardProps {
   icon: React.ElementType;
@@ -59,10 +59,10 @@ export function DashboardOverview() {
   const { data: projects, isLoading: loadingProjects } = useQuery({
     queryKey: ["projects", orgId],
     queryFn: async () => {
-      const res = await apiClient.get<{ content: Project[] }>(
-        `/organizations/${orgId}/projects?size=5&status=ACTIVE`
+      const res = await apiClient.get<{ data: Project[] }>(
+        `/organizations/${orgId}/projects`
       );
-      return res.data;
+      return res.data.data;
     },
     enabled: !!orgId,
   });
@@ -70,21 +70,21 @@ export function DashboardOverview() {
   const { data: myTasks, isLoading: loadingTasks } = useQuery({
     queryKey: ["tasks", "my", orgId],
     queryFn: async () => {
-      const res = await apiClient.get<{ content: Task[] }>(
+      const res = await apiClient.get<{ data: Task[] }>(
         `/organizations/${orgId}/tasks/my?size=5&status=TODO,IN_PROGRESS`
       );
-      return res.data;
+      return res.data.data;
     },
     enabled: !!orgId,
   });
 
-  const { data: notifications } = useQuery({
-    queryKey: ["notifications", "unread"],
+  const { data: unreadCount } = useQuery({
+    queryKey: ["notifications", "unread-count"],
     queryFn: async () => {
-      const res = await apiClient.get<{ content: Notification[]; totalElements: number }>(
-        `/notifications?read=false&size=5`
+      const res = await apiClient.get<{ data: { count: number } }>(
+        `/notifications/unread-count`
       );
-      return res.data;
+      return res.data.data.count;
     },
   });
 
@@ -114,20 +114,20 @@ export function DashboardOverview() {
         <StatsCard
           icon={FolderKanban}
           label="Projetos ativos"
-          value={projects?.content?.length ?? 0}
+          value={projects?.filter((p) => p.status === "ACTIVE").length ?? 0}
           href="/dashboard/projects"
           accent
         />
         <StatsCard
           icon={CheckSquare}
           label="Minhas tarefas"
-          value={myTasks?.content?.length ?? 0}
+          value={myTasks?.length ?? 0}
           href="/dashboard/projects"
         />
         <StatsCard
           icon={Bell}
           label="Notificações"
-          value={notifications?.totalElements ?? 0}
+          value={unreadCount ?? 0}
           href="/dashboard/notifications"
         />
         <StatsCard
@@ -152,9 +152,9 @@ export function DashboardOverview() {
           </Link>
         </div>
         <Card elevated>
-          {projects?.content?.length ? (
+          {projects?.length ? (
             <ul className="divide-y divide-[var(--color-border)]">
-              {projects.content.map((project) => (
+              {projects.slice(0, 5).map((project) => (
                 <li key={project.id}>
                   <Link
                     href={`/dashboard/projects/${project.id}`}
@@ -167,11 +167,10 @@ export function DashboardOverview() {
                       <p className="text-sm font-medium text-[var(--color-text)] truncate">
                         {project.name}
                       </p>
-                      <p className="text-xs text-[var(--color-text-muted)]">
-                        {project.taskCount} tarefas
-                      </p>
                     </div>
-                    <Badge variant="success">Ativo</Badge>
+                    <Badge variant={project.status === "ACTIVE" ? "success" : "muted"}>
+                      {project.status === "ACTIVE" ? "Ativo" : project.status === "ARCHIVED" ? "Arquivado" : "Concluído"}
+                    </Badge>
                   </Link>
                 </li>
               ))}
@@ -200,9 +199,9 @@ export function DashboardOverview() {
           </h3>
         </div>
         <Card elevated>
-          {myTasks?.content?.length ? (
+          {myTasks?.length ? (
             <ul className="divide-y divide-[var(--color-border)]">
-              {myTasks.content.map((task) => (
+              {myTasks.map((task) => (
                 <li key={task.id}>
                   <div className="flex items-center gap-3 px-5 py-3.5">
                     <div className="size-2 rounded-full bg-[var(--color-accent)] shrink-0" aria-hidden="true" />

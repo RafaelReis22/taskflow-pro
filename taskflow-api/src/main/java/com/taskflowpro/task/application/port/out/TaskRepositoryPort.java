@@ -2,6 +2,7 @@ package com.taskflowpro.task.application.port.out;
 
 import com.taskflowpro.task.domain.entity.Task;
 import com.taskflowpro.task.domain.enums.TaskStatus;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 import java.util.Optional;
@@ -16,4 +17,6 @@ public interface TaskRepositoryPort {
     List<Task> findAllByParentTaskId(UUID parentTaskId);
     boolean existsByProjectIdAndId(UUID projectId, UUID taskId);
     void softDelete(UUID id, UUID deletedBy);
+    List<Task> findAssignedToUserInOrganization(
+        UUID orgId, UUID userId, List<TaskStatus> statuses, Pageable pageable);
 }

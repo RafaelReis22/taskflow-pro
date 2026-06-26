@@ -1,5 +1,6 @@
 package com.taskflowpro.task.application.service;
 
+import com.taskflowpro.organization.application.port.out.OrganizationMemberRepositoryPort;
 import com.taskflowpro.project.application.port.out.ProjectMemberRepositoryPort;
 import com.taskflowpro.project.application.port.out.ProjectRepositoryPort;
 import com.taskflowpro.project.domain.entity.Project;
@@ -22,6 +23,7 @@ import com.taskflowpro.user.domain.entity.User;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,6 +39,7 @@ public class TaskService {
     private final TaskRepositoryPort taskRepository;
     private final ProjectRepositoryPort projectRepository;
     private final ProjectMemberRepositoryPort projectMemberRepository;
+    private final OrganizationMemberRepositoryPort orgMemberRepository;
     private final UserRepositoryPort userRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final TaskAssignedEmailHandler taskAssignedEmailHandler;
@@ -150,6 +153,20 @@ public class TaskService {
         assertProjectMemberExists(project, requesterId);
         return taskRepository.findAllByProjectId(projectId).stream()
             .filter(t -> !t.isDeleted())
+            .map(TaskResponse::from)
+            .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<TaskResponse> listMyTasks(
+            UUID orgId, UUID userId, List<TaskStatus> statuses, int limit) {
+        boolean isMember = orgMemberRepository.existsByOrganizationIdAndUserId(orgId, userId);
+        if (!isMember) {
+            throw new BusinessException("Acesso negado à organização", HttpStatus.FORBIDDEN);
+        }
+        return taskRepository
+            .findAssignedToUserInOrganization(orgId, userId, statuses, PageRequest.of(0, limit))
+            .stream()
             .map(TaskResponse::from)
             .toList();
     }

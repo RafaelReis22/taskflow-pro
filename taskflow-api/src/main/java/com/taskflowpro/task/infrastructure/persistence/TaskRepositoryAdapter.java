@@ -4,6 +4,7 @@ import com.taskflowpro.task.application.port.out.TaskRepositoryPort;
 import com.taskflowpro.task.domain.entity.Task;
 import com.taskflowpro.task.domain.enums.TaskStatus;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
@@ -55,5 +56,11 @@ public class TaskRepositoryAdapter implements TaskRepositoryPort {
     @Override
     public void softDelete(UUID id, UUID deletedBy) {
         jpa.softDelete(id, deletedBy, Instant.now());
+    }
+
+    @Override
+    public List<Task> findAssignedToUserInOrganization(
+            UUID orgId, UUID userId, List<TaskStatus> statuses, Pageable pageable) {
+        return jpa.findAssignedToUserInOrganization(orgId, userId, statuses, pageable);
     }
 }
