@@ -1,5 +1,9 @@
 package com.taskflowpro.webhook.application.service;
 
+import com.taskflowpro.billing.application.port.out.SubscriptionRepository;
+import com.taskflowpro.billing.domain.entity.Subscription;
+import com.taskflowpro.billing.domain.enums.PlanTier;
+import com.taskflowpro.billing.domain.enums.SubscriptionStatus;
 import com.taskflowpro.organization.application.port.out.OrganizationMemberRepositoryPort;
 import com.taskflowpro.organization.application.port.out.OrganizationRepositoryPort;
 import com.taskflowpro.organization.domain.entity.Organization;
@@ -44,13 +48,15 @@ class WebhookServiceTest {
     @Mock WebhookDeliveryRepositoryPort deliveryRepository;
     @Mock OrganizationRepositoryPort organizationRepository;
     @Mock OrganizationMemberRepositoryPort orgMemberRepository;
+    @Mock SubscriptionRepository subscriptionRepository;
 
     private WebhookService service;
 
     @BeforeEach
     void setUp() {
         service = new WebhookService(
-            webhookRepository, deliveryRepository, organizationRepository, orgMemberRepository);
+            webhookRepository, deliveryRepository, organizationRepository, orgMemberRepository,
+            subscriptionRepository);
     }
 
     @Nested
@@ -68,6 +74,12 @@ class WebhookServiceTest {
             when(organizationRepository.findById(orgId)).thenReturn(Optional.of(org));
             when(orgMemberRepository.findByOrganizationIdAndUserId(orgId, adminId))
                 .thenReturn(Optional.of(admin));
+            when(subscriptionRepository.findByOrganizationId(orgId))
+                .thenReturn(Optional.of(Subscription.builder()
+                    .organizationId(orgId)
+                    .plan(PlanTier.PRO)
+                    .status(SubscriptionStatus.ACTIVE)
+                    .build()));
             when(webhookRepository.save(any())).thenAnswer(inv -> {
                 Webhook w = inv.getArgument(0);
                 w.setId(UUID.randomUUID());
@@ -85,6 +97,28 @@ class WebhookServiceTest {
             assertThat(response.name()).isEqualTo("Meu Webhook");
             assertThat(response.events()).containsExactlyInAnyOrder(
                 WebhookEventType.TASK_CREATED.name(), WebhookEventType.COMMENT_ADDED.name());
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção quando organização está no plano Free")
+        void deveLancarExcecaoQuandoPlanoFree() {
+            UUID orgId = UUID.randomUUID();
+            UUID adminId = UUID.randomUUID();
+            Organization org = org(orgId);
+            OrganizationMember admin = member(orgId, adminId, OrganizationMemberRole.ADMIN);
+
+            when(organizationRepository.findById(orgId)).thenReturn(Optional.of(org));
+            when(orgMemberRepository.findByOrganizationIdAndUserId(orgId, adminId))
+                .thenReturn(Optional.of(admin));
+            when(subscriptionRepository.findByOrganizationId(orgId)).thenReturn(Optional.empty());
+
+            CreateWebhookRequest request = new CreateWebhookRequest(
+                "Meu Webhook", "https://example.com/hook",
+                List.of(WebhookEventType.TASK_CREATED), null);
+
+            assertThatThrownBy(() -> service.create(orgId, request, adminId))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("Pro");
         }
 
         @Test

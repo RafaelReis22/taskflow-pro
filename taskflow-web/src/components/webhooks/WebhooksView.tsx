@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Plus, Webhook as WebhookIcon, Trash2, ToggleLeft, ToggleRight } from "lucide-react";
+import { Plus, Webhook as WebhookIcon, Trash2, ToggleLeft, ToggleRight, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -45,6 +46,21 @@ export function WebhooksView() {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
 
+  // A fonte confiável de plano é a assinatura (Subscription), não
+  // Organization.plan — esse campo é um enum antigo separado que nunca é
+  // sincronizado quando a assinatura muda de plano no Stripe.
+  const { data: plan, isLoading: loadingPlan } = useQuery({
+    queryKey: ["billing-plan", orgId],
+    queryFn: async () => {
+      const res = await apiClient.get<{ data: { plan: "FREE" | "PRO" | "BUSINESS" } }>(
+        `/billing/subscription/${orgId}`
+      );
+      return res.data.data.plan;
+    },
+    enabled: !!orgId,
+  });
+  const isFreePlan = plan === "FREE";
+
   const { data, isLoading } = useQuery({
     queryKey: ["webhooks", orgId],
     queryFn: async () => {
@@ -53,7 +69,7 @@ export function WebhooksView() {
       );
       return res.data.data;
     },
-    enabled: !!orgId,
+    enabled: !!orgId && !isFreePlan,
   });
 
   const {
@@ -115,10 +131,41 @@ export function WebhooksView() {
     onError: (err) => toast.error(getErrorMessage(err)),
   });
 
-  if (isLoading) {
+  if (loadingPlan || isLoading) {
     return (
       <div className="flex h-64 items-center justify-center">
         <Spinner size="lg" />
+      </div>
+    );
+  }
+
+  if (isFreePlan) {
+    return (
+      <div className="space-y-6 max-w-3xl">
+        <div>
+          <h2 className="text-xl font-bold text-[var(--color-text)]">Webhooks</h2>
+          <p className="text-sm text-[var(--color-text-muted)]">
+            Receba notificações automáticas em sua URL quando eventos ocorrerem.
+          </p>
+        </div>
+        <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[var(--color-border)] py-20 text-center">
+          <div className="flex size-12 items-center justify-center rounded-full bg-[var(--color-accent)]/10 mb-4">
+            <Lock className="size-5 text-[var(--color-accent)]" />
+          </div>
+          <h3 className="text-base font-semibold text-[var(--color-text)]">
+            Webhooks são um recurso Pro
+          </h3>
+          <p className="mt-1 max-w-sm text-sm text-[var(--color-text-muted)]">
+            Faça upgrade para o plano Pro para integrar o TaskFlow Pro com outros
+            sistemas via webhooks personalizados.
+          </p>
+          <Link
+            href="/dashboard/billing"
+            className="mt-6 inline-flex items-center gap-2 rounded-lg bg-[var(--color-accent)] px-4 py-2 text-sm font-medium text-white hover:opacity-90 transition-opacity"
+          >
+            Ver planos
+          </Link>
+        </div>
       </div>
     );
   }

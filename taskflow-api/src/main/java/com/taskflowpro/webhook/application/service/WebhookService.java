@@ -1,5 +1,7 @@
 package com.taskflowpro.webhook.application.service;
 
+import com.taskflowpro.billing.application.port.out.SubscriptionRepository;
+import com.taskflowpro.billing.domain.enums.PlanTier;
 import com.taskflowpro.organization.application.port.out.OrganizationMemberRepositoryPort;
 import com.taskflowpro.organization.application.port.out.OrganizationRepositoryPort;
 import com.taskflowpro.organization.domain.entity.Organization;
@@ -36,11 +38,13 @@ public class WebhookService {
     private final WebhookDeliveryRepositoryPort deliveryRepository;
     private final OrganizationRepositoryPort organizationRepository;
     private final OrganizationMemberRepositoryPort orgMemberRepository;
+    private final SubscriptionRepository subscriptionRepository;
     private final SecureRandom secureRandom = new SecureRandom();
 
     @Transactional
     public WebhookResponse create(UUID orgId, CreateWebhookRequest request, UUID requesterId) {
         assertOrganizationAdmin(orgId, requesterId);
+        assertPlanAllowsWebhooks(orgId);
 
         List<String> eventNames = request.events().stream()
             .map(WebhookEventType::name)
@@ -130,6 +134,17 @@ public class WebhookService {
             .orElseThrow(() -> new ResourceNotFoundException("Organização não encontrada"));
         if (!orgMemberRepository.existsByOrganizationIdAndUserId(org.getId(), userId)) {
             throw new BusinessException("Acesso negado à organização", HttpStatus.FORBIDDEN);
+        }
+    }
+
+    private void assertPlanAllowsWebhooks(UUID orgId) {
+        PlanTier plan = subscriptionRepository.findByOrganizationId(orgId)
+            .map(sub -> sub.getPlan())
+            .orElse(PlanTier.FREE);
+        if (plan == PlanTier.FREE) {
+            throw new BusinessException(
+                "Webhooks personalizados são um recurso Pro. Faça upgrade para continuar.",
+                HttpStatus.PAYMENT_REQUIRED);
         }
     }
 
