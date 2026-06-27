@@ -1,0 +1,51 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    environment: development
+    project: taskflow-pro
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: [alertmanager:9093]
+
+rule_files:
+  - /etc/prometheus/rules/*.yml
+
+scrape_configs:
+  # Spring Boot API
+  - job_name: taskflow-api
+    scrape_interval: 10s
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: [taskflow-api:8080]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+
+  # OTel Collector
+  - job_name: otel-collector
+    static_configs:
+      - targets: [otel-collector:8888]
+
+  # OPA
+  - job_name: opa
+    static_configs:
+      - targets: [opa:8181]
+    metrics_path: /metrics
+
+  # PostgreSQL (when postgres-exporter is added)
+  # - job_name: postgres
+  #   static_configs:
+  #     - targets: [postgres-exporter:9187]
+
+  # Redis (when redis-exporter is added)
+  # - job_name: redis
+  #   static_configs:
+  #     - targets: [redis-exporter:9121]
+
+  # RabbitMQ (built-in prometheus plugin)
+  # - job_name: rabbitmq
+  #   static_configs:
+  #     - targets: [rabbitmq:15692]

@@ -1,0 +1,16 @@
+node_modules/
+.next/
+out/
+.turbo/
+coverage/
+playwright-report/
+test-results/
+
+# Variáveis de ambiente (NUNCA commitar)
+.env
+.env.local
+.env.production
+.env.staging
+
+.DS_Store
+*.log

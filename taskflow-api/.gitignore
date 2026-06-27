@@ -1,0 +1,26 @@
+target/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+
+# Chaves RSA (NUNCA commitar)
+src/main/resources/keys/private.pem
+src/main/resources/keys/public.pem
+
+# Variáveis de ambiente
+.env
+.env.local
+.env.production
+
+# IDE
+.idea/
+*.iml
+*.swp
+.DS_Store
+
+# SonarQube
+.scannerwork/
+
+# Logs
+*.log
+logs/
