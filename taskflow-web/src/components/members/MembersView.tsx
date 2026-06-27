@@ -41,7 +41,7 @@ export function MembersView() {
   // login nem em /users/me/profile — só existe na lista de membros. "role"
   // no objeto de sessão é o papel de sistema do Spring Security (ROLE_USER),
   // sem relação com permissão dentro da organização.
-  const myMembership = members.find((m) => m.user.id === user?.id);
+  const myMembership = members.find((m) => m.userId === user?.id);
   const canInvite = myMembership?.role === "OWNER" || myMembership?.role === "ADMIN";
 
   return (
@@ -79,19 +79,19 @@ export function MembersView() {
         <ul className="divide-y divide-[var(--color-border)] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
           {members.map((member) => {
             const { label, variant } = roleConfig[member.role];
+            const fullName = `${member.firstName} ${member.lastName}`.trim();
             return (
               <li key={member.id} className="flex items-center gap-4 px-5 py-4">
                 <Avatar
-                  src={member.user.avatarUrl}
-                  name={member.user.name}
+                  name={fullName}
                   size="md"
                 />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-[var(--color-text)] truncate">
-                    {member.user.name}
+                    {fullName}
                   </p>
                   <p className="text-xs text-[var(--color-text-muted)] truncate">
-                    {member.user.email}
+                    {member.email}
                   </p>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">

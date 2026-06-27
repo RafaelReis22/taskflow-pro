@@ -27,9 +27,10 @@ export interface Organization {
 export interface Member {
   id: string;
   userId: string;
-  organizationId: string;
+  firstName: string;
+  lastName: string;
+  email: string;
   role: UserRole;
-  user: Pick<User, "id" | "email" | "name" | "avatarUrl">;
   joinedAt: string;
 }
 
