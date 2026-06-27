@@ -21,7 +21,10 @@ export async function proxyToBackend(
   if (cookieHeader) headers["Cookie"] = cookieHeader;
 
   const hasBody = ["POST", "PUT", "PATCH"].includes(request.method);
-  const body = hasBody ? await request.text() : undefined;
+  // arrayBuffer (não text!) — texto decodifica como UTF-8 e substitui
+  // qualquer byte inválido por U+FFFD, corrompendo uploads binários
+  // (multipart com imagem/arquivo). ArrayBuffer preserva os bytes crus.
+  const body = hasBody ? await request.arrayBuffer() : undefined;
 
   try {
     const backendResponse = await fetch(url, {

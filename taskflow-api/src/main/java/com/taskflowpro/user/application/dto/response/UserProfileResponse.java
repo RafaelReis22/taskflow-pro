@@ -15,12 +15,17 @@ public record UserProfileResponse(
     Instant createdAt
 ) {
     public static UserProfileResponse from(User user) {
+        // O banco guarda a storage key (não é uma URL pública) — expõe o
+        // endpoint que efetivamente serve os bytes da imagem.
+        String avatarUrl = user.getAvatarUrl() != null && !user.getAvatarUrl().isBlank()
+            ? "/api/v1/users/" + user.getId() + "/avatar"
+            : null;
         return new UserProfileResponse(
             user.getId(),
             user.getEmail(),
             user.getFirstName(),
             user.getLastName(),
-            user.getAvatarUrl(),
+            avatarUrl,
             user.isMfaEnabled(),
             user.getCreatedAt()
         );

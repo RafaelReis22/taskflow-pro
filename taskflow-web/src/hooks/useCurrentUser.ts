@@ -26,6 +26,8 @@ export function useCurrentUser() {
         id: profile.id,
         email: profile.email,
         name: `${profile.firstName} ${profile.lastName}`.trim(),
+        firstName: profile.firstName,
+        lastName: profile.lastName,
         avatarUrl: profile.avatarUrl,
         role: user?.role ?? "MEMBER",
         organizationId: user?.organizationId ?? "",

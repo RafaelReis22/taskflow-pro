@@ -16,8 +16,18 @@ const sizeMap = {
   xl: "size-16 text-lg",
 };
 
+// O backend devolve avatarUrl no formato da própria API (/api/v1/...),
+// mas o frontend só fala com o backend através do proxy BFF (/api/...,
+// sem a versão) — corrige aqui pra não precisar tratar em cada tela que
+// usa <Avatar>.
+export function normalizeAvatarSrc(src?: string | null): string | undefined {
+  if (!src) return undefined;
+  return src.startsWith("/api/v1/") ? src.replace("/api/v1/", "/api/") : src;
+}
+
 export function Avatar({ src, name, size = "md", className }: AvatarProps) {
   const fallbackInitials = name ? initials(name) : "?";
+  const normalizedSrc = normalizeAvatarSrc(src);
 
   return (
     <AvatarPrimitive.Root
@@ -27,9 +37,9 @@ export function Avatar({ src, name, size = "md", className }: AvatarProps) {
         className
       )}
     >
-      {src && (
+      {normalizedSrc && (
         <AvatarPrimitive.Image
-          src={src}
+          src={normalizedSrc}
           alt={name ?? "avatar"}
           className="aspect-square h-full w-full object-cover"
         />
