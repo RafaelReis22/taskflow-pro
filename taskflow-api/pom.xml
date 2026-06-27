@@ -125,6 +125,13 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- ==================== CRIPTOGRAFIA ==================== -->
+        <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcprov-jdk18on</artifactId>
+            <version>1.80</version>
+        </dependency>
+
         <!-- ==================== RATE LIMITING ==================== -->
         <dependency>
             <groupId>com.bucket4j</groupId>
@@ -133,7 +140,7 @@
         </dependency>
         <dependency>
             <groupId>com.bucket4j</groupId>
-            <artifactId>bucket4j_jdk17-redis</artifactId>
+            <artifactId>bucket4j_jdk17-lettuce</artifactId>
             <version>${bucket4j.version}</version>
         </dependency>
 

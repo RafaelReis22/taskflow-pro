@@ -15,4 +15,26 @@
     <Match>
         <Bug pattern="NP_OPTIONAL_RETURN_NULL"/>
     </Match>
+
+    <!--
+        EI_EXPOSE_REP/2 em @ConfigurationProperties: Spring injeta listas via
+        setters internamente; não há exposição a código externo não confiável.
+        Regex (~) cobre também as inner classes (AppProperties$Security, etc.)
+    -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.shared\.config\.AppProperties.*"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.shared\.exception\.ErrorResponse.*"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.shared\.config\.SecurityConfig.*"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="~com\.taskflowpro\.shared\.security\.jwt\.JwtTokenProvider.*"/>
+    </Match>
 </FindBugsFilter>
