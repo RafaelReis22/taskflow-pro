@@ -70,7 +70,9 @@ export function KanbanBoardClient({ projectId }: KanbanBoardClientProps) {
       taskId: string;
       status: TaskStatus;
     }) => {
-      await apiClient.patch(
+      // O backend só expõe PUT para atualizar tarefa (aceita campos
+      // parciais — só os não-nulos são aplicados), não existe PATCH.
+      await apiClient.put(
         `/organizations/${orgId}/projects/${projectId}/tasks/${taskId}`,
         { status }
       );

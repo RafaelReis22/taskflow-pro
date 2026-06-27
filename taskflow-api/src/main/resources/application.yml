@@ -4,6 +4,16 @@ spring:
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}
 
+  # Upload de arquivos (multipart) — o padrão do Spring Boot é 1MB, bem
+  # abaixo do que a própria validação da aplicação permite (5MB para
+  # avatar, até 50MB para anexos via app.storage.max-file-size-bytes),
+  # fazendo qualquer upload razoável falhar com 500 antes mesmo de
+  # chegar na validação da aplicação.
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+
   # Jackson
   jackson:
     default-property-inclusion: non_null
