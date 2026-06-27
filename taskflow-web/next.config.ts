@@ -50,12 +50,6 @@ const nextConfig: NextConfig = {
   // Output standalone for Docker
   output: "standalone",
 
-  // Bundle analyzer (enable with ANALYZE=true)
-  ...(process.env.ANALYZE === "true" && {
-    experimental: {
-      bundlePagesRouterDependencies: true,
-    },
-  }),
 };
 
 export default nextConfig;
