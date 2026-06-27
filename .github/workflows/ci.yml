@@ -101,11 +101,10 @@ jobs:
           path: taskflow-api/target/site/jacoco/
 
       - name: Análise SonarQube
-        # Ativado quando SONAR_TOKEN estiver configurado no repositório
-        if: |
-          secrets.SONAR_TOKEN != '' &&
-          (github.event_name != 'pull_request' ||
-           github.event.pull_request.head.repo.full_name == github.repository)
+        # Só executa em push direto (não em PRs de forks) para proteger secrets
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        # Continua mesmo sem SONAR_TOKEN configurado (ex: forks ou ambientes sem SonarQube)
+        continue-on-error: true
         run: ./mvnw sonar:sonar -B -Dsonar.token=${{ secrets.SONAR_TOKEN }}
         env:
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
