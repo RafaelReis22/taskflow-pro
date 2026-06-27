@@ -1,0 +1,86 @@
+groups:
+  - name: taskflow-api
+    rules:
+      - alert: ApiDown
+        expr: up{job="taskflow-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "TaskFlow API is down"
+          description: "TaskFlow API has been unreachable for more than 1 minute."
+
+      - alert: HighErrorRate
+        expr: |
+          rate(http_server_requests_seconds_count{job="taskflow-api", status=~"5.."}[5m])
+          /
+          rate(http_server_requests_seconds_count{job="taskflow-api"}[5m]) > 0.05
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High HTTP 5xx error rate"
+          description: "Error rate is {{ $value | humanizePercentage }} (threshold: 5%)."
+
+      - alert: HighLatencyP99
+        expr: |
+          histogram_quantile(0.99,
+            rate(http_server_requests_seconds_bucket{job="taskflow-api"}[5m])
+          ) > 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High p99 latency"
+          description: "p99 latency is {{ $value }}s (threshold: 2s)."
+
+      - alert: CircuitBreakerOpen
+        expr: resilience4j_circuitbreaker_state{state="open"} == 1
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Circuit breaker is OPEN: {{ $labels.name }}"
+          description: "Circuit breaker {{ $labels.name }} is open. Service calls are failing."
+
+      - alert: HighHeapUsage
+        expr: |
+          jvm_memory_used_bytes{job="taskflow-api", area="heap"}
+          /
+          jvm_memory_max_bytes{job="taskflow-api", area="heap"} > 0.80
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High JVM heap usage"
+          description: "Heap usage is {{ $value | humanizePercentage }} (threshold: 80%)."
+
+      - alert: HikariConnectionsExhausted
+        expr: hikaricp_connections_pending{job="taskflow-api"} > 5
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "HikariCP connection pool saturated"
+          description: "{{ $value }} threads are waiting for a database connection."
+
+  - name: taskflow-security
+    rules:
+      - alert: BruteForceDetected
+        expr: |
+          rate(taskflow_auth_logins_total{outcome="failure"}[1m]) > 10
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Possible brute force attack detected"
+          description: "More than 10 failed login attempts per minute."
+
+      - alert: ReplayAttackDetected
+        expr: taskflow_security_events_total{event="replay_attack"} > 0
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "JWT replay attack detected"
+          description: "A refresh token from an already-used family was presented."
