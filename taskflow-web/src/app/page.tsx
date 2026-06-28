@@ -139,6 +139,7 @@ const FEATURES = [
     tint: "text-amber-600",
     tintBg: "bg-amber-50",
     tintBorder: "border-amber-200 group-hover:border-amber-400",
+    mockup: "webhook" as const,
   },
   {
     icon: Bell,
@@ -332,17 +333,32 @@ export default function LandingPage() {
 
         {/* ── Hero ── */}
         <section className="relative overflow-hidden px-6 pb-0 pt-24 text-center md:pt-36">
-          {/* Aurora — dois blobs radiais pastel com movimento lento e independente */}
+          {/* Malha de gradiente multi-tom (estilo Stripe) — quatro blobs de
+              matizes diferentes, cada um com timing/trajetória própria, mais
+              densa e viva do que um aurora de duas cores só. */}
           <div
             className="animate-aurora pointer-events-none absolute -top-20 left-1/4 h-[32rem] w-[32rem] rounded-full blur-3xl"
             aria-hidden="true"
-            style={{ background: "radial-gradient(circle, oklch(70% 0.14 265 / 0.35), transparent 70%)" }}
+            style={{ background: "radial-gradient(circle, oklch(70% 0.16 265 / 0.35), transparent 70%)" }}
           />
           <div
             className="animate-aurora-delay pointer-events-none absolute -top-10 right-1/4 h-[28rem] w-[28rem] rounded-full blur-3xl"
             aria-hidden="true"
-            style={{ background: "radial-gradient(circle, oklch(75% 0.13 300 / 0.28), transparent 70%)" }}
+            style={{ background: "radial-gradient(circle, oklch(75% 0.15 320 / 0.3), transparent 70%)" }}
           />
+          <div
+            className="animate-aurora-slow pointer-events-none absolute top-32 left-1/2 h-[24rem] w-[24rem] -translate-x-1/2 rounded-full blur-3xl"
+            aria-hidden="true"
+            style={{ background: "radial-gradient(circle, oklch(78% 0.14 190 / 0.22), transparent 70%)" }}
+          />
+          <div
+            className="animate-aurora-delay pointer-events-none absolute top-0 right-1/3 h-[20rem] w-[20rem] rounded-full blur-3xl"
+            aria-hidden="true"
+            style={{ background: "radial-gradient(circle, oklch(80% 0.16 55 / 0.16), transparent 70%)", animationDuration: "30s" }}
+          />
+          {/* Grão sutil por cima do gradiente — dá textura/atmosfera em vez
+              de um degradê liso demais */}
+          <div className="bg-grain pointer-events-none absolute inset-0 opacity-[0.15] mix-blend-overlay" aria-hidden="true" />
           {/* Grid texture */}
           <div
             className="pointer-events-none absolute inset-0 opacity-[0.035]"
@@ -367,8 +383,9 @@ export default function LandingPage() {
               Onde projetos
               <br />
               <span
+                className="animate-gradient-text"
                 style={{
-                  background: "linear-gradient(135deg, oklch(58% 0.2 265), oklch(52% 0.24 295))",
+                  backgroundImage: "linear-gradient(90deg, oklch(58% 0.2 265), oklch(60% 0.22 320), oklch(62% 0.19 265))",
                   WebkitBackgroundClip: "text",
                   WebkitTextFillColor: "transparent",
                   backgroundClip: "text",
@@ -511,7 +528,7 @@ export default function LandingPage() {
             </Reveal>
 
             <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3 lg:auto-rows-[1fr]">
-              {FEATURES.map(({ icon: Icon, title, description, glow, tint, tintBg, tintBorder, big }, i) => (
+              {FEATURES.map(({ icon: Icon, title, description, glow, tint, tintBg, tintBorder, big, mockup }, i) => (
                 <Reveal key={title} delay={(i % 3) * 0.1} className={big ? "lg:col-span-2 lg:row-span-2" : ""}>
                   <article
                     className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-7 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg ${
@@ -554,6 +571,26 @@ export default function LandingPage() {
                           <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
                             Disponível em todos os planos, inclusive o gratuito
                           </span>
+                        </div>
+                      )}
+
+                      {mockup === "webhook" && (
+                        <div className="mt-5 overflow-hidden rounded-xl border border-slate-800 bg-slate-950 shadow-sm">
+                          <div className="flex items-center gap-1.5 border-b border-slate-800 px-3 py-2">
+                            <span className="h-2 w-2 rounded-full bg-red-500/70" />
+                            <span className="h-2 w-2 rounded-full bg-amber-500/70" />
+                            <span className="h-2 w-2 rounded-full bg-emerald-500/70" />
+                            <span className="ml-2 text-[10px] font-medium text-slate-500">POST /webhooks/task.status_changed</span>
+                          </div>
+                          <pre className="overflow-x-auto px-3.5 py-3 text-[11px] leading-relaxed">
+                            <code>
+                              <span className="text-slate-500">{"{"}</span>{"\n"}
+                              {"  "}<span className="text-cyan-400">&quot;event&quot;</span><span className="text-slate-500">:</span> <span className="text-amber-300">&quot;task.status_changed&quot;</span><span className="text-slate-500">,</span>{"\n"}
+                              {"  "}<span className="text-cyan-400">&quot;task_id&quot;</span><span className="text-slate-500">:</span> <span className="text-amber-300">&quot;9f2a...e71c&quot;</span><span className="text-slate-500">,</span>{"\n"}
+                              {"  "}<span className="text-cyan-400">&quot;status&quot;</span><span className="text-slate-500">:</span> <span className="text-emerald-400">&quot;done&quot;</span>{"\n"}
+                              <span className="text-slate-500">{"}"}</span>
+                            </code>
+                          </pre>
                         </div>
                       )}
                     </div>

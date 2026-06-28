@@ -166,10 +166,27 @@
     animation: aurora 22s ease-in-out infinite reverse;
   }
 
+  .animate-aurora-slow {
+    animation: aurora 26s ease-in-out infinite;
+  }
+
+  .animate-gradient-text {
+    background-size: 200% auto;
+    animation: gradient-shift 8s ease-in-out infinite;
+  }
+
+  /* Textura de ruído sutil (grain) — dá profundidade/atmosfera aos blobs de
+     gradiente sem precisar de um asset externo. */
+  .bg-grain {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.4'/%3E%3C/svg%3E");
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .animate-float,
     .animate-aurora,
-    .animate-aurora-delay {
+    .animate-aurora-delay,
+    .animate-aurora-slow,
+    .animate-gradient-text {
       animation: none;
     }
   }
@@ -184,4 +201,9 @@
   0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.5; }
   33% { transform: translate(4%, -6%) scale(1.08); opacity: 0.7; }
   66% { transform: translate(-3%, 4%) scale(0.96); opacity: 0.45; }
+}
+
+@keyframes gradient-shift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
 }
