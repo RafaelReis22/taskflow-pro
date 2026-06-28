@@ -9,6 +9,7 @@ import java.util.UUID;
 
 public interface ExportRepositoryPort {
     Export save(Export export);
+    Optional<Export> findById(UUID id);
     Optional<Export> findByIdAndOrganizationId(UUID id, UUID organizationId);
     List<Export> findAllByOrganizationIdAndRequestedBy(UUID organizationId, UUID userId);
     long countByOrganizationIdAndStatus(UUID organizationId, ExportStatus status);

@@ -1,5 +1,8 @@
 package com.taskflowpro.export.application.service;
 
+import com.taskflowpro.attachment.application.port.out.AttachmentStoragePort;
+import com.taskflowpro.billing.application.port.out.SubscriptionRepository;
+import com.taskflowpro.billing.domain.enums.PlanTier;
 import com.taskflowpro.export.application.dto.response.ExportResponse;
 import com.taskflowpro.export.application.port.out.ExportFileGeneratorPort;
 import com.taskflowpro.export.application.port.out.ExportRepositoryPort;
@@ -15,12 +18,16 @@ import com.taskflowpro.task.application.port.out.TaskRepositoryPort;
 import com.taskflowpro.task.domain.entity.Task;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -33,19 +40,23 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ExportService {
 
-    private static final int MAX_CONCURRENT = 5;
-
     private final ExportRepositoryPort exportRepository;
     private final OrganizationMemberRepositoryPort orgMemberRepository;
     private final ProjectRepositoryPort projectRepository;
     private final TaskRepositoryPort taskRepository;
+    private final SubscriptionRepository subscriptionRepository;
+    private final AttachmentStoragePort storagePort;
     private final Map<String, ExportFileGeneratorPort> generators;
     private final AppProperties appProperties;
+    private final ApplicationEventPublisher eventPublisher;
+
+    public record ExportRequestedEvent(UUID exportId) {}
 
     @Transactional
     public ExportResponse requestExport(UUID orgId, UUID projectId, ExportFormat format, UUID userId) {
         assertOrgMember(orgId, userId);
         assertProjectBelongsToOrg(projectId, orgId);
+        assertPlanAllowsFormat(orgId, format);
 
         long running = exportRepository.countByOrganizationIdAndStatus(orgId, ExportStatus.PROCESSING)
             + exportRepository.countByOrganizationIdAndStatus(orgId, ExportStatus.PENDING);
@@ -64,13 +75,24 @@ public class ExportService {
             .status(ExportStatus.PENDING)
             .build();
 
-        return ExportResponse.from(exportRepository.save(export));
+        Export saved = exportRepository.save(export);
+        // Publica o evento em vez de chamar processExport() direto: o
+        // listener só dispara DEPOIS que esta transação commitar (AFTER_COMMIT),
+        // senão a thread assíncrona tenta ler o export do banco antes da
+        // linha existir de verdade, e nunca encontra nada pra processar.
+        eventPublisher.publishEvent(new ExportRequestedEvent(saved.getId()));
+
+        return ExportResponse.from(saved);
     }
 
     @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onExportRequested(ExportRequestedEvent event) {
+        processExport(event.exportId());
+    }
+
     public void processExport(UUID exportId) {
-        Export export = exportRepository.findByIdAndOrganizationId(exportId, null)
-            .orElse(null);
+        Export export = exportRepository.findById(exportId).orElse(null);
         if (export == null) {
             log.warn("Export não encontrado para processamento: id={}", exportId);
             return;
@@ -84,26 +106,57 @@ public class ExportService {
                 .filter(t -> !t.isDeleted())
                 .toList();
 
-            String ext = export.getFormat() == ExportFormat.CSV ? ".csv" : ".pdf";
+            String ext = extensionFor(export.getFormat());
             String fileName = "tarefas-" + export.getProjectId() + "-" + exportId + ext;
 
             ExportFileGeneratorPort generator = resolveGenerator(export.getFormat());
             ExportFileGeneratorPort.GeneratedFile file = generator.generate(tasks, fileName);
 
             String storageKey = export.getOrganizationId() + "/exports/" + exportId + ext;
+            storeGeneratedFile(storageKey, file.content(), file.mimeType());
+
             int ttlHours = appProperties.getExport().getExportFileTtlHours();
             Instant expiresAt = Instant.now().plus(ttlHours, ChronoUnit.HOURS);
 
             export.markDone(storageKey, fileName, tasks.size(), expiresAt);
-            export.setStorageKey(storageKey);
             exportRepository.save(export);
 
-            storeGeneratedFile(storageKey, file.content());
             log.info("Export concluído: id={} formato={} linhas={}", exportId, export.getFormat(), tasks.size());
         } catch (Exception e) {
             log.error("Falha ao processar export id={}", exportId, e);
             export.markFailed(e.getMessage());
             exportRepository.save(export);
+        }
+    }
+
+    private String extensionFor(ExportFormat format) {
+        return switch (format) {
+            case CSV -> ".csv";
+            case PDF -> ".pdf";
+            case JSON -> ".json";
+        };
+    }
+
+    private void storeGeneratedFile(String storageKey, byte[] content, String mimeType) {
+        try (InputStream stream = new ByteArrayInputStream(content)) {
+            storagePort.store(storageKey, stream, content.length, mimeType);
+        } catch (IOException e) {
+            throw new BusinessException("Erro ao armazenar arquivo de exportação: " + e.getMessage(),
+                HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    private void assertPlanAllowsFormat(UUID orgId, ExportFormat format) {
+        if (format == ExportFormat.JSON) {
+            return;
+        }
+        PlanTier plan = subscriptionRepository.findByOrganizationId(orgId)
+            .map(sub -> sub.getPlan())
+            .orElse(PlanTier.FREE);
+        if (plan == PlanTier.FREE) {
+            throw new BusinessException(
+                "Exportação em " + format + " é um recurso Pro. No plano gratuito, exporte em JSON.",
+                HttpStatus.PAYMENT_REQUIRED);
         }
     }
 
@@ -133,7 +186,7 @@ public class ExportService {
                 HttpStatus.CONFLICT);
         }
 
-        return loadFileFromStorage(export.getStorageKey());
+        return storagePort.retrieve(export.getStorageKey());
     }
 
     private Export loadExport(UUID orgId, UUID exportId) {
@@ -142,7 +195,11 @@ public class ExportService {
     }
 
     private ExportFileGeneratorPort resolveGenerator(ExportFormat format) {
-        String key = format == ExportFormat.CSV ? "csvExportGenerator" : "pdfExportGenerator";
+        String key = switch (format) {
+            case CSV -> "csvExportGenerator";
+            case PDF -> "pdfExportGenerator";
+            case JSON -> "jsonExportGenerator";
+        };
         ExportFileGeneratorPort generator = generators.get(key);
         if (generator == null) {
             throw new IllegalStateException("Gerador não disponível para o formato: " + format);
@@ -163,12 +220,4 @@ public class ExportService {
             .orElseThrow(() -> new ResourceNotFoundException("Projeto não encontrado na organização"));
     }
 
-    private void storeGeneratedFile(String storageKey, byte[] content) {
-        log.debug("Arquivo de export armazenado em memória: key={} bytes={}", storageKey, content.length);
-    }
-
-    private InputStream loadFileFromStorage(String storageKey) {
-        log.debug("Carregando arquivo de export: key={}", storageKey);
-        return new ByteArrayInputStream(new byte[0]);
-    }
 }

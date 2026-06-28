@@ -1,5 +1,10 @@
 package com.taskflowpro.export.application.service;
 
+import com.taskflowpro.attachment.application.port.out.AttachmentStoragePort;
+import com.taskflowpro.billing.application.port.out.SubscriptionRepository;
+import com.taskflowpro.billing.domain.entity.Subscription;
+import com.taskflowpro.billing.domain.enums.PlanTier;
+import com.taskflowpro.billing.domain.enums.SubscriptionStatus;
 import com.taskflowpro.export.application.dto.response.ExportResponse;
 import com.taskflowpro.export.application.port.out.ExportFileGeneratorPort;
 import com.taskflowpro.export.application.port.out.ExportRepositoryPort;
@@ -21,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.Instant;
 import java.util.List;
@@ -42,8 +48,11 @@ class ExportServiceTest {
     @Mock OrganizationMemberRepositoryPort orgMemberRepository;
     @Mock ProjectRepositoryPort projectRepository;
     @Mock TaskRepositoryPort taskRepository;
+    @Mock SubscriptionRepository subscriptionRepository;
+    @Mock AttachmentStoragePort storagePort;
     @Mock ExportFileGeneratorPort csvGenerator;
     @Mock AppProperties appProperties;
+    @Mock ApplicationEventPublisher eventPublisher;
 
     private ExportService service;
 
@@ -59,9 +68,20 @@ class ExportServiceTest {
             orgMemberRepository,
             projectRepository,
             taskRepository,
+            subscriptionRepository,
+            storagePort,
             Map.of("csvExportGenerator", csvGenerator),
-            appProperties
+            appProperties,
+            eventPublisher
         );
+    }
+
+    private Subscription proSubscription() {
+        return Subscription.builder()
+            .organizationId(orgId)
+            .plan(PlanTier.PRO)
+            .status(SubscriptionStatus.ACTIVE)
+            .build();
     }
 
     private AppProperties.Export exportConfig() {
@@ -94,6 +114,8 @@ class ExportServiceTest {
 
             when(orgMemberRepository.existsByOrganizationIdAndUserId(orgId, userId)).thenReturn(true);
             when(projectRepository.findById(projectId)).thenReturn(Optional.of(project));
+            when(subscriptionRepository.findByOrganizationId(orgId))
+                .thenReturn(Optional.of(proSubscription()));
             when(exportRepository.countByOrganizationIdAndStatus(orgId, ExportStatus.PROCESSING))
                 .thenReturn(0L);
             when(exportRepository.countByOrganizationIdAndStatus(orgId, ExportStatus.PENDING))
@@ -114,12 +136,53 @@ class ExportServiceTest {
         }
 
         @Test
+        @DisplayName("permite JSON no plano Free sem consultar a assinatura")
+        void devePermitirJsonNoPlanoFree() {
+            Project project = Project.builder().id(projectId).organizationId(orgId).build();
+
+            when(orgMemberRepository.existsByOrganizationIdAndUserId(orgId, userId)).thenReturn(true);
+            when(projectRepository.findById(projectId)).thenReturn(Optional.of(project));
+            when(exportRepository.countByOrganizationIdAndStatus(orgId, ExportStatus.PROCESSING))
+                .thenReturn(0L);
+            when(exportRepository.countByOrganizationIdAndStatus(orgId, ExportStatus.PENDING))
+                .thenReturn(0L);
+            when(appProperties.getExport()).thenReturn(exportConfig());
+            when(exportRepository.save(any())).thenAnswer(inv -> {
+                Export e = inv.getArgument(0);
+                e.setId(exportId);
+                e.setCreatedAt(Instant.now());
+                return e;
+            });
+
+            ExportResponse response = service.requestExport(orgId, projectId, ExportFormat.JSON, userId);
+
+            assertThat(response.format()).isEqualTo(ExportFormat.JSON);
+        }
+
+        @Test
+        @DisplayName("rejeita CSV/PDF no plano Free")
+        void deveRejeitarCsvNoPlanoFree() {
+            Project project = Project.builder().id(projectId).organizationId(orgId).build();
+
+            when(orgMemberRepository.existsByOrganizationIdAndUserId(orgId, userId)).thenReturn(true);
+            when(projectRepository.findById(projectId)).thenReturn(Optional.of(project));
+            when(subscriptionRepository.findByOrganizationId(orgId)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() ->
+                service.requestExport(orgId, projectId, ExportFormat.CSV, userId))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("Pro");
+        }
+
+        @Test
         @DisplayName("rejeita quando limite de exportações simultâneas é atingido")
         void deveRejeitarQuandoLimiteAtingido() {
             Project project = Project.builder().id(projectId).organizationId(orgId).build();
 
             when(orgMemberRepository.existsByOrganizationIdAndUserId(orgId, userId)).thenReturn(true);
             when(projectRepository.findById(projectId)).thenReturn(Optional.of(project));
+            when(subscriptionRepository.findByOrganizationId(orgId))
+                .thenReturn(Optional.of(proSubscription()));
             when(exportRepository.countByOrganizationIdAndStatus(orgId, ExportStatus.PROCESSING))
                 .thenReturn(3L);
             when(exportRepository.countByOrganizationIdAndStatus(orgId, ExportStatus.PENDING))

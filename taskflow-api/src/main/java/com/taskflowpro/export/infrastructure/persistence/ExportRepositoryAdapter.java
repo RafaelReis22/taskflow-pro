@@ -22,6 +22,11 @@ public class ExportRepositoryAdapter implements ExportRepositoryPort {
     }
 
     @Override
+    public Optional<Export> findById(UUID id) {
+        return jpa.findById(id);
+    }
+
+    @Override
     public Optional<Export> findByIdAndOrganizationId(UUID id, UUID organizationId) {
         return jpa.findByIdAndOrganizationId(id, organizationId);
     }

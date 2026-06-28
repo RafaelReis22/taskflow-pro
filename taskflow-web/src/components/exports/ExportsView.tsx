@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Plus, Download, FileText, RefreshCw } from "lucide-react";
+import { Plus, Download, FileText, RefreshCw, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,20 @@ export function ExportsView() {
   const orgId = useOrgStore((s) => s.currentOrg?.id);
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
+
+  // Mesma ressalva do gate de webhooks: a fonte confiável de plano é a
+  // assinatura, não Organization.plan (nunca sincronizado com o Stripe).
+  const { data: plan } = useQuery({
+    queryKey: ["billing-plan", orgId],
+    queryFn: async () => {
+      const res = await apiClient.get<{ data: { plan: "FREE" | "PRO" | "BUSINESS" } }>(
+        `/billing/subscription/${orgId}`
+      );
+      return res.data.data.plan;
+    },
+    enabled: !!orgId,
+  });
+  const isFreePlan = plan === "FREE";
 
   const { data: projects } = useQuery({
     queryKey: ["projects", orgId, "list"],
@@ -81,7 +96,7 @@ export function ExportsView() {
     formState: { errors, isSubmitting },
   } = useForm<FormData>({
     resolver: zodResolver(schema),
-    defaultValues: { format: "CSV" },
+    defaultValues: { format: "JSON" },
   });
 
   const createMutation = useMutation({
@@ -148,16 +163,39 @@ export function ExportsView() {
               <div className="space-y-1.5">
                 <Label>Formato</Label>
                 <div className="flex gap-2">
-                  {(["CSV", "JSON", "PDF"] as ExportFormat[]).map((fmt) => (
-                    <label key={fmt} className="flex-1">
-                      <input type="radio" value={fmt} {...register("format")} className="sr-only peer" />
-                      <div className="flex items-center justify-center gap-1.5 rounded-lg border border-[var(--color-border)] px-3 py-2.5 text-sm font-medium cursor-pointer transition-colors peer-checked:border-[var(--color-accent)] peer-checked:text-[var(--color-accent)] peer-checked:bg-[var(--color-accent)]/5 hover:bg-[var(--color-surface-raised)]">
-                        <FileText className="size-3.5" />
-                        {fmt}
-                      </div>
-                    </label>
-                  ))}
+                  {(["JSON", "CSV", "PDF"] as ExportFormat[]).map((fmt) => {
+                    const locked = isFreePlan && fmt !== "JSON";
+                    return (
+                      <label key={fmt} className={locked ? "flex-1 cursor-not-allowed" : "flex-1"}>
+                        <input
+                          type="radio"
+                          value={fmt}
+                          disabled={locked}
+                          {...register("format")}
+                          className="sr-only peer"
+                        />
+                        <div
+                          className={`flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors ${
+                            locked
+                              ? "border-[var(--color-border)] text-[var(--color-text-muted)] opacity-50"
+                              : "border-[var(--color-border)] cursor-pointer peer-checked:border-[var(--color-accent)] peer-checked:text-[var(--color-accent)] peer-checked:bg-[var(--color-accent)]/5 hover:bg-[var(--color-surface-raised)]"
+                          }`}
+                        >
+                          {locked ? <Lock className="size-3.5" /> : <FileText className="size-3.5" />}
+                          {fmt}
+                        </div>
+                      </label>
+                    );
+                  })}
                 </div>
+                {isFreePlan && (
+                  <p className="text-xs text-[var(--color-text-muted)]">
+                    CSV e PDF são recursos Pro.{" "}
+                    <Link href="/dashboard/billing" className="text-[var(--color-accent)] hover:underline">
+                      Ver planos
+                    </Link>
+                  </p>
+                )}
               </div>
               <div className="flex gap-2 justify-end pt-2">
                 <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancelar</Button>

@@ -42,8 +42,10 @@ public class ExportController {
             @RequestParam ExportFormat format,
             @AuthenticationPrincipal String userId) {
 
+        // O processamento dispara sozinho após o commit da transação
+        // (ExportService.onExportRequested, via evento) — não chamar
+        // processExport() aqui de novo.
         ExportResponse response = exportService.requestExport(orgId, projectId, format, UUID.fromString(userId));
-        exportService.processExport(response.id());
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(response);
     }
 
@@ -79,7 +81,11 @@ public class ExportController {
         ExportResponse meta = exportService.getStatus(orgId, exportId, UUID.fromString(userId));
         InputStream stream = exportService.download(orgId, exportId, UUID.fromString(userId));
 
-        String contentType = meta.format() == ExportFormat.PDF ? "application/pdf" : "text/csv";
+        String contentType = switch (meta.format()) {
+            case PDF -> "application/pdf";
+            case CSV -> "text/csv";
+            case JSON -> "application/json";
+        };
         String fileName = meta.fileName() != null ? meta.fileName() : "export-" + exportId;
 
         HttpHeaders headers = new HttpHeaders();
