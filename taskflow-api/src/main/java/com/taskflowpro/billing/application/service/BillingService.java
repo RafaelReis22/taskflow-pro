@@ -36,6 +36,15 @@ public class BillingService {
     @Value("${stripe.api-key:}")
     private String stripeApiKey;
 
+    // PIX precisa ser ativado manualmente em Settings > Payment methods no
+    // dashboard da conta Stripe — contas novas (inclusive em modo teste) não
+    // vêm com isso ligado, e mandar esse tipo sem ativar quebra o checkout
+    // inteiro com "payment method type provided: pix is invalid". Desligado
+    // por padrão; ativa via STRIPE_ENABLE_PIX=true depois de habilitar no
+    // dashboard.
+    @Value("${stripe.enable-pix:false}")
+    private boolean enablePix;
+
     public SubscriptionResponse buscarAssinatura(UUID organizationId) {
         Subscription subscription = subscriptionRepository.findByOrganizationId(organizationId)
                 .orElseGet(() -> criarGratuito(organizationId));
@@ -55,15 +64,20 @@ public class BillingService {
             String customerId = resolverOuCriarCustomer(assinatura, userEmail, organizationId);
             String priceId = plano == PlanTier.PRO ? priceIdPro : priceIdBusiness;
 
-            com.stripe.model.checkout.Session session =
-                    com.stripe.model.checkout.Session.create(
-                            com.stripe.param.checkout.SessionCreateParams.builder()
+            com.stripe.param.checkout.SessionCreateParams.Builder sessionBuilder =
+                    com.stripe.param.checkout.SessionCreateParams.builder()
                                     .setMode(com.stripe.param.checkout.SessionCreateParams.Mode.SUBSCRIPTION)
                                     .setCustomer(customerId)
                                     .addPaymentMethodType(
-                                            com.stripe.param.checkout.SessionCreateParams.PaymentMethodType.CARD)
-                                    .addPaymentMethodType(
-                                            com.stripe.param.checkout.SessionCreateParams.PaymentMethodType.PIX)
+                                            com.stripe.param.checkout.SessionCreateParams.PaymentMethodType.CARD);
+            if (enablePix) {
+                sessionBuilder.addPaymentMethodType(
+                        com.stripe.param.checkout.SessionCreateParams.PaymentMethodType.PIX);
+            }
+
+            com.stripe.model.checkout.Session session =
+                    com.stripe.model.checkout.Session.create(
+                            sessionBuilder
                                     .addLineItem(com.stripe.param.checkout.SessionCreateParams.LineItem.builder()
                                             .setPrice(priceId)
                                             .setQuantity(1L)

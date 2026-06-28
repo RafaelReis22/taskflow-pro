@@ -73,6 +73,15 @@ otel:
   logs:
     exporter: none
 
+# Ausente em dev até agora — só existia em application-prod.yml, então o
+# billing sempre respondia "não configurado" mesmo com uma chave de teste
+# do Stripe disponível via variável de ambiente.
+stripe:
+  api-key: ${STRIPE_API_KEY:}
+  webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
+  price-id-pro: ${STRIPE_PRICE_ID_PRO:}
+  price-id-business: ${STRIPE_PRICE_ID_BUSINESS:}
+
 app:
   security:
     cookie:
