@@ -52,6 +52,7 @@ class TaskServiceTest {
     @Mock UserRepositoryPort userRepository;
     @Mock ApplicationEventPublisher eventPublisher;
     @Mock TaskAssignedEmailHandler taskAssignedEmailHandler;
+    @Mock com.taskflowpro.auth.application.port.out.AuditLogPort auditLog;
 
     private TaskService service;
 
@@ -59,7 +60,7 @@ class TaskServiceTest {
     void setUp() {
         service = new TaskService(
             taskRepository, projectRepository, projectMemberRepository, orgMemberRepository,
-            userRepository, eventPublisher, taskAssignedEmailHandler);
+            userRepository, eventPublisher, taskAssignedEmailHandler, auditLog);
     }
 
     @Nested

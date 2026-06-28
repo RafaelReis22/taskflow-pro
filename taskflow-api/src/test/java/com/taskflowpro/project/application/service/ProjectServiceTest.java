@@ -49,13 +49,14 @@ class ProjectServiceTest {
     @Mock OrganizationRepositoryPort organizationRepository;
     @Mock OrganizationMemberRepositoryPort orgMemberRepository;
     @Mock UserRepositoryPort userRepository;
+    @Mock com.taskflowpro.auth.application.port.out.AuditLogPort auditLog;
 
     private ProjectService service;
 
     @BeforeEach
     void setUp() {
         service = new ProjectService(projectRepository, projectMemberRepository,
-            organizationRepository, orgMemberRepository, userRepository);
+            organizationRepository, orgMemberRepository, userRepository, auditLog);
     }
 
     @Nested

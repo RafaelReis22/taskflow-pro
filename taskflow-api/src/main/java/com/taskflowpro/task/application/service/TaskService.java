@@ -1,5 +1,7 @@
 package com.taskflowpro.task.application.service;
 
+import com.taskflowpro.auth.application.port.out.AuditLogPort;
+import com.taskflowpro.auth.domain.enums.AuditAction;
 import com.taskflowpro.organization.application.port.out.OrganizationMemberRepositoryPort;
 import com.taskflowpro.project.application.port.out.ProjectMemberRepositoryPort;
 import com.taskflowpro.project.application.port.out.ProjectRepositoryPort;
@@ -29,6 +31,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Slf4j
@@ -43,6 +46,7 @@ public class TaskService {
     private final UserRepositoryPort userRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final TaskAssignedEmailHandler taskAssignedEmailHandler;
+    private final AuditLogPort auditLog;
 
     @Transactional
     public TaskResponse create(UUID orgId, UUID projectId, CreateTaskRequest request, UUID reporterId) {
@@ -86,6 +90,8 @@ public class TaskService {
 
         Task saved = taskRepository.save(task);
         log.info("Tarefa criada: id={} projeto={} reporter={}", saved.getId(), projectId, reporterId);
+        auditLog.logResourceEvent(reporterId, AuditAction.TASK_CREATED, projectId, "PROJECT",
+            Map.of("taskId", saved.getId().toString(), "title", saved.getTitle()));
 
         if (assignee != null && !assignee.getId().equals(reporterId)) {
             eventPublisher.publishEvent(new NotificationEvent(this,
@@ -112,6 +118,7 @@ public class TaskService {
         assertProjectMemberCanWrite(project, requesterId);
 
         Task task = loadTask(taskId, projectId);
+        TaskStatus previousStatus = task.getStatus();
 
         if (request.title() != null) {
             task.setTitle(request.title());
@@ -135,7 +142,15 @@ public class TaskService {
             task.setActualHours(request.actualHours());
         }
 
-        return TaskResponse.from(taskRepository.save(task));
+        Task saved = taskRepository.save(task);
+
+        if (request.status() != null && request.status() != previousStatus) {
+            auditLog.logResourceEvent(requesterId, AuditAction.TASK_STATUS_CHANGED, projectId, "PROJECT",
+                Map.of("taskId", taskId.toString(), "title", saved.getTitle(),
+                    "from", previousStatus.name(), "to", saved.getStatus().name()));
+        }
+
+        return TaskResponse.from(saved);
     }
 
     @Transactional(readOnly = true)
@@ -190,6 +205,8 @@ public class TaskService {
 
         taskRepository.softDelete(taskId, requesterId);
         log.info("Tarefa excluída: id={} por={}", taskId, requesterId);
+        auditLog.logResourceEvent(requesterId, AuditAction.TASK_DELETED, projectId, "PROJECT",
+            Map.of("taskId", taskId.toString(), "title", task.getTitle()));
     }
 
     private Project loadProject(UUID projectId) {

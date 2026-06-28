@@ -1,5 +1,7 @@
 package com.taskflowpro.project.application.service;
 
+import com.taskflowpro.auth.application.port.out.AuditLogPort;
+import com.taskflowpro.auth.domain.enums.AuditAction;
 import com.taskflowpro.organization.application.port.out.OrganizationMemberRepositoryPort;
 import com.taskflowpro.organization.application.port.out.OrganizationRepositoryPort;
 import com.taskflowpro.organization.domain.entity.Organization;
@@ -24,6 +26,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Slf4j
@@ -36,6 +39,7 @@ public class ProjectService {
     private final OrganizationRepositoryPort organizationRepository;
     private final OrganizationMemberRepositoryPort orgMemberRepository;
     private final UserRepositoryPort userRepository;
+    private final AuditLogPort auditLog;
 
     @Transactional
     public ProjectResponse create(UUID orgId, CreateProjectRequest request, UUID requesterId) {
@@ -89,6 +93,8 @@ public class ProjectService {
 
         projectMemberRepository.save(ownerMember);
         log.info("Projeto criado: id={}, slug={}, org={}", saved.getId(), saved.getSlug(), orgId);
+        auditLog.logResourceEvent(requesterId, AuditAction.PROJECT_CREATED, saved.getId(), "PROJECT",
+            Map.of("name", saved.getName()));
         return ProjectResponse.from(saved);
     }
 

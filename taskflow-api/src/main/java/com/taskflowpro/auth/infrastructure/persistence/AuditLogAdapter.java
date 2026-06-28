@@ -34,4 +34,20 @@ public class AuditLogAdapter implements AuditLogPort {
 
         jpa.save(entry);
     }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void logResourceEvent(UUID userId, AuditAction action, UUID resourceId,
+                                  String resourceType, Map<String, Object> details) {
+        AuditLog entry = AuditLog.builder()
+            .userId(userId)
+            .action(action)
+            .outcome("SUCCESS")
+            .resourceId(resourceId)
+            .resourceType(resourceType)
+            .details(details != null ? details : Map.of())
+            .build();
+
+        jpa.save(entry);
+    }
 }

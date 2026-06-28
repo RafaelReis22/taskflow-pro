@@ -1,5 +1,7 @@
 package com.taskflowpro.task.application.service;
 
+import com.taskflowpro.auth.application.port.out.AuditLogPort;
+import com.taskflowpro.auth.domain.enums.AuditAction;
 import com.taskflowpro.notification.application.dto.request.CreateNotificationRequest;
 import com.taskflowpro.notification.application.event.NotificationEvent;
 import com.taskflowpro.notification.domain.enums.NotificationType;
@@ -24,6 +26,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -36,6 +39,7 @@ public class TaskCommentService {
     private final ProjectMemberRepositoryPort projectMemberRepository;
     private final UserRepositoryPort userRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final AuditLogPort auditLog;
 
     @Transactional
     public TaskCommentResponse addComment(UUID orgId, UUID projectId, UUID taskId,
@@ -54,6 +58,9 @@ public class TaskCommentService {
             .build();
 
         TaskCommentResponse response = TaskCommentResponse.from(commentRepository.save(comment));
+
+        auditLog.logResourceEvent(authorId, AuditAction.COMMENT_ADDED, projectId, "PROJECT",
+            Map.of("taskId", taskId.toString(), "taskTitle", task.getTitle()));
 
         if (!task.getReporterId().equals(authorId)) {
             eventPublisher.publishEvent(new NotificationEvent(this,

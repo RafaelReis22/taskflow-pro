@@ -76,10 +76,10 @@ export function ProjectsView() {
 
   const archiveMutation = useMutation({
     mutationFn: async (projectId: string) => {
-      await apiClient.patch(
-        `/organizations/${orgId}/projects/${projectId}`,
-        { status: "ARCHIVED" }
-      );
+      // Não existe campo "status" em UpdateProjectRequest — setar via PUT
+      // genérico seria ignorado silenciosamente (unknown property).
+      // Arquivar é uma ação dedicada, sem corpo.
+      await apiClient.post(`/organizations/${orgId}/projects/${projectId}/archive`);
     },
     onSuccess: () => {
       toast.success("Projeto arquivado");

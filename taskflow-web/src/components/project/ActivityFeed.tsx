@@ -22,17 +22,29 @@ export function ActivityFeed({ projectId }: ActivityFeedProps) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch(`/api/projects/${projectId}/activity`, { credentials: "include" })
-      .then(r => r.json())
-      .then((d: { data?: { content?: ActivityEntry[] } | ActivityEntry[] }) => {
-        if (d.data && "content" in d.data && Array.isArray(d.data.content)) {
-          setEntries(d.data.content);
-        } else if (Array.isArray(d.data)) {
-          setEntries(d.data);
-        }
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
+    let cancelled = false;
+
+    function load() {
+      fetch(`/api/projects/${projectId}/activity`, { credentials: "include" })
+        .then(r => r.json())
+        .then((d: { data?: { content?: ActivityEntry[] } | ActivityEntry[] }) => {
+          if (cancelled) return;
+          if (d.data && "content" in d.data && Array.isArray(d.data.content)) {
+            setEntries(d.data.content);
+          } else if (Array.isArray(d.data)) {
+            setEntries(d.data);
+          }
+        })
+        .catch(() => {})
+        .finally(() => { if (!cancelled) setLoading(false); });
+    }
+
+    load();
+    // Sem isso, o painel só atualiza com um reload manual da página — nada
+    // que acontece na mesma sessão (criar tarefa, mover card, comentar)
+    // reflete aqui sem essa atualização periódica.
+    const interval = setInterval(load, 15000);
+    return () => { cancelled = true; clearInterval(interval); };
   }, [projectId]);
 
   if (loading) {

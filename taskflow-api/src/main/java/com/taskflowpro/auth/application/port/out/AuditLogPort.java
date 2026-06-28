@@ -10,6 +10,11 @@ public interface AuditLogPort {
              String ipAddress, String userAgent, String correlationId,
              java.util.Map<String, Object> details);
 
+    /** Registra um evento associado a um recurso (projeto, tarefa etc.) —
+     * é o que alimenta o feed de "Atividade recente". */
+    void logResourceEvent(UUID userId, AuditAction action, UUID resourceId,
+                           String resourceType, java.util.Map<String, Object> details);
+
     default void logSuccess(UUID userId, AuditAction action,
                             String ipAddress, String correlationId) {
         log(userId, action, "SUCCESS", ipAddress, null, correlationId, java.util.Map.of());

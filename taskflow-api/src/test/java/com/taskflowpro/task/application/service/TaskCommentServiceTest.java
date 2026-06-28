@@ -50,6 +50,7 @@ class TaskCommentServiceTest {
     @Mock ProjectMemberRepositoryPort projectMemberRepository;
     @Mock UserRepositoryPort userRepository;
     @Mock ApplicationEventPublisher eventPublisher;
+    @Mock com.taskflowpro.auth.application.port.out.AuditLogPort auditLog;
 
     private TaskCommentService service;
 
@@ -57,7 +58,7 @@ class TaskCommentServiceTest {
     void setUp() {
         service = new TaskCommentService(
             commentRepository, taskRepository, projectRepository,
-            projectMemberRepository, userRepository, eventPublisher);
+            projectMemberRepository, userRepository, eventPublisher, auditLog);
     }
 
     @Nested
