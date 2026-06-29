@@ -1,7 +1,13 @@
 package com.taskflowpro.billing.presentation;
 
+import com.stripe.Stripe;
+import com.stripe.exception.EventDataObjectDeserializationException;
 import com.stripe.exception.SignatureVerificationException;
+import com.stripe.exception.StripeException;
 import com.stripe.model.Event;
+import com.stripe.model.EventDataObjectDeserializer;
+import com.stripe.model.LineItemCollection;
+import com.stripe.model.StripeObject;
 import com.stripe.model.checkout.Session;
 import com.stripe.net.Webhook;
 import com.taskflowpro.auth.application.port.out.EmailServicePort;
@@ -41,6 +47,9 @@ public class StripeWebhookController {
     @Value("${stripe.price-id-pro:}")
     private String priceIdPro;
 
+    @Value("${stripe.api-key:}")
+    private String stripeApiKey;
+
     @Value("${app.frontend-url:http://localhost:3000}")
     private String frontendUrl;
 
@@ -77,8 +86,49 @@ public class StripeWebhookController {
         return ResponseEntity.ok().build();
     }
 
+    // event.getDataObjectDeserializer().getObject() volta Optional.empty()
+    // silenciosamente (sem exception, sem log) quando a versão da API
+    // configurada na conta Stripe (aqui, 2023-10-16) não bate com a versão
+    // que o SDK stripe-java foi compilado para entender (28.3.0 é muito mais
+    // recente) — o webhook processava com 200 OK mas nunca atualizava nada.
+    // deserializeUnsafe() ignora esse pin de versão e resolve pela classe de
+    // modelo atual do SDK, que é o fallback recomendado pela própria Stripe.
+    private StripeObject resolverObjeto(Event event) {
+        EventDataObjectDeserializer deserializer = event.getDataObjectDeserializer();
+        return deserializer.getObject().orElseGet(() -> {
+            try {
+                return deserializer.deserializeUnsafe();
+            } catch (EventDataObjectDeserializationException e) {
+                log.warn("Falha ao desserializar payload do webhook Stripe: type={}, erro={}",
+                        event.getType(), e.getMessage());
+                return null;
+            }
+        });
+    }
+
+    // O payload do webhook checkout.session.completed nunca vem com
+    // line_items preenchido (session.getLineItems() é sempre null aqui,
+    // mesmo com o objeto corretamente desserializado) — line items só vêm
+    // expandidos numa resposta de API direta. Sem isso, o price nunca batia
+    // com priceIdPro e todo checkout Pro era silenciosamente ativado como
+    // Business.
+    private String resolverPriceId(Session session) {
+        try {
+            Stripe.apiKey = stripeApiKey;
+            LineItemCollection lineItems = session.listLineItems();
+            if (lineItems.getData().isEmpty()) {
+                return null;
+            }
+            return lineItems.getData().get(0).getPrice().getId();
+        } catch (StripeException e) {
+            log.error("Falha ao buscar line items da sessão de checkout {}: {}", session.getId(), e.getMessage());
+            return null;
+        }
+    }
+
     private void processarCheckoutConcluido(Event event) {
-        event.getDataObjectDeserializer().getObject().ifPresent(obj -> {
+        StripeObject obj = resolverObjeto(event);
+        if (obj != null) {
             Session session = (Session) obj;
             String orgId = session.getMetadata().get("organizationId");
             if (orgId == null) {
@@ -86,9 +136,14 @@ public class StripeWebhookController {
             }
 
             UUID organizationId = UUID.fromString(orgId);
-            String priceId = session.getLineItems() != null && !session.getLineItems().getData().isEmpty()
-                    ? session.getLineItems().getData().get(0).getPrice().getId()
-                    : "";
+            String priceId = resolverPriceId(session);
+            // Se o price não bater com nenhum plano pago conhecido, não dá
+            // pra assumir Business por eliminação — isso ativaria o plano
+            // mais caro por engano sempre que a resolução do price falhar.
+            if (priceId == null) {
+                log.error("Checkout concluído sem price_id resolvível: org={}, session={}", orgId, session.getId());
+                return;
+            }
             PlanTier plano = priceId.equals(priceIdPro) ? PlanTier.PRO : PlanTier.BUSINESS;
 
             subscriptionRepository.findByOrganizationId(organizationId).ifPresent(assinatura -> {
@@ -102,23 +157,24 @@ public class StripeWebhookController {
                     emailService.sendSubscriptionActivated(owner.getEmail(), owner.getFirstName(), plano.name()));
             });
             log.info("Checkout concluído: org={}, plano={}", orgId, plano);
-        });
+        }
     }
 
     private void processarSubscriptionAtualizada(Event event) {
-        event.getDataObjectDeserializer().getObject().ifPresent(obj -> {
+        StripeObject obj = resolverObjeto(event);
+        if (obj != null) {
             com.stripe.model.Subscription sub = (com.stripe.model.Subscription) obj;
             subscriptionRepository.findByStripeSubscriptionId(sub.getId()).ifPresent(assinatura -> {
-                PlanTier planAnterior = assinatura.getPlan();
                 SubscriptionStatus status = mapearStatus(sub.getStatus());
                 subscriptionRepository.save(assinatura.withPlan(assinatura.getPlan(), status));
                 log.info("Assinatura atualizada: stripeId={}, status={}", sub.getId(), status);
             });
-        });
+        }
     }
 
     private void processarSubscriptionCancelada(Event event) {
-        event.getDataObjectDeserializer().getObject().ifPresent(obj -> {
+        StripeObject obj = resolverObjeto(event);
+        if (obj != null) {
             com.stripe.model.Subscription sub = (com.stripe.model.Subscription) obj;
             subscriptionRepository.findByStripeSubscriptionId(sub.getId()).ifPresent(assinatura -> {
                 UUID orgId = assinatura.getOrganizationId();
@@ -128,11 +184,12 @@ public class StripeWebhookController {
                     emailService.sendSubscriptionCanceled(owner.getEmail(), owner.getFirstName(), orgName));
                 log.info("Assinatura cancelada — org rebaixada para FREE: stripeId={}", sub.getId());
             });
-        });
+        }
     }
 
     private void processarPagamentoFalhou(Event event) {
-        event.getDataObjectDeserializer().getObject().ifPresent(obj -> {
+        StripeObject obj = resolverObjeto(event);
+        if (obj != null) {
             com.stripe.model.Invoice invoice = (com.stripe.model.Invoice) obj;
             subscriptionRepository.findByStripeSubscriptionId(invoice.getSubscription())
                     .ifPresent(assinatura -> {
@@ -144,11 +201,12 @@ public class StripeWebhookController {
                                 frontendUrl + "/dashboard/billing"));
                         log.warn("Pagamento falhou: org={}", orgId);
                     });
-        });
+        }
     }
 
     private void processarPagamentoSucedido(Event event) {
-        event.getDataObjectDeserializer().getObject().ifPresent(obj -> {
+        StripeObject obj = resolverObjeto(event);
+        if (obj != null) {
             com.stripe.model.Invoice invoice = (com.stripe.model.Invoice) obj;
             if (invoice.getSubscription() == null) {
                 return;
@@ -163,11 +221,12 @@ public class StripeWebhookController {
                                     assinatura.getPlan().name()));
                         }
                     });
-        });
+        }
     }
 
     private void processarTrialExpirando(Event event) {
-        event.getDataObjectDeserializer().getObject().ifPresent(obj -> {
+        StripeObject obj = resolverObjeto(event);
+        if (obj != null) {
             com.stripe.model.Subscription sub = (com.stripe.model.Subscription) obj;
             subscriptionRepository.findByStripeSubscriptionId(sub.getId()).ifPresent(assinatura -> {
                 long daysLeft = sub.getTrialEnd() != null
@@ -178,7 +237,7 @@ public class StripeWebhookController {
                         (int) daysLeft, frontendUrl + "/dashboard/billing"));
                 log.info("Trial expirando em {} dias: stripeId={}", daysLeft, sub.getId());
             });
-        });
+        }
     }
 
     private void notificarOwner(UUID organizationId, OwnerNotifier notifier) {
