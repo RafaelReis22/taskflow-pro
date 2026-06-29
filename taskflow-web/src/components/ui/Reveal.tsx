@@ -1,17 +1,18 @@
 "use client";
 
 import { motion, useReducedMotion, type Variants } from "framer-motion";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 interface RevealProps {
   children: ReactNode;
   delay?: number;
   className?: string;
+  style?: CSSProperties;
   y?: number;
 }
 
 /** Fade + slide-up quando o elemento entra na viewport. Respeita prefers-reduced-motion. */
-export function Reveal({ children, delay = 0, className, y = 24 }: RevealProps) {
+export function Reveal({ children, delay = 0, className, style, y = 24 }: RevealProps) {
   const reduceMotion = useReducedMotion();
 
   const variants: Variants = {
@@ -26,6 +27,7 @@ export function Reveal({ children, delay = 0, className, y = 24 }: RevealProps) 
   return (
     <motion.div
       className={className}
+      style={style}
       initial="hidden"
       whileInView="visible"
       viewport={{ once: true, margin: "-80px" }}

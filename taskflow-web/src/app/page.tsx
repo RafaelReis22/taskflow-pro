@@ -619,27 +619,33 @@ export default function LandingPage() {
 
             <div className="grid gap-6 md:grid-cols-3">
               {PLANS.map((plan, i) => (
-                <Reveal key={plan.name} delay={i * 0.1} className={plan.highlight ? "md:-mt-3" : ""}>
+                <Reveal
+                  key={plan.name}
+                  delay={i * 0.1}
+                  className={plan.highlight ? "md:-mt-3 rounded-2xl p-[1.5px] animate-gradient-text" : ""}
+                  style={
+                    plan.highlight
+                      ? {
+                          backgroundImage:
+                            "linear-gradient(115deg, oklch(65% 0.19 265), oklch(68% 0.18 320), oklch(70% 0.16 200), oklch(65% 0.19 265))",
+                          backgroundSize: "300% auto",
+                        }
+                      : undefined
+                  }
+                >
                   <article
-                    className={`relative flex h-full flex-col rounded-2xl border p-8 transition-all duration-300 hover:-translate-y-1 ${
+                    className={`relative flex h-full flex-col rounded-[calc(1rem-1.5px)] border p-8 transition-all duration-300 hover:-translate-y-1 ${
                       plan.highlight
-                        ? "border-indigo-300 bg-white dark:bg-slate-950 shadow-2xl shadow-indigo-500/15"
-                        : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 shadow-sm hover:border-slate-300 dark:border-slate-700 hover:shadow-md"
+                        ? "border-transparent bg-white dark:bg-slate-950 shadow-2xl shadow-indigo-500/15"
+                        : "rounded-2xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 shadow-sm hover:border-slate-300 dark:border-slate-700 hover:shadow-md"
                     }`}
                   >
                     {plan.highlight && (
-                      <>
-                        <div
-                          className="pointer-events-none absolute -inset-px -z-10 rounded-2xl opacity-50 blur-xl"
-                          style={{ background: "linear-gradient(135deg, oklch(65% 0.18 265 / 0.35), transparent 60%)" }}
-                          aria-hidden="true"
-                        />
-                        <div className="absolute -top-4 left-1/2 -translate-x-1/2">
-                          <span className="rounded-full bg-indigo-500 px-4 py-1.5 text-xs font-bold text-white shadow-lg shadow-indigo-500/30">
-                            Mais popular
-                          </span>
-                        </div>
-                      </>
+                      <div className="absolute -top-4 left-1/2 -translate-x-1/2">
+                        <span className="rounded-full bg-indigo-500 px-4 py-1.5 text-xs font-bold text-white shadow-lg shadow-indigo-500/30">
+                          Mais popular
+                        </span>
+                      </div>
                     )}
 
                     <div className="mb-7">
