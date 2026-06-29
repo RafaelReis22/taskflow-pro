@@ -481,7 +481,7 @@ export default function LandingPage() {
               </h2>
             </Reveal>
 
-            <div className="relative grid gap-8 sm:grid-cols-3">
+            <div className="relative grid gap-6 sm:grid-cols-3">
               {/* Linha conectora entre os passos (apenas desktop) */}
               <div
                 className="pointer-events-none absolute left-0 right-0 top-8 hidden h-px sm:block"
@@ -490,20 +490,76 @@ export default function LandingPage() {
               />
 
               {HOW_IT_WORKS.map(({ step, icon: Icon, title, description }, i) => (
-                <Reveal key={step} delay={i * 0.15} className="relative text-center">
-                  <div className="relative mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-indigo-200 dark:border-indigo-500/30 bg-white dark:bg-slate-950 text-indigo-600 shadow-lg shadow-indigo-500/10">
-                    <div
-                      className="absolute inset-0 rounded-2xl opacity-25 blur-lg"
-                      style={{ background: "oklch(65% 0.18 265)" }}
-                      aria-hidden="true"
-                    />
-                    <Icon className="relative h-6 w-6" />
-                    <span className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-indigo-500 text-[10px] font-bold text-white shadow-md">
-                      {step}
-                    </span>
+                <Reveal key={step} delay={i * 0.15} className="relative">
+                  <div className="group flex h-full flex-col rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-6 text-center transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
+                    <div className="relative mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-indigo-200 dark:border-indigo-500/30 bg-white dark:bg-slate-950 text-indigo-600 shadow-lg shadow-indigo-500/10">
+                      <div
+                        className="absolute inset-0 rounded-2xl opacity-25 blur-lg"
+                        style={{ background: "oklch(65% 0.18 265)" }}
+                        aria-hidden="true"
+                      />
+                      <Icon className="relative h-6 w-6" />
+                      <span className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-indigo-500 text-[10px] font-bold text-white shadow-md">
+                        {step}
+                      </span>
+                    </div>
+                    <h3 className="mb-2 font-semibold text-slate-900 dark:text-white">{title}</h3>
+                    <p className="mx-auto mb-5 max-w-xs text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+                      {description}
+                    </p>
+
+                    {/* Mini mockup do produto — mesmo princípio do card de
+                        webhook nas features: mostrar a etapa de verdade em
+                        vez de só descrever com texto. */}
+                    <div className="mt-auto overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900">
+                      {step === "01" && (
+                        <div className="space-y-2.5 p-4">
+                          <div className="flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-3 py-2">
+                            <div className="h-2.5 w-2.5 rounded-full bg-slate-300 dark:bg-slate-700" />
+                            <div className="h-2 w-24 rounded bg-slate-200 dark:bg-slate-700" />
+                          </div>
+                          <div className="flex items-center justify-between rounded-lg bg-indigo-500 px-3 py-2">
+                            <div className="h-2 w-16 rounded bg-white/70" />
+                            <CheckCircle2 className="h-3.5 w-3.5 text-white" />
+                          </div>
+                        </div>
+                      )}
+                      {step === "02" && (
+                        <div className="space-y-2 p-4">
+                          {["Ana Souza", "Bruno Lima", "+ Convidar"].map((name, idx) => (
+                            <div
+                              key={name}
+                              className={`flex items-center gap-2 rounded-lg px-3 py-1.5 ${
+                                idx === 2
+                                  ? "border border-dashed border-indigo-300 dark:border-indigo-500/40"
+                                  : "bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                              }`}
+                            >
+                              <div
+                                className={`h-5 w-5 shrink-0 rounded-full ${
+                                  idx === 2 ? "bg-indigo-100 dark:bg-indigo-500/20" : "bg-violet-200 dark:bg-violet-500/30"
+                                }`}
+                              />
+                              <span className={`text-[11px] font-medium ${idx === 2 ? "text-indigo-500" : "text-slate-600 dark:text-slate-400"}`}>
+                                {name}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      {step === "03" && (
+                        <div className="grid grid-cols-3 gap-2 p-4">
+                          {["A Fazer", "Fazendo", "Feito"].map((col, idx) => (
+                            <div key={col} className="space-y-1.5">
+                              <span className="text-[9px] font-semibold text-slate-400">{col}</span>
+                              <div className={`h-8 rounded-md ${idx === 2 ? "bg-emerald-200 dark:bg-emerald-500/25" : "bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800"}`} />
+                              {idx !== 1 && <div className="h-8 rounded-md bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800" />}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                  <h3 className="mb-2 font-semibold text-slate-900 dark:text-white">{title}</h3>
-                  <p className="mx-auto max-w-xs text-sm leading-relaxed text-slate-500 dark:text-slate-400">{description}</p>
                 </Reveal>
               ))}
             </div>
