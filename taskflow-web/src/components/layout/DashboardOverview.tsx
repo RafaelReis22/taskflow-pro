@@ -17,25 +17,26 @@ interface StatsCardProps {
   label: string;
   value: number | string;
   href: string;
-  accent?: boolean;
+  glow: string;
+  tint: string;
+  tintBg: string;
 }
 
-function StatsCard({ icon: Icon, label, value, href, accent }: StatsCardProps) {
+function StatsCard({ icon: Icon, label, value, href, glow, tint, tintBg }: StatsCardProps) {
   return (
-    <Link href={href} className="block">
-      <Card
-        interactive
-        className="relative overflow-hidden"
-        elevated
-      >
-        <CardContent className="flex items-center gap-4 py-5">
-          <div
-            className={`size-11 rounded-xl flex items-center justify-center ${
-              accent
-                ? "bg-[var(--color-accent)] text-white"
-                : "bg-[var(--color-surface-raised)] text-[var(--color-text-muted)]"
-            }`}
-          >
+    <Link href={href} className="block group">
+      <Card interactive className="relative overflow-hidden" elevated>
+        {/* Linha de acento no topo + glow que aparece no hover — mesma
+            linguagem visual dos cards de feature da landing page, só que
+            mais contida (isto é uma tela de trabalho, não uma vitrine). */}
+        <div className="absolute inset-x-0 top-0 h-0.5" style={{ background: glow }} aria-hidden="true" />
+        <div
+          className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full opacity-0 blur-2xl transition-opacity duration-300 group-hover:opacity-20"
+          style={{ background: glow }}
+          aria-hidden="true"
+        />
+        <CardContent className="relative flex items-center gap-4 py-5">
+          <div className={`size-11 rounded-xl flex items-center justify-center ${tintBg} ${tint}`}>
             <Icon className="size-5" aria-hidden="true" />
           </div>
           <div>
@@ -44,7 +45,7 @@ function StatsCard({ icon: Icon, label, value, href, accent }: StatsCardProps) {
             </p>
             <p className="text-xs text-[var(--color-text-muted)]">{label}</p>
           </div>
-          <ArrowRight className="ml-auto size-4 text-[var(--color-text-muted)]" aria-hidden="true" />
+          <ArrowRight className="ml-auto size-4 text-[var(--color-text-muted)] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
         </CardContent>
       </Card>
     </Link>
@@ -100,41 +101,59 @@ export function DashboardOverview() {
 
   return (
     <div className="space-y-8 max-w-5xl">
-      <div>
-        <h2 className="text-2xl font-bold text-[var(--color-text)]">
+      <div className="relative overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-7">
+        <div
+          className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full opacity-40 blur-3xl"
+          style={{ background: "radial-gradient(circle, color-mix(in oklch, var(--color-accent) 35%, transparent), transparent 70%)" }}
+          aria-hidden="true"
+        />
+        <div className="bg-grain pointer-events-none absolute inset-0 opacity-[0.05] mix-blend-overlay" aria-hidden="true" />
+        <h2 className="relative text-2xl font-bold text-[var(--color-text)]">
           Olá, {user?.name?.split(" ")[0] ?? "…"} 👋
         </h2>
-        <p className="mt-1 text-[var(--color-text-muted)]">
+        <p className="relative mt-1 text-[var(--color-text-muted)]">
           Aqui está um resumo do que está acontecendo hoje.
         </p>
       </div>
 
-      {/* Métricas */}
+      {/* Métricas — cada uma com um tom semântico próprio em vez de um
+          card genérico repetido 4x (accent, âmbar, rosa, esmeralda) */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatsCard
           icon={FolderKanban}
           label="Projetos ativos"
           value={projects?.filter((p) => p.status === "ACTIVE").length ?? 0}
           href="/dashboard/projects"
-          accent
+          glow="var(--color-accent)"
+          tint="text-[var(--color-accent)]"
+          tintBg="bg-[var(--color-accent)]/10"
         />
         <StatsCard
           icon={CheckSquare}
           label="Minhas tarefas"
           value={myTasks?.length ?? 0}
           href="/dashboard/projects"
+          glow="oklch(75% 0.18 85)"
+          tint="text-amber-600 dark:text-amber-400"
+          tintBg="bg-amber-500/10"
         />
         <StatsCard
           icon={Bell}
           label="Notificações"
           value={unreadCount ?? 0}
           href="/dashboard/notifications"
+          glow="oklch(68% 0.19 20)"
+          tint="text-rose-600 dark:text-rose-400"
+          tintBg="bg-rose-500/10"
         />
         <StatsCard
           icon={Users}
           label="Organização"
           value={currentOrg?.name ?? "—"}
           href="/dashboard/settings"
+          glow="oklch(72% 0.17 155)"
+          tint="text-emerald-600 dark:text-emerald-400"
+          tintBg="bg-emerald-500/10"
         />
       </div>
 
