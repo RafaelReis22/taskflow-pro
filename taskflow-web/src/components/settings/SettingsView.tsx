@@ -17,7 +17,8 @@ import { useAuthStore } from "@/store/auth";
 import { getErrorMessage } from "@/lib/utils";
 
 const profileSchema = z.object({
-  name: z.string().min(2, "Nome muito curto"),
+  firstName: z.string().min(1, "Nome muito curto"),
+  lastName: z.string().min(1, "Sobrenome muito curto"),
 });
 
 const passwordSchema = z
@@ -44,17 +45,21 @@ export function SettingsView() {
 
   const profileForm = useForm<ProfileForm>({
     resolver: zodResolver(profileSchema),
-    values: { name: user?.name ?? "" },
+    values: { firstName: user?.firstName ?? "", lastName: user?.lastName ?? "" },
   });
 
   const passwordForm = useForm<PasswordForm>({
     resolver: zodResolver(passwordSchema),
   });
 
+  // Endpoint e formato de corpo corretos são /users/me/profile (firstName +
+  // lastName) — não existe /users/me nem um campo "name" único no backend;
+  // essa tela ainda apontava pro endpoint errado, então salvar o perfil
+  // aqui sempre falhava silenciosamente antes desse fix.
   const updateProfileMutation = useMutation({
     mutationFn: async (data: ProfileForm) => {
-      const res = await apiClient.patch("/users/me", data);
-      return res.data;
+      const res = await apiClient.patch("/users/me/profile", data);
+      return res.data.data;
     },
     onSuccess: (updated) => {
       toast.success("Perfil atualizado");
@@ -65,7 +70,7 @@ export function SettingsView() {
 
   const updatePasswordMutation = useMutation({
     mutationFn: async (data: PasswordForm) => {
-      await apiClient.post("/auth/change-password", {
+      await apiClient.post("/users/me/password", {
         currentPassword: data.currentPassword,
         newPassword: data.newPassword,
       });
@@ -79,9 +84,15 @@ export function SettingsView() {
 
   return (
     <div className="space-y-6 max-w-2xl">
-      <div>
-        <h2 className="text-xl font-bold text-[var(--color-text)]">Configurações</h2>
-        <p className="text-sm text-[var(--color-text-muted)]">
+      <div className="relative overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-7">
+        <div
+          className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full opacity-40 blur-3xl"
+          style={{ background: "radial-gradient(circle, color-mix(in oklch, var(--color-accent) 35%, transparent), transparent 70%)" }}
+          aria-hidden="true"
+        />
+        <div className="bg-grain pointer-events-none absolute inset-0 opacity-[0.05] mix-blend-overlay" aria-hidden="true" />
+        <h2 className="relative text-xl font-bold text-[var(--color-text)]">Configurações</h2>
+        <p className="relative text-sm text-[var(--color-text-muted)]">
           Gerencie seu perfil e preferências da conta.
         </p>
       </div>
@@ -109,15 +120,27 @@ export function SettingsView() {
                 onSubmit={profileForm.handleSubmit((d) => updateProfileMutation.mutateAsync(d))}
                 className="space-y-4"
               >
-                <div className="space-y-1.5">
-                  <Label htmlFor="settings-name" required>
-                    Nome
-                  </Label>
-                  <Input
-                    id="settings-name"
-                    error={profileForm.formState.errors.name?.message}
-                    {...profileForm.register("name")}
-                  />
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="settings-first-name" required>
+                      Nome
+                    </Label>
+                    <Input
+                      id="settings-first-name"
+                      error={profileForm.formState.errors.firstName?.message}
+                      {...profileForm.register("firstName")}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="settings-last-name" required>
+                      Sobrenome
+                    </Label>
+                    <Input
+                      id="settings-last-name"
+                      error={profileForm.formState.errors.lastName?.message}
+                      {...profileForm.register("lastName")}
+                    />
+                  </div>
                 </div>
                 <div className="space-y-1.5">
                   <Label>E-mail</Label>
