@@ -7,11 +7,15 @@ import { z } from "zod";
 import { useOrgStore } from "@/store/org";
 import { apiClient } from "@/lib/api/axios";
 import { Topbar } from "@/components/layout/Topbar";
-import { Check, Zap, Building2, Loader2, ExternalLink, AlertCircle, Clock, FileText } from "lucide-react";
+import { Check, Zap, Building2, ExternalLink, AlertCircle, Clock, FileText } from "lucide-react";
 import { PLANS } from "@/lib/plans";
 import { toast } from "sonner";
 import { trackEvent } from "@/lib/analytics";
 import { getErrorMessage } from "@/lib/utils";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 interface Subscription {
   plan: "FREE" | "PRO" | "BUSINESS";
@@ -149,17 +153,17 @@ export default function BillingPage() {
       <main className="flex-1 overflow-y-auto p-6">
         <div className="max-w-4xl mx-auto space-y-8">
           {successMsg && (
-            <div className="flex items-center gap-3 p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-700">
+            <div className="flex items-center gap-3 p-4 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl text-emerald-700 dark:text-emerald-400">
               <Check size={18} />
               <span className="text-sm font-medium">{successMsg}</span>
             </div>
           )}
 
           {isTrialing && (
-            <div className="flex items-center justify-between gap-3 p-4 bg-indigo-50 border border-indigo-200 rounded-xl text-indigo-700">
+            <div className="flex items-center justify-between gap-3 p-4 bg-[var(--color-accent)]/10 border border-[var(--color-accent)]/30 rounded-xl text-[var(--color-accent)]">
               <div className="flex items-center gap-3">
-                <Clock size={18} />
-                <div className="text-sm">
+                <Clock size={18} className="shrink-0" />
+                <div className="text-sm text-[var(--color-text)]">
                   <span className="font-medium">
                     {trialDaysLeft > 0
                       ? `Seu trial termina em ${trialDaysLeft} dia${trialDaysLeft !== 1 ? "s" : ""}.`
@@ -168,20 +172,15 @@ export default function BillingPage() {
                   {" "}Adicione um cartão para continuar usando sem interrupções.
                 </div>
               </div>
-              <button
-                onClick={handlePortal}
-                disabled={upgrading === "portal"}
-                className="shrink-0 flex items-center gap-1.5 text-sm font-semibold bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors"
-              >
-                {upgrading === "portal" ? <Loader2 size={14} className="animate-spin" /> : null}
+              <Button size="sm" onClick={handlePortal} loading={upgrading === "portal"} className="shrink-0">
                 Adicionar cartão
-              </button>
+              </Button>
             </div>
           )}
 
           {isPastDue && (
-            <div className="flex items-center gap-3 p-4 bg-red-50 border border-red-200 rounded-xl text-red-700">
-              <AlertCircle size={18} />
+            <div className="flex items-center gap-3 p-4 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 rounded-xl text-red-700 dark:text-red-400">
+              <AlertCircle size={18} className="shrink-0" />
               <div className="text-sm">
                 <span className="font-medium">Pagamento pendente — sua conta está bloqueada.</span>
                 {" "}
@@ -192,171 +191,195 @@ export default function BillingPage() {
             </div>
           )}
 
-          {/* Plano atual */}
+          {/* Plano atual — mesmo tratamento de profundidade (glow + grão) da
+              tela inicial do dashboard, em vez de um card branco liso. */}
           {!loading && subscription && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-6">
-              <h2 className="text-base font-semibold text-slate-900 mb-4">Plano atual</h2>
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <p className="text-2xl font-bold text-slate-900">{subscription.planDisplayName}</p>
-                    {subscription.status === "TRIALING" && (
-                      <span className="text-xs bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full font-medium">
-                        Trial
-                      </span>
-                    )}
-                    {subscription.status === "PAST_DUE" && (
-                      <span className="text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded-full font-medium">
-                        Pagamento pendente
-                      </span>
-                    )}
-                    {subscription.status === "ACTIVE" && (
-                      <span className="text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-medium">
-                        Ativo
-                      </span>
+            <Card elevated className="relative overflow-hidden p-6">
+              <div
+                className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full opacity-40 blur-3xl"
+                style={{ background: "radial-gradient(circle, color-mix(in oklch, var(--color-accent) 35%, transparent), transparent 70%)" }}
+                aria-hidden="true"
+              />
+              <div className="bg-grain pointer-events-none absolute inset-0 opacity-[0.05] mix-blend-overlay" aria-hidden="true" />
+              <div className="relative">
+                <h2 className="text-base font-semibold text-[var(--color-text)] mb-4">Plano atual</h2>
+                <div className="flex items-center justify-between flex-wrap gap-4">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1">
+                      <p className="text-2xl font-bold text-[var(--color-text)]">{subscription.planDisplayName}</p>
+                      {subscription.status === "TRIALING" && (
+                        <span className="text-xs bg-[var(--color-accent)]/10 text-[var(--color-accent)] px-2 py-0.5 rounded-full font-medium">
+                          Trial
+                        </span>
+                      )}
+                      {subscription.status === "PAST_DUE" && (
+                        <span className="text-xs bg-red-100 dark:bg-red-500/15 text-red-700 dark:text-red-400 px-2 py-0.5 rounded-full font-medium">
+                          Pagamento pendente
+                        </span>
+                      )}
+                      {subscription.status === "ACTIVE" && (
+                        <span className="text-xs bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 rounded-full font-medium">
+                          Ativo
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-sm text-[var(--color-text-muted)]">
+                      {subscription.maxMembers === -1 ? "Membros ilimitados" : `Até ${subscription.maxMembers} membros`}
+                      {" · "}{subscription.maxProjects === -1 ? "Projetos ilimitados" : `${subscription.maxProjects} projetos`}
+                      {" · "}{formatBytes(subscription.maxStorageBytes)} de storage
+                    </p>
+                    {subscription.currentPeriodEnd && (
+                      <p className="text-xs text-[var(--color-text-muted)] mt-1">
+                        Renova em {new Date(subscription.currentPeriodEnd).toLocaleDateString("pt-BR")}
+                      </p>
                     )}
                   </div>
-                  <p className="text-sm text-slate-500">
-                    {subscription.maxMembers === -1 ? "Membros ilimitados" : `Até ${subscription.maxMembers} membros`}
-                    {" · "}{subscription.maxProjects === -1 ? "Projetos ilimitados" : `${subscription.maxProjects} projetos`}
-                    {" · "}{formatBytes(subscription.maxStorageBytes)} de storage
-                  </p>
-                  {subscription.currentPeriodEnd && (
-                    <p className="text-xs text-slate-400 mt-1">
-                      Renova em {new Date(subscription.currentPeriodEnd).toLocaleDateString("pt-BR")}
-                    </p>
+                  {currentPlan !== "FREE" && (
+                    <Button variant="outline" size="sm" onClick={handlePortal} loading={upgrading === "portal"}>
+                      {upgrading !== "portal" && <ExternalLink size={14} />}
+                      Gerenciar assinatura
+                    </Button>
                   )}
                 </div>
-                {currentPlan !== "FREE" && (
-                  <button onClick={handlePortal} disabled={upgrading === "portal"}
-                    className="flex items-center gap-2 text-sm text-indigo-600 hover:text-indigo-700 font-medium px-4 py-2 rounded-lg border border-indigo-200 hover:bg-indigo-50 transition-colors">
-                    {upgrading === "portal" ? <Loader2 size={14} className="animate-spin" /> : <ExternalLink size={14} />}
-                    Gerenciar assinatura
-                  </button>
-                )}
               </div>
-            </div>
+            </Card>
           )}
 
           {/* Dados fiscais */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-6">
-            <div className="flex items-center gap-2 mb-5">
-              <FileText size={18} className="text-slate-500" />
-              <h2 className="text-base font-semibold text-slate-900">Dados fiscais para faturamento</h2>
-            </div>
-            <form onSubmit={handleSubmit(onTaxSubmit)} className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-slate-700">CPF / CNPJ</label>
-                <input
-                  type="text"
-                  placeholder="00.000.000/0001-00"
-                  maxLength={18}
-                  {...register("cpfCnpj")}
-                  onChange={(e) => {
-                    const formatted = formatCpfCnpj(e.target.value);
-                    setValue("cpfCnpj", formatted);
-                  }}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                />
-                {errors.cpfCnpj && <p className="text-xs text-red-500">{errors.cpfCnpj.message}</p>}
+          <Card elevated>
+            <CardContent className="p-6">
+              <div className="flex items-center gap-2 mb-5">
+                <FileText size={18} className="text-[var(--color-text-muted)]" />
+                <h2 className="text-base font-semibold text-[var(--color-text)]">Dados fiscais para faturamento</h2>
               </div>
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-slate-700">Razão Social / Nome</label>
-                <input
-                  type="text"
-                  placeholder="Empresa Ltda"
-                  {...register("razaoSocial")}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                />
-                {errors.razaoSocial && <p className="text-xs text-red-500">{errors.razaoSocial.message}</p>}
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-slate-700">E-mail de cobrança</label>
-                <input
-                  type="email"
-                  placeholder="financeiro@empresa.com"
-                  {...register("emailCobranca")}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                />
-                {errors.emailCobranca && <p className="text-xs text-red-500">{errors.emailCobranca.message}</p>}
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-slate-700">Endereço</label>
-                <input
-                  type="text"
-                  placeholder="Rua Exemplo, 100 — São Paulo/SP"
-                  {...register("endereco")}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                />
-                {errors.endereco && <p className="text-xs text-red-500">{errors.endereco.message}</p>}
-              </div>
-              <div className="md:col-span-2 flex justify-end">
-                <button
-                  type="submit"
-                  disabled={taxSaving}
-                  className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-60"
-                >
-                  {taxSaving && <Loader2 size={14} className="animate-spin" />}
-                  Salvar dados fiscais
-                </button>
-              </div>
-            </form>
-          </div>
+              <form onSubmit={handleSubmit(onTaxSubmit)} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="cpfCnpj">CPF / CNPJ</Label>
+                  <Input
+                    id="cpfCnpj"
+                    type="text"
+                    placeholder="00.000.000/0001-00"
+                    maxLength={18}
+                    error={errors.cpfCnpj?.message}
+                    {...register("cpfCnpj")}
+                    onChange={(e) => {
+                      const formatted = formatCpfCnpj(e.target.value);
+                      setValue("cpfCnpj", formatted);
+                    }}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="razaoSocial">Razão Social / Nome</Label>
+                  <Input
+                    id="razaoSocial"
+                    type="text"
+                    placeholder="Empresa Ltda"
+                    error={errors.razaoSocial?.message}
+                    {...register("razaoSocial")}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="emailCobranca">E-mail de cobrança</Label>
+                  <Input
+                    id="emailCobranca"
+                    type="email"
+                    placeholder="financeiro@empresa.com"
+                    error={errors.emailCobranca?.message}
+                    {...register("emailCobranca")}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="endereco">Endereço</Label>
+                  <Input
+                    id="endereco"
+                    type="text"
+                    placeholder="Rua Exemplo, 100 — São Paulo/SP"
+                    error={errors.endereco?.message}
+                    {...register("endereco")}
+                  />
+                </div>
+                <div className="md:col-span-2 flex justify-end">
+                  <Button type="submit" loading={taxSaving}>
+                    Salvar dados fiscais
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
 
-          {/* Cards de plano */}
+          {/* Cards de plano — o plano em destaque ganha a mesma borda em
+              gradiente animado da landing page, em vez de só uma borda mais
+              grossa colorida. */}
           <div>
-            <h2 className="text-base font-semibold text-slate-900 mb-4">Escolha seu plano</h2>
+            <h2 className="text-base font-semibold text-[var(--color-text)] mb-4">Escolha seu plano</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {PLANS.map((plan) => {
                 const isCurrent = currentPlan === plan.id;
                 const Icon = plan.id !== "FREE" ? (plan.id === "PRO" ? Zap : Building2) : null;
+                const highlight = "badge" in plan && !!plan.badge;
                 return (
-                  <div key={plan.id} className={`
-                    relative bg-white rounded-2xl border-2 p-6 transition-all
-                    ${isCurrent ? "border-indigo-500 shadow-md" : "border-slate-200 hover:border-slate-300"}
-                  `}>
-                    {"badge" in plan && plan.badge && (
-                      <span className="absolute -top-3 left-1/2 -translate-x-1/2 text-xs font-semibold bg-indigo-600 text-white px-3 py-1 rounded-full">
-                        {plan.badge}
-                      </span>
-                    )}
-                    <div className="flex items-center gap-2 mb-4">
-                      {Icon && <Icon size={18} className={plan.id === "PRO" ? "text-indigo-600" : "text-purple-600"} />}
-                      <span className="font-semibold text-slate-900">{plan.name}</span>
-                      {isCurrent && (
-                        <span className="ml-auto text-xs bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full font-medium">
-                          Atual
+                  <div
+                    key={plan.id}
+                    className={highlight ? "rounded-2xl p-[1.5px] animate-gradient-text md:-mt-2" : ""}
+                    style={
+                      highlight
+                        ? {
+                            backgroundImage:
+                              "linear-gradient(115deg, oklch(65% 0.19 265), oklch(68% 0.18 320), oklch(70% 0.16 200), oklch(65% 0.19 265))",
+                            backgroundSize: "300% auto",
+                          }
+                        : undefined
+                    }
+                  >
+                    <div
+                      className={`relative h-full rounded-[calc(1rem-1.5px)] border p-6 transition-all ${
+                        highlight
+                          ? "border-transparent bg-[var(--color-surface)] shadow-lg"
+                          : `rounded-2xl bg-[var(--color-surface)] ${isCurrent ? "border-[var(--color-accent)]" : "border-[var(--color-border)] hover:border-[var(--color-text-muted)]"}`
+                      }`}
+                    >
+                      {highlight && (
+                        <span className="absolute -top-3 left-1/2 -translate-x-1/2 text-xs font-semibold bg-[var(--color-accent)] text-white px-3 py-1 rounded-full shadow-md">
+                          {plan.badge}
                         </span>
                       )}
+                      <div className="flex items-center gap-2 mb-4">
+                        {Icon && <Icon size={18} className={plan.id === "PRO" ? "text-[var(--color-accent)]" : "text-violet-600 dark:text-violet-400"} />}
+                        <span className="font-semibold text-[var(--color-text)]">{plan.name}</span>
+                        {isCurrent && (
+                          <span className="ml-auto text-xs bg-[var(--color-accent)]/10 text-[var(--color-accent)] px-2 py-0.5 rounded-full font-medium">
+                            Atual
+                          </span>
+                        )}
+                      </div>
+                      <div className="mb-5">
+                        <span className="text-3xl font-bold text-[var(--color-text)]">{plan.price}</span>
+                        <span className="text-[var(--color-text-muted)] text-sm ml-1">{plan.period}</span>
+                      </div>
+                      <ul className="space-y-2 mb-6">
+                        {plan.features.map((f) => (
+                          <li key={f} className="flex items-center gap-2 text-sm text-[var(--color-text-muted)]">
+                            <Check size={14} className="text-[var(--color-accent)] shrink-0" />
+                            {f}
+                          </li>
+                        ))}
+                      </ul>
+                      {plan.id === "FREE" ? (
+                        <Button disabled variant="secondary" className="w-full">
+                          {isCurrent ? "Plano atual" : "Downgrade"}
+                        </Button>
+                      ) : (
+                        <Button
+                          onClick={() => handleUpgrade(plan.id as "PRO" | "BUSINESS")}
+                          disabled={isCurrent}
+                          loading={upgrading === plan.id}
+                          variant={isCurrent ? "secondary" : "primary"}
+                          className="w-full"
+                        >
+                          {isCurrent ? "Plano atual" : `Fazer upgrade para ${plan.name}`}
+                        </Button>
+                      )}
                     </div>
-                    <div className="mb-5">
-                      <span className="text-3xl font-bold text-slate-900">{plan.price}</span>
-                      <span className="text-slate-400 text-sm ml-1">{plan.period}</span>
-                    </div>
-                    <ul className="space-y-2 mb-6">
-                      {plan.features.map((f) => (
-                        <li key={f} className="flex items-center gap-2 text-sm text-slate-600">
-                          <Check size={14} className="text-indigo-600 shrink-0" />
-                          {f}
-                        </li>
-                      ))}
-                    </ul>
-                    {plan.id === "FREE" ? (
-                      <button disabled className="w-full py-2.5 rounded-lg bg-slate-100 text-slate-400 text-sm font-medium cursor-not-allowed">
-                        {isCurrent ? "Plano atual" : "Downgrade"}
-                      </button>
-                    ) : (
-                      <button
-                        onClick={() => handleUpgrade(plan.id as "PRO" | "BUSINESS")}
-                        disabled={isCurrent || upgrading === plan.id}
-                        className={`
-                          w-full flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium transition-colors
-                          ${isCurrent ? "bg-slate-100 text-slate-400 cursor-not-allowed" : "bg-indigo-600 hover:bg-indigo-700 text-white"}
-                        `}>
-                        {upgrading === plan.id && <Loader2 size={14} className="animate-spin" />}
-                        {isCurrent ? "Plano atual" : `Fazer upgrade para ${plan.name}`}
-                      </button>
-                    )}
                   </div>
                 );
               })}
