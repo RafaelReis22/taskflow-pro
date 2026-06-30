@@ -202,6 +202,24 @@ const HOW_IT_WORKS = [
   },
 ];
 
+// Duplicada explicitamente (sufixo -2) em vez de gerada com .flatMap, pra
+// manter chaves estáveis por item sem precisar de índice ou Math.random() —
+// o marquee CSS translada -50%, então as duas metades precisam ter a mesma
+// largura de conteúdo pro loop ficar sem costura.
+const TRUST_MARQUEE_BASE = [
+  "Row Level Security no PostgreSQL",
+  "Cookies HttpOnly",
+  "Rate limiting",
+  "SSO OIDC / SAML",
+  "Conformidade LGPD",
+  "Webhooks assinados",
+  "MFA obrigatório",
+];
+const TRUST_MARQUEE = [
+  ...TRUST_MARQUEE_BASE.map((label) => ({ key: `${label}-1`, label })),
+  ...TRUST_MARQUEE_BASE.map((label) => ({ key: `${label}-2`, label })),
+];
+
 /* ─── Kanban mockup ────────────────────────────────────────────────────── */
 
 function KanbanMockup() {
@@ -332,34 +350,31 @@ export default function LandingPage() {
       <main>
 
         {/* ── Hero ── */}
-        <section className="relative overflow-hidden px-6 pb-0 pt-24 text-center md:pt-36">
-          {/* Malha de gradiente multi-tom (estilo Stripe) — quatro blobs de
-              matizes diferentes, cada um com timing/trajetória própria, mais
-              densa e viva do que um aurora de duas cores só. */}
+        <section className="relative overflow-hidden px-6 pb-24 pt-20 md:pt-28">
+          {/* Malha de gradiente — blobs bem maiores, mais saturados e com
+              trajetória mais ampla que a v1, pra ter presença de verdade em
+              vez de um degradê quase estático de fundo. */}
           <div
-            className="animate-aurora pointer-events-none absolute -top-20 left-1/4 h-[32rem] w-[32rem] rounded-full blur-3xl"
+            className="animate-aurora pointer-events-none absolute -top-32 -left-20 h-[42rem] w-[42rem] rounded-full blur-3xl"
             aria-hidden="true"
-            style={{ background: "radial-gradient(circle, oklch(70% 0.16 265 / 0.35), transparent 70%)" }}
+            style={{ background: "radial-gradient(circle, oklch(68% 0.21 265 / 0.55), transparent 70%)" }}
           />
           <div
-            className="animate-aurora-delay pointer-events-none absolute -top-10 right-1/4 h-[28rem] w-[28rem] rounded-full blur-3xl"
+            className="animate-aurora-delay pointer-events-none absolute -top-16 right-[-8rem] h-[38rem] w-[38rem] rounded-full blur-3xl"
             aria-hidden="true"
-            style={{ background: "radial-gradient(circle, oklch(75% 0.15 320 / 0.3), transparent 70%)" }}
+            style={{ background: "radial-gradient(circle, oklch(72% 0.2 320 / 0.45), transparent 70%)" }}
           />
           <div
-            className="animate-aurora-slow pointer-events-none absolute top-32 left-1/2 h-[24rem] w-[24rem] -translate-x-1/2 rounded-full blur-3xl"
+            className="animate-aurora-slow pointer-events-none absolute top-40 left-1/3 h-[30rem] w-[30rem] rounded-full blur-3xl"
             aria-hidden="true"
-            style={{ background: "radial-gradient(circle, oklch(78% 0.14 190 / 0.22), transparent 70%)" }}
+            style={{ background: "radial-gradient(circle, oklch(76% 0.17 190 / 0.32), transparent 70%)" }}
           />
           <div
-            className="animate-aurora-delay pointer-events-none absolute top-0 right-1/3 h-[20rem] w-[20rem] rounded-full blur-3xl"
+            className="animate-aurora-delay pointer-events-none absolute top-10 right-1/4 h-[26rem] w-[26rem] rounded-full blur-3xl"
             aria-hidden="true"
-            style={{ background: "radial-gradient(circle, oklch(80% 0.16 55 / 0.16), transparent 70%)", animationDuration: "30s" }}
+            style={{ background: "radial-gradient(circle, oklch(80% 0.19 55 / 0.28), transparent 70%)", animationDuration: "17s" }}
           />
-          {/* Grão sutil por cima do gradiente — dá textura/atmosfera em vez
-              de um degradê liso demais */}
-          <div className="bg-grain pointer-events-none absolute inset-0 opacity-[0.15] mix-blend-overlay" aria-hidden="true" />
-          {/* Grid texture */}
+          <div className="bg-grain pointer-events-none absolute inset-0 opacity-[0.18] mix-blend-overlay" aria-hidden="true" />
           <div
             className="pointer-events-none absolute inset-0 opacity-[0.035]"
             aria-hidden="true"
@@ -370,64 +385,95 @@ export default function LandingPage() {
             }}
           />
 
-          <Reveal className="relative mx-auto max-w-4xl">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50 dark:bg-indigo-500/10 px-4 py-1.5 text-sm font-medium text-indigo-600">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-indigo-500" />
-              Novo · SSO, MFA e NFS-e automática já disponíveis
-            </div>
+          {/* Layout assimétrico: texto ancorado à esquerda, mockup grande
+              quebrando a coluna à direita — em vez de tudo centralizado. */}
+          <div className="relative mx-auto grid max-w-7xl items-center gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-4">
+            <Reveal className="relative z-10">
+              <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50 dark:bg-indigo-500/10 px-4 py-1.5 text-sm font-medium text-indigo-600">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-indigo-500" />
+                Novo · SSO, MFA e NFS-e automática já disponíveis
+              </div>
 
-            <h1
-              className="mb-6 font-extrabold leading-[1.08] tracking-tight text-slate-900 dark:text-white"
-              style={{ fontSize: "clamp(2.5rem, 5vw + 1rem, 5rem)" }}
-            >
-              Onde projetos
-              <br />
-              <span
-                className="animate-gradient-text"
-                style={{
-                  backgroundImage: "linear-gradient(90deg, oklch(58% 0.2 265), oklch(60% 0.22 320), oklch(62% 0.19 265))",
-                  WebkitBackgroundClip: "text",
-                  WebkitTextFillColor: "transparent",
-                  backgroundClip: "text",
-                }}
+              <h1
+                className="mb-7 font-extrabold leading-[0.98] tracking-tighter text-slate-900 dark:text-white"
+                style={{ fontSize: "clamp(3.25rem, 4vw + 2.5rem, 7.5rem)" }}
               >
-                viram resultados.
-              </span>
-            </h1>
+                Projetos
+                <br />
+                <span
+                  className="animate-gradient-text"
+                  style={{
+                    backgroundImage:
+                      "linear-gradient(90deg, oklch(58% 0.22 265), oklch(62% 0.24 320), oklch(66% 0.2 30), oklch(58% 0.22 265))",
+                    WebkitBackgroundClip: "text",
+                    WebkitTextFillColor: "transparent",
+                    backgroundClip: "text",
+                  }}
+                >
+                  viram resultado.
+                </span>
+              </h1>
 
-            <p
-              className="mx-auto mb-10 max-w-2xl leading-relaxed text-slate-600 dark:text-slate-400"
-              style={{ fontSize: "clamp(1rem, 1.5vw + 0.5rem, 1.25rem)" }}
-            >
-              TaskFlow Pro é a plataforma de gestão de projetos para equipes que
-              levam entrega a sério. Kanban inteligente, colaboração em tempo real,
-              automações e segurança enterprise — tudo em um só lugar.
-            </p>
-
-            <div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
-              <Link
-                href="/auth/register"
-                className="group inline-flex items-center gap-2.5 rounded-xl bg-indigo-500 px-8 py-4 text-base font-semibold text-white shadow-xl shadow-indigo-500/20 transition-all duration-300 hover:scale-[1.03] hover:bg-indigo-400 hover:shadow-2xl hover:shadow-indigo-400/30"
+              <p
+                className="mb-10 max-w-xl leading-relaxed text-slate-600 dark:text-slate-400"
+                style={{ fontSize: "clamp(1.05rem, 0.9vw + 0.7rem, 1.375rem)" }}
               >
-                Começar grátis
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-              </Link>
-              <Link
-                href="/auth/login"
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-300 dark:border-slate-700 px-8 py-4 text-base font-semibold text-slate-700 dark:text-slate-300 transition-all duration-300 hover:scale-[1.03] hover:border-slate-400 hover:text-slate-900 dark:text-white"
-              >
-                Ver demonstração
-              </Link>
-            </div>
+                TaskFlow Pro é a plataforma de gestão de projetos para equipes que
+                levam entrega a sério. Kanban inteligente, colaboração em tempo real,
+                automações e segurança enterprise — tudo em um só lugar.
+              </p>
 
-            <p className="mt-5 text-sm text-slate-500 dark:text-slate-400">
-              Plano gratuito para sempre · Sem cartão de crédito · Setup em 2 minutos
-            </p>
-          </Reveal>
+              <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+                <Link
+                  href="/auth/register"
+                  className="group inline-flex items-center gap-2.5 rounded-xl bg-indigo-500 px-8 py-4 text-base font-semibold text-white shadow-xl shadow-indigo-500/20 transition-all duration-300 hover:scale-[1.03] hover:bg-indigo-400 hover:shadow-2xl hover:shadow-indigo-400/30"
+                >
+                  Começar grátis
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                </Link>
+                <Link
+                  href="/auth/login"
+                  className="inline-flex items-center gap-2 rounded-xl border border-slate-300 dark:border-slate-700 px-8 py-4 text-base font-semibold text-slate-700 dark:text-slate-300 transition-all duration-300 hover:scale-[1.03] hover:border-slate-400 hover:text-slate-900 dark:text-white"
+                >
+                  Ver demonstração
+                </Link>
+              </div>
 
-          <Reveal delay={0.2}>
-            <div className="animate-float">
-              <KanbanMockup />
+              <p className="mt-5 text-sm text-slate-500 dark:text-slate-400">
+                Plano gratuito para sempre · Sem cartão de crédito · Setup em 2 minutos
+              </p>
+            </Reveal>
+
+            {/* Mockup grande, girado e flutuando — quebra a borda da coluna
+                de propósito pra criar profundidade/assimetria em telas
+                largas, em vez de ficar contido dentro de uma grade limpa. */}
+            <Reveal delay={0.2} className="relative lg:-mr-16 xl:-mr-28">
+              <div className="animate-float-big origin-center">
+                <KanbanMockup />
+              </div>
+            </Reveal>
+          </div>
+
+          {/* Faixa de confiança em marquee — movimento contínuo e visível,
+              reforça "muita coisa acontecendo" sem depender só dos blobs. */}
+          <Reveal delay={0.35} className="relative mt-20 overflow-hidden">
+            <div
+              className="pointer-events-none absolute inset-y-0 left-0 z-10 w-24 bg-gradient-to-r from-white dark:from-slate-950 to-transparent"
+              aria-hidden="true"
+            />
+            <div
+              className="pointer-events-none absolute inset-y-0 right-0 z-10 w-24 bg-gradient-to-l from-white dark:from-slate-950 to-transparent"
+              aria-hidden="true"
+            />
+            <div className="animate-marquee flex w-max gap-14 whitespace-nowrap opacity-70">
+              {TRUST_MARQUEE.map(({ key, label }) => (
+                <span
+                  key={key}
+                  className="text-sm font-medium tracking-wide text-slate-400 dark:text-slate-600"
+                >
+                  {label}
+                </span>
+              ))}
             </div>
           </Reveal>
         </section>
