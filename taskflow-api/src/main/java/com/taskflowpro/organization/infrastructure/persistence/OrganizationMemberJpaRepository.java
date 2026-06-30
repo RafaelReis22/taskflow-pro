@@ -21,7 +21,12 @@ public interface OrganizationMemberJpaRepository extends JpaRepository<Organizat
     @Query("SELECT m FROM OrganizationMember m JOIN FETCH m.user WHERE m.organization.id = :orgId")
     List<OrganizationMember> findAllByOrganizationId(@Param("orgId") UUID organizationId);
 
-    @Query("SELECT m FROM OrganizationMember m JOIN FETCH m.organization WHERE m.user.id = :userId")
+    // Sem ORDER BY, a ordem de retorno não é garantida entre chamadas — o
+    // frontend usa o primeiro item como "organização atual" (não existe
+    // seletor de organização ainda), então uma ordem instável fazia o app
+    // trocar sozinho de organização entre recarregamentos de página.
+    @Query("SELECT m FROM OrganizationMember m JOIN FETCH m.organization "
+         + "WHERE m.user.id = :userId ORDER BY m.joinedAt ASC")
     List<OrganizationMember> findAllByUserId(@Param("userId") UUID userId);
 
     boolean existsByOrganizationIdAndUserId(UUID organizationId, UUID userId);

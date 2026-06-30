@@ -21,7 +21,13 @@ export function useCurrentOrg() {
   });
 
   useEffect(() => {
-    if (query.data && query.data.length > 0 && !currentOrg) {
+    if (!query.data || query.data.length === 0) return;
+
+    // currentOrg persistido pode não existir mais na lista (removido,
+    // usuário perdeu acesso) — nesse caso cai pro primeiro da lista em vez
+    // de manter uma organização morta selecionada.
+    const stillValid = currentOrg && query.data.some((org) => org.id === currentOrg.id);
+    if (!currentOrg || !stillValid) {
       setCurrentOrg(query.data[0] ?? null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
