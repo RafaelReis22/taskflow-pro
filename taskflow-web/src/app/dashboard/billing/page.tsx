@@ -16,6 +16,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 interface Subscription {
   plan: "FREE" | "PRO" | "BUSINESS";
@@ -75,6 +76,7 @@ export default function BillingPage() {
   const [upgrading, setUpgrading] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [taxSaving, setTaxSaving] = useState(false);
+  const [confirmDowngradeOpen, setConfirmDowngradeOpen] = useState(false);
 
   const {
     register,
@@ -128,10 +130,6 @@ export default function BillingPage() {
 
   async function handleDowngradeToFree() {
     if (!currentOrg) return;
-    const confirmed = window.confirm(
-      "Isso agenda o cancelamento da sua assinatura paga para o fim do período atual — você continua com acesso ao plano pago até lá, e depois volta pro Gratuito automaticamente. Confirmar?"
-    );
-    if (!confirmed) return;
     setUpgrading("FREE");
     try {
       const res = await apiClient.post(`/billing/cancel/${currentOrg.id}`);
@@ -141,6 +139,7 @@ export default function BillingPage() {
       toast.error(getErrorMessage(err) || "Não foi possível cancelar a assinatura.");
     } finally {
       setUpgrading(null);
+      setConfirmDowngradeOpen(false);
     }
   }
 
@@ -410,7 +409,7 @@ export default function BillingPage() {
                       </ul>
                       {plan.id === "FREE" ? (
                         <Button
-                          onClick={handleDowngradeToFree}
+                          onClick={() => setConfirmDowngradeOpen(true)}
                           disabled={isCurrent || !!subscription?.cancelScheduledAt}
                           loading={upgrading === "FREE"}
                           variant="secondary"
@@ -445,6 +444,17 @@ export default function BillingPage() {
           </div>
         </div>
       </main>
+
+      <ConfirmDialog
+        open={confirmDowngradeOpen}
+        onOpenChange={setConfirmDowngradeOpen}
+        title="Cancelar assinatura paga?"
+        description="Isso agenda o cancelamento para o fim do período atual — você continua com acesso ao plano pago até lá, e depois volta pro Gratuito automaticamente."
+        confirmLabel="Agendar cancelamento"
+        variant="destructive"
+        loading={upgrading === "FREE"}
+        onConfirm={handleDowngradeToFree}
+      />
     </>
   );
 }
