@@ -18,7 +18,6 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -58,6 +57,13 @@ public class BillingController {
                 billingService.criarCheckout(organizationId, email, plano)));
     }
 
+    @PostMapping("/cancel/{organizationId}")
+    @Operation(summary = "Agenda cancelamento da assinatura para o fim do período atual (downgrade pro Gratuito)")
+    public ResponseEntity<ApiResponse<SubscriptionResponse>> cancelarAssinatura(
+            @PathVariable UUID organizationId) {
+        return ResponseEntity.ok(ApiResponse.ok(billingService.cancelarAssinatura(organizationId)));
+    }
+
     @PostMapping("/portal/{organizationId}")
     @Operation(summary = "Abre portal de gerenciamento de cobrança Stripe")
     public ResponseEntity<ApiResponse<CheckoutResponse>> abrirPortal(
@@ -65,22 +71,29 @@ public class BillingController {
         return ResponseEntity.ok(ApiResponse.ok(billingService.abrirPortal(organizationId)));
     }
 
-    @PutMapping("/fiscal/{organizationId}")
-    @Operation(summary = "Atualiza dados fiscais (CNPJ) da organização para faturamento B2B")
+    // Path, verbo e nomes de campo abaixo são os que o formulário de
+    // "Dados fiscais" em /dashboard/billing realmente envia — o endpoint
+    // antigo (PUT /fiscal, campos cnpj/billingName/billingEmail/ie) nunca
+    // batia com o que o frontend chamava (POST /tax-info, campos
+    // cpfCnpj/razaoSocial/emailCobranca/endereco), então salvar dados
+    // fiscais sempre falhava com 404 silenciosamente.
+    @PostMapping("/tax-info/{organizationId}")
+    @Operation(summary = "Atualiza dados fiscais (CPF/CNPJ) da organização para faturamento")
     public ResponseEntity<ApiResponse<Void>> atualizarDadosFiscais(
             @PathVariable UUID organizationId,
             @RequestBody Map<String, String> body) {
-        String cnpj = body.get("cnpj");
-        if (cnpj != null && !cnpj.matches("\\d{2}\\.\\d{3}\\.\\d{3}/\\d{4}-\\d{2}|\\d{14}")) {
-            throw new BusinessException("CNPJ inválido. Formato esperado: XX.XXX.XXX/XXXX-XX", HttpStatus.BAD_REQUEST);
+        String cpfCnpj = body.get("cpfCnpj");
+        if (cpfCnpj != null && !cpfCnpj.matches("\\d{11}|\\d{14}")) {
+            throw new BusinessException("CPF ou CNPJ inválido — envie apenas os dígitos (11 ou 14)",
+                    HttpStatus.BAD_REQUEST);
         }
 
         organizationRepository.findById(organizationId)
             .ifPresent(org -> {
-                org.setCnpj(cnpj);
-                org.setBillingName(body.get("billingName"));
-                org.setBillingEmail(body.get("billingEmail"));
-                org.setIe(body.get("ie"));
+                org.setCnpj(cpfCnpj);
+                org.setBillingName(body.get("razaoSocial"));
+                org.setBillingEmail(body.get("emailCobranca"));
+                org.setBillingAddress(Map.of("formatted", body.getOrDefault("endereco", "")));
                 organizationRepository.save(org);
             });
 

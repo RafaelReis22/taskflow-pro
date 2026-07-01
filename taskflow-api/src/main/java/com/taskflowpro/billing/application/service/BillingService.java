@@ -8,6 +8,7 @@ import com.taskflowpro.billing.application.dto.response.SubscriptionResponse;
 import com.taskflowpro.billing.application.port.out.SubscriptionRepository;
 import com.taskflowpro.billing.domain.entity.Subscription;
 import com.taskflowpro.billing.domain.enums.PlanTier;
+import com.taskflowpro.billing.domain.enums.SubscriptionStatus;
 import com.taskflowpro.shared.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,6 +16,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.UUID;
 
 @Slf4j
@@ -57,10 +59,22 @@ public class BillingService {
                     HttpStatus.BAD_REQUEST);
         }
         configurarStripe();
-        try {
-            Subscription assinatura = subscriptionRepository.findByOrganizationId(organizationId)
-                    .orElseGet(() -> criarGratuito(organizationId));
+        Subscription assinatura = subscriptionRepository.findByOrganizationId(organizationId)
+                .orElseGet(() -> criarGratuito(organizationId));
 
+        // Quem já tem assinatura Stripe ativa/trialing (ex: está no Business e
+        // quer ir pro Pro, ou vice-versa) não passa por Checkout de novo — isso
+        // criaria uma SEGUNDA assinatura em paralelo em vez de trocar a
+        // existente. Nesse caso troca o price da assinatura atual direto via
+        // API, com proration automática do Stripe.
+        boolean temAssinaturaTrocavel = assinatura.getStripeSubscriptionId() != null
+                && (assinatura.getStatus() == SubscriptionStatus.ACTIVE
+                    || assinatura.getStatus() == SubscriptionStatus.TRIALING);
+        if (temAssinaturaTrocavel) {
+            return trocarPlano(assinatura, plano);
+        }
+
+        try {
             String customerId = resolverOuCriarCustomer(assinatura, userEmail, organizationId);
             String priceId = plano == PlanTier.PRO ? priceIdPro : priceIdBusiness;
 
@@ -116,6 +130,81 @@ public class BillingService {
         } catch (StripeException e) {
             log.error("Erro ao abrir portal Stripe para org={}: {}", organizationId, e.getMessage());
             throw new BusinessException("Erro ao abrir portal de cobrança", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    // Downgrade pro Gratuito não é uma troca de price — é cancelamento da
+    // assinatura Stripe. Agenda o cancelamento pro fim do período já pago
+    // (cancel_at_period_end) em vez de cortar o acesso na hora: o cliente já
+    // pagou por esse ciclo, não faz sentido perder o resto sem devolução. O
+    // rebaixamento efetivo pra FREE acontece pelo webhook
+    // customer.subscription.deleted quando o período realmente terminar.
+    public SubscriptionResponse cancelarAssinatura(UUID organizationId) {
+        Subscription assinatura = subscriptionRepository.findByOrganizationId(organizationId)
+                .orElseThrow(() -> new BusinessException("Assinatura não encontrada", HttpStatus.NOT_FOUND));
+        if (assinatura.getPlan() == PlanTier.FREE || assinatura.getStripeSubscriptionId() == null) {
+            throw new BusinessException("Organização já está no plano gratuito", HttpStatus.BAD_REQUEST);
+        }
+        configurarStripe();
+        try {
+            com.stripe.model.Subscription stripeSub =
+                    com.stripe.model.Subscription.retrieve(assinatura.getStripeSubscriptionId());
+            com.stripe.param.SubscriptionUpdateParams params =
+                    com.stripe.param.SubscriptionUpdateParams.builder()
+                            .setCancelAtPeriodEnd(true)
+                            .build();
+            com.stripe.model.Subscription atualizada = stripeSub.update(params);
+
+            Instant canceladoEm = atualizada.getCancelAt() != null
+                    ? Instant.ofEpochSecond(atualizada.getCancelAt())
+                    : Instant.now();
+            Subscription salva = subscriptionRepository.save(assinatura.withCanceledAt(canceladoEm));
+            log.info("Cancelamento agendado: org={}, plano={}, efetivo_em={}",
+                    organizationId, assinatura.getPlan(), canceladoEm);
+            return SubscriptionResponse.from(salva);
+        } catch (StripeException e) {
+            log.error("Erro ao cancelar assinatura Stripe para org={}: {}", organizationId, e.getMessage());
+            throw new BusinessException("Erro ao cancelar assinatura", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    private CheckoutResponse trocarPlano(Subscription assinatura, PlanTier novoPlano) {
+        if (assinatura.getPlan() == novoPlano) {
+            throw new BusinessException("Organização já está no plano " + novoPlano.name(),
+                    HttpStatus.BAD_REQUEST);
+        }
+        try {
+            com.stripe.model.Subscription stripeSub =
+                    com.stripe.model.Subscription.retrieve(assinatura.getStripeSubscriptionId());
+            String itemId = stripeSub.getItems().getData().get(0).getId();
+            String novoPriceId = novoPlano == PlanTier.PRO ? priceIdPro : priceIdBusiness;
+
+            com.stripe.param.SubscriptionUpdateParams params =
+                    com.stripe.param.SubscriptionUpdateParams.builder()
+                            .addItem(com.stripe.param.SubscriptionUpdateParams.Item.builder()
+                                    .setId(itemId)
+                                    .setPrice(novoPriceId)
+                                    .build())
+                            // Cobra/credita a diferença proporcional ao tempo restante do
+                            // ciclo em vez de esperar a próxima fatura — comportamento
+                            // padrão do Stripe pra troca de plano no meio do período.
+                            .setProrationBehavior(
+                                    com.stripe.param.SubscriptionUpdateParams.ProrationBehavior.CREATE_PRORATIONS)
+                            .build();
+            stripeSub.update(params);
+
+            subscriptionRepository.save(assinatura.withPlan(novoPlano, assinatura.getStatus()));
+            log.info("Plano trocado via API: org={}, de={}, para={}",
+                    assinatura.getOrganizationId(), assinatura.getPlan(), novoPlano);
+
+            // Sem checkoutUrl — a troca já foi aplicada, não há pra onde
+            // redirecionar. O frontend trata ausência de URL como sucesso
+            // imediato em vez de navegação.
+            return new CheckoutResponse(null);
+        } catch (StripeException e) {
+            log.error("Erro ao trocar plano via API para org={}: {}",
+                    assinatura.getOrganizationId(), e.getMessage());
+            throw new BusinessException("Erro ao trocar de plano", HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 

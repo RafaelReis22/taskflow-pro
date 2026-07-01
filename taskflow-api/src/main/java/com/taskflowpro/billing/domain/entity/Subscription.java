@@ -108,4 +108,19 @@ public class Subscription {
                 .canceledAt(this.canceledAt)
                 .build();
     }
+
+    public Subscription withCanceledAt(Instant canceledAt) {
+        return Subscription.builder()
+                .id(this.id)
+                .organizationId(this.organizationId)
+                .plan(this.plan)
+                .status(this.status)
+                .stripeCustomerId(this.stripeCustomerId)
+                .stripeSubscriptionId(this.stripeSubscriptionId)
+                .currentPeriodStart(this.currentPeriodStart)
+                .currentPeriodEnd(this.currentPeriodEnd)
+                .trialEndsAt(this.trialEndsAt)
+                .canceledAt(canceledAt)
+                .build();
+    }
 }

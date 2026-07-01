@@ -17,7 +17,8 @@ public record SubscriptionResponse(
         int maxProjects,
         long maxStorageBytes,
         Instant currentPeriodEnd,
-        Instant trialEndsAt) {
+        Instant trialEndsAt,
+        Instant cancelScheduledAt) {
 
     public static SubscriptionResponse from(Subscription s) {
         return new SubscriptionResponse(
@@ -30,6 +31,7 @@ public record SubscriptionResponse(
                 s.getPlan().getMaxProjects(),
                 s.getPlan().getMaxStorageBytes(),
                 s.getCurrentPeriodEnd(),
-                s.getTrialEndsAt());
+                s.getTrialEndsAt(),
+                s.getCanceledAt());
     }
 }

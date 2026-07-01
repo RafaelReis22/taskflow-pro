@@ -26,7 +26,10 @@ interface Subscription {
   maxStorageBytes: number;
   currentPeriodEnd: string | null;
   trialEndsAt: string | null;
+  cancelScheduledAt: string | null;
 }
+
+const PLAN_RANK: Record<string, number> = { FREE: 0, PRO: 1, BUSINESS: 2 };
 
 function daysUntil(dateStr: string): number {
   const diff = new Date(dateStr).getTime() - Date.now();
@@ -103,9 +106,40 @@ export default function BillingPage() {
     try {
       const res = await apiClient.post(`/billing/checkout/${currentOrg.id}?plano=${planId}`);
       trackEvent("CheckoutStarted", { plan: planId });
-      window.location.href = res.data.data.checkoutUrl;
+      const checkoutUrl = res.data.data.checkoutUrl;
+      if (checkoutUrl) {
+        // Assinatura nova (vindo do Gratuito) — precisa passar pelo Checkout
+        // hospedado do Stripe pra coletar forma de pagamento.
+        window.location.href = checkoutUrl;
+        return;
+      }
+      // Sem checkoutUrl: já tinha assinatura paga e trocou de plano direto
+      // via API (upgrade OU downgrade entre Pro/Business), sem precisar de
+      // checkout novo nem redirecionar a página.
+      toast.success(`Plano alterado para ${planId === "PRO" ? "Pro" : "Business"}!`);
+      const updated = await apiClient.get(`/billing/subscription/${currentOrg.id}`);
+      setSubscription(updated.data.data);
+      setUpgrading(null);
     } catch (err) {
-      toast.error(getErrorMessage(err) || "Não foi possível iniciar o checkout.");
+      toast.error(getErrorMessage(err) || "Não foi possível trocar de plano.");
+      setUpgrading(null);
+    }
+  }
+
+  async function handleDowngradeToFree() {
+    if (!currentOrg) return;
+    const confirmed = window.confirm(
+      "Isso agenda o cancelamento da sua assinatura paga para o fim do período atual — você continua com acesso ao plano pago até lá, e depois volta pro Gratuito automaticamente. Confirmar?"
+    );
+    if (!confirmed) return;
+    setUpgrading("FREE");
+    try {
+      const res = await apiClient.post(`/billing/cancel/${currentOrg.id}`);
+      setSubscription(res.data.data);
+      toast.success("Cancelamento agendado — você fica no plano atual até o fim do período pago.");
+    } catch (err) {
+      toast.error(getErrorMessage(err) || "Não foi possível cancelar a assinatura.");
+    } finally {
       setUpgrading(null);
     }
   }
@@ -188,6 +222,16 @@ export default function BillingPage() {
                   Atualizar forma de pagamento
                 </button>
               </div>
+            </div>
+          )}
+
+          {subscription?.cancelScheduledAt && (
+            <div className="flex items-center gap-3 p-4 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl text-amber-700 dark:text-amber-400">
+              <Clock size={18} className="shrink-0" />
+              <span className="text-sm font-medium">
+                Cancelamento agendado — você fica no plano {subscription.planDisplayName} até{" "}
+                {new Date(subscription.cancelScheduledAt).toLocaleDateString("pt-BR")}, depois volta pro Gratuito.
+              </span>
             </div>
           )}
 
@@ -365,8 +409,18 @@ export default function BillingPage() {
                         ))}
                       </ul>
                       {plan.id === "FREE" ? (
-                        <Button disabled variant="secondary" className="w-full">
-                          {isCurrent ? "Plano atual" : "Downgrade"}
+                        <Button
+                          onClick={handleDowngradeToFree}
+                          disabled={isCurrent || !!subscription?.cancelScheduledAt}
+                          loading={upgrading === "FREE"}
+                          variant="secondary"
+                          className="w-full"
+                        >
+                          {isCurrent
+                            ? "Plano atual"
+                            : subscription?.cancelScheduledAt
+                              ? "Cancelamento agendado"
+                              : "Fazer downgrade"}
                         </Button>
                       ) : (
                         <Button
@@ -376,7 +430,11 @@ export default function BillingPage() {
                           variant={isCurrent ? "secondary" : "primary"}
                           className="w-full"
                         >
-                          {isCurrent ? "Plano atual" : `Fazer upgrade para ${plan.name}`}
+                          {isCurrent
+                            ? "Plano atual"
+                            : (PLAN_RANK[plan.id] ?? 0) < (PLAN_RANK[currentPlan] ?? 0)
+                              ? `Fazer downgrade para ${plan.name}`
+                              : `Fazer upgrade para ${plan.name}`}
                         </Button>
                       )}
                     </div>
