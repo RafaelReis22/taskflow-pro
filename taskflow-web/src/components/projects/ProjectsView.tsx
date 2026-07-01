@@ -102,8 +102,14 @@ export function ProjectsView() {
 
   return (
     <div className="space-y-6 max-w-5xl">
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="relative flex items-center justify-between overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-7">
+        <div
+          className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full opacity-40 blur-3xl"
+          style={{ background: "radial-gradient(circle, color-mix(in oklch, var(--color-accent) 35%, transparent), transparent 70%)" }}
+          aria-hidden="true"
+        />
+        <div className="bg-grain pointer-events-none absolute inset-0 opacity-[0.05] mix-blend-overlay" aria-hidden="true" />
+        <div className="relative">
           <h2 className="text-xl font-bold text-[var(--color-text)]">Projetos</h2>
           <p className="text-sm text-[var(--color-text-muted)]">
             {data?.length ?? 0} projeto{data?.length !== 1 ? "s" : ""}
@@ -111,7 +117,7 @@ export function ProjectsView() {
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button size="sm">
+            <Button size="sm" className="relative">
               <Plus className="size-4" aria-hidden="true" />
               Novo projeto
             </Button>
@@ -166,8 +172,17 @@ export function ProjectsView() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {data?.map((project) => (
-            <Card key={project.id} elevated className="group relative">
-              <CardContent className="p-5">
+            <Card
+              key={project.id}
+              elevated
+              className="group relative overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg"
+            >
+              <div
+                className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full opacity-0 blur-2xl transition-opacity duration-300 group-hover:opacity-30"
+                style={{ background: "var(--color-accent)" }}
+                aria-hidden="true"
+              />
+              <CardContent className="relative p-5">
                 <div className="flex items-start justify-between gap-2">
                   <Link
                     href={`/dashboard/projects/${project.id}`}
