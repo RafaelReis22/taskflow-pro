@@ -80,6 +80,11 @@ public class SsoConfig {
     @Builder.Default
     private Map<String, Object> attributeMapping = Map.of();
 
+    // Só armazena o domínio — redirecionamento automático de login por
+    // domínio ainda não está implementado (feature maior, à parte).
+    @Column(name = "email_domain")
+    private String emailDomain;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 

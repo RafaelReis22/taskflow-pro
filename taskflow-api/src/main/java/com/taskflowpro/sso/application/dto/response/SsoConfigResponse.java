@@ -18,13 +18,14 @@ public record SsoConfigResponse(
     String idpSsoUrl,
     String spEntityId,
     Map<String, Object> attributeMapping,
-    Instant updatedAt
+    Instant updatedAt,
+    String emailDomain
 ) {
     public static SsoConfigResponse from(SsoConfig cfg) {
         return new SsoConfigResponse(
             cfg.getId(), cfg.getOrganizationId(), cfg.getProtocol(), cfg.isEnabled(),
             cfg.getClientId(), cfg.getIssuerUrl(), cfg.getIdpMetadataUrl(),
             cfg.getIdpEntityId(), cfg.getIdpSsoUrl(), cfg.getSpEntityId(),
-            cfg.getAttributeMapping(), cfg.getUpdatedAt());
+            cfg.getAttributeMapping(), cfg.getUpdatedAt(), cfg.getEmailDomain());
     }
 }

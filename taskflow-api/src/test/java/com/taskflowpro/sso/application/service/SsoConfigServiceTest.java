@@ -118,7 +118,7 @@ class SsoConfigServiceTest {
             mockOwner(orgId, userId);
             SsoConfigRequest req = new SsoConfigRequest(
                 SsoProtocol.OIDC, true, "client-id", "secret",
-                "https://issuer.com", null, null, null, null, Map.of("email", "email"));
+                "https://issuer.com", null, null, null, null, Map.of("email", "email"), "empresa.com");
 
             SsoConfig saved = SsoConfig.builder()
                 .id(UUID.randomUUID())
@@ -154,7 +154,7 @@ class SsoConfigServiceTest {
 
             SsoConfigRequest req = new SsoConfigRequest(
                 SsoProtocol.OIDC, true, "new-client", "new-secret",
-                "https://new-issuer.com", null, null, null, null, null);
+                "https://new-issuer.com", null, null, null, null, null, null);
 
             when(ssoConfigRepository.findByOrganizationId(orgId)).thenReturn(Optional.of(existing));
             when(ssoConfigRepository.save(any())).thenAnswer(inv -> {

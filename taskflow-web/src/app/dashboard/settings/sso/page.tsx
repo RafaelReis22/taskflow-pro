@@ -224,7 +224,9 @@ export default function SsoPage() {
                     onChange={(e) => setConfig((p) => ({ ...p, emailDomain: e.target.value }))}
                     placeholder="empresa.com.br"
                   />
-                  <p className="text-xs text-[var(--color-text-muted)]">Usuários com este domínio serão redirecionados para o SSO automaticamente.</p>
+                  <p className="text-xs text-[var(--color-text-muted)]">
+                    Informativo por enquanto — o redirecionamento automático de login por domínio ainda não está disponível.
+                  </p>
                 </div>
 
                 <div className="flex items-center justify-between pt-2">

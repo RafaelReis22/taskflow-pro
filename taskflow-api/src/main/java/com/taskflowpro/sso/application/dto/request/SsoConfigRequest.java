@@ -15,5 +15,6 @@ public record SsoConfigRequest(
     String idpEntityId,
     String idpSsoUrl,
     String spEntityId,
-    Map<String, Object> attributeMapping
+    Map<String, Object> attributeMapping,
+    String emailDomain
 ) {}

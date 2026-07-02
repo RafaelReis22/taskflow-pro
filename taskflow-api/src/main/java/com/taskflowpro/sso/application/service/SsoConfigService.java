@@ -47,6 +47,7 @@ public class SsoConfigService {
         cfg.setIdpSsoUrl(req.idpSsoUrl());
         cfg.setSpEntityId(req.spEntityId());
         cfg.setAttributeMapping(req.attributeMapping() != null ? req.attributeMapping() : Map.of());
+        cfg.setEmailDomain(req.emailDomain());
 
         return SsoConfigResponse.from(ssoConfigRepository.save(cfg));
     }
