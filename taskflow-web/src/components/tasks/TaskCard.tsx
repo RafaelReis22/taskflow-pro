@@ -31,15 +31,22 @@ export function TaskCard({ task, overlay, onOpenDetail }: TaskCardProps) {
     transition,
   };
 
+  const priorityAccent: Record<typeof task.priority, string> = {
+    LOW: "transparent",
+    MEDIUM: "oklch(65% 0.17 255)",
+    HIGH: "oklch(75% 0.16 75)",
+    URGENT: "oklch(62% 0.21 25)",
+  };
+
   return (
     <article
       ref={setNodeRef}
       style={style}
       onClick={() => !isDragging && !overlay && onOpenDetail?.(task)}
       className={cn(
-        "group relative rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3.5",
-        "shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow-base)] hover:border-[var(--color-text-muted)]",
-        "transition-all duration-100",
+        "group relative overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3.5",
+        "shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow-base)] hover:border-[var(--color-text-muted)] hover:-translate-y-0.5",
+        "transition-all duration-150",
         !overlay && onOpenDetail && "cursor-pointer",
         !overlay && !onOpenDetail && "cursor-default",
         isDragging && "opacity-40 ring-2 ring-[var(--color-accent)]",
@@ -47,6 +54,13 @@ export function TaskCard({ task, overlay, onOpenDetail }: TaskCardProps) {
       )}
       aria-label={task.title}
     >
+      {/* Faixa de prioridade — só chama atenção quando não é baixa/padrão,
+          scan visual rápido sem precisar ler o badge de texto. */}
+      <div
+        className="absolute inset-y-0 left-0 w-1"
+        style={{ background: priorityAccent[task.priority] }}
+        aria-hidden="true"
+      />
       {/* Drag handle */}
       <button
         className={cn(
