@@ -1,6 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { Topbar } from "@/components/layout/Topbar";
+import { ShieldCheck } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 
 interface MfaSetupData {
   secret: string;
@@ -15,6 +23,11 @@ export default function SecuritySettingsPage() {
   const [mfaEnabled, setMfaEnabled] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  const [disableOpen, setDisableOpen] = useState(false);
+  const [disableCode, setDisableCode] = useState("");
+  const [disableError, setDisableError] = useState("");
+  const [disableLoading, setDisableLoading] = useState(false);
 
   async function startSetup() {
     setLoading(true);
@@ -64,126 +77,179 @@ export default function SecuritySettingsPage() {
   }
 
   async function disableMfa() {
-    const confirmCode = prompt("Digite seu código TOTP para desativar o MFA:");
-    if (!confirmCode) return;
-    const res = await fetch("/api/auth/mfa/disable", {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code: parseInt(confirmCode, 10) }),
-    });
-    if (res.ok) {
-      setMfaEnabled(false);
-      setBackupCodes([]);
-    } else {
-      alert("Código inválido");
+    if (!disableCode || disableCode.length !== 6) {
+      setDisableError("Código inválido — deve ter 6 dígitos");
+      return;
+    }
+    setDisableLoading(true);
+    setDisableError("");
+    try {
+      const res = await fetch("/api/auth/mfa/disable", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: parseInt(disableCode, 10) }),
+      });
+      if (res.ok) {
+        setMfaEnabled(false);
+        setBackupCodes([]);
+        setDisableOpen(false);
+        setDisableCode("");
+      } else {
+        setDisableError("Código inválido. Tente novamente.");
+      }
+    } finally {
+      setDisableLoading(false);
     }
   }
 
   return (
-    <div className="max-w-2xl mx-auto py-8 px-4 space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Segurança</h1>
-        <p className="text-slate-500 mt-1">Gerencie autenticação de dois fatores e sessões ativas.</p>
-      </div>
-
-      <div className="border border-slate-200 rounded-2xl p-6">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h2 className="font-semibold text-slate-900">Autenticação de dois fatores (MFA)</h2>
-            <p className="text-sm text-slate-500 mt-0.5">
-              Use um app como Google Authenticator ou Authy para gerar códigos temporários.
+    <>
+      <Topbar title="Segurança" />
+      <main className="flex-1 overflow-y-auto p-6">
+        <div className="max-w-2xl mx-auto space-y-6">
+          <div className="relative overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-7">
+            <div
+              className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full opacity-40 blur-3xl"
+              style={{ background: "radial-gradient(circle, color-mix(in oklch, var(--color-accent) 35%, transparent), transparent 70%)" }}
+              aria-hidden="true"
+            />
+            <div className="bg-grain pointer-events-none absolute inset-0 opacity-[0.05] mix-blend-overlay" aria-hidden="true" />
+            <h1 className="relative text-xl font-bold text-[var(--color-text)]">Segurança</h1>
+            <p className="relative text-sm text-[var(--color-text-muted)] mt-1">
+              Gerencie autenticação de dois fatores e sessões ativas.
             </p>
           </div>
-          <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-            mfaEnabled ? "bg-green-100 text-green-700" : "bg-slate-100 text-slate-500"
-          }`}>
-            {mfaEnabled ? "Ativo" : "Inativo"}
-          </span>
+
+          <Card elevated>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="size-4 text-[var(--color-text-muted)]" aria-hidden="true" />
+                  <div>
+                    <h2 className="font-semibold text-[var(--color-text)]">Autenticação de dois fatores (MFA)</h2>
+                    <p className="text-sm text-[var(--color-text-muted)] mt-0.5">
+                      Use um app como Google Authenticator ou Authy para gerar códigos temporários.
+                    </p>
+                  </div>
+                </div>
+                <Badge variant={mfaEnabled ? "success" : "muted"}>
+                  {mfaEnabled ? "Ativo" : "Inativo"}
+                </Badge>
+              </div>
+
+              {error && <p className="text-sm text-red-600 dark:text-red-400 mb-4">{error}</p>}
+
+              {!mfaEnabled && !mfaSetupData && (
+                <Button onClick={startSetup} loading={loading}>
+                  Configurar MFA
+                </Button>
+              )}
+
+              {mfaSetupData && (
+                <div className="space-y-4">
+                  <p className="text-sm text-[var(--color-text-muted)]">
+                    1. Escaneie o QR code com seu app de autenticação:
+                  </p>
+                  <div className="w-48 h-48 border border-[var(--color-border)] rounded-xl p-2 flex items-center justify-center bg-white">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(mfaSetupData.qrCodeUri)}`}
+                      alt="QR Code para autenticação MFA"
+                      width={180}
+                      height={180}
+                    />
+                  </div>
+                  <p className="text-sm text-[var(--color-text-muted)]">
+                    Ou insira manualmente:{" "}
+                    <code className="bg-[var(--color-surface-raised)] px-2 py-0.5 rounded text-xs">{mfaSetupData.secret}</code>
+                  </p>
+                  <p className="text-sm text-[var(--color-text-muted)]">2. Digite o código de 6 dígitos gerado pelo app:</p>
+                  <div className="flex gap-3">
+                    <Input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      placeholder="000000"
+                      value={code}
+                      onChange={e => setCode(e.target.value.replace(/\D/g, ""))}
+                      className="w-32 text-center text-lg tracking-widest"
+                    />
+                    <Button onClick={enableMfa} disabled={code.length !== 6} loading={loading}>
+                      Ativar MFA
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      onClick={() => { setMfaSetupData(null); setCode(""); setError(""); }}
+                    >
+                      Cancelar
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {mfaEnabled && backupCodes.length > 0 && (
+                <div className="mt-4 p-4 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl">
+                  <p className="text-sm font-medium text-amber-800 dark:text-amber-300 mb-2">
+                    Guarde estes códigos de backup em local seguro — cada um só pode ser usado uma vez:
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {backupCodes.map((c, i) => (
+                      <code key={i} className="text-xs bg-[var(--color-surface)] border border-amber-200 dark:border-amber-500/30 rounded px-2 py-1 text-center font-mono text-[var(--color-text)]">
+                        {c}
+                      </code>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {mfaEnabled && (
+                <Button
+                  variant="outline"
+                  onClick={() => setDisableOpen(true)}
+                  className="mt-4 border-red-300 dark:border-red-500/40 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400"
+                >
+                  Desativar MFA
+                </Button>
+              )}
+            </CardContent>
+          </Card>
         </div>
+      </main>
 
-        {error && <p className="text-sm text-red-600 mb-4">{error}</p>}
-
-        {!mfaEnabled && !mfaSetupData && (
-          <button
-            onClick={startSetup}
-            disabled={loading}
-            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium disabled:opacity-50"
-          >
-            {loading ? "Carregando..." : "Configurar MFA"}
-          </button>
-        )}
-
-        {mfaSetupData && (
+      <Dialog open={disableOpen} onOpenChange={(open) => { setDisableOpen(open); if (!open) { setDisableCode(""); setDisableError(""); } }}>
+        <DialogContent
+          className="max-w-sm"
+          title="Desativar MFA"
+          description="Digite o código de 6 dígitos do seu app de autenticação para confirmar."
+        >
           <div className="space-y-4">
-            <p className="text-sm text-slate-600">
-              1. Escaneie o QR code com seu app de autenticação:
-            </p>
-            <div className="w-48 h-48 border border-slate-200 rounded-xl p-2 flex items-center justify-center bg-white">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(mfaSetupData.qrCodeUri)}`}
-                alt="QR Code para autenticação MFA"
-                width={180}
-                height={180}
-              />
-            </div>
-            <p className="text-sm text-slate-500">
-              Ou insira manualmente:{" "}
-              <code className="bg-slate-100 px-2 py-0.5 rounded text-xs">{mfaSetupData.secret}</code>
-            </p>
-            <p className="text-sm text-slate-600">2. Digite o código de 6 dígitos gerado pelo app:</p>
-            <div className="flex gap-3">
-              <input
+            <div className="space-y-1.5">
+              <Label htmlFor="disable-mfa-code">Código TOTP</Label>
+              <Input
+                id="disable-mfa-code"
                 type="text"
                 inputMode="numeric"
                 maxLength={6}
                 placeholder="000000"
-                value={code}
-                onChange={e => setCode(e.target.value.replace(/\D/g, ""))}
-                className="w-32 px-3 py-2 border border-slate-300 rounded-lg text-center text-lg tracking-widest"
+                value={disableCode}
+                onChange={(e) => setDisableCode(e.target.value.replace(/\D/g, ""))}
+                error={disableError}
+                className="text-center text-lg tracking-widest"
+                autoFocus
               />
-              <button
-                onClick={enableMfa}
-                disabled={loading || code.length !== 6}
-                className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-medium disabled:opacity-50"
-              >
-                Ativar MFA
-              </button>
-              <button
-                onClick={() => { setMfaSetupData(null); setCode(""); setError(""); }}
-                className="px-4 py-2 border border-slate-300 rounded-lg text-sm text-slate-600"
-              >
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" onClick={() => setDisableOpen(false)} disabled={disableLoading}>
                 Cancelar
-              </button>
+              </Button>
+              <Button variant="destructive" onClick={disableMfa} disabled={disableCode.length !== 6} loading={disableLoading}>
+                Desativar
+              </Button>
             </div>
           </div>
-        )}
-
-        {mfaEnabled && backupCodes.length > 0 && (
-          <div className="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-xl">
-            <p className="text-sm font-medium text-amber-800 mb-2">
-              Guarde estes códigos de backup em local seguro — cada um só pode ser usado uma vez:
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              {backupCodes.map((c, i) => (
-                <code key={i} className="text-xs bg-white border border-amber-200 rounded px-2 py-1 text-center font-mono">
-                  {c}
-                </code>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {mfaEnabled && (
-          <button
-            onClick={disableMfa}
-            className="mt-4 px-4 py-2 border border-red-300 text-red-600 hover:bg-red-50 rounded-lg text-sm font-medium"
-          >
-            Desativar MFA
-          </button>
-        )}
-      </div>
-    </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

@@ -67,8 +67,14 @@ export function NotificationsView() {
 
   return (
     <div className="space-y-6 max-w-2xl">
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="relative flex items-center justify-between overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-7">
+        <div
+          className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full opacity-40 blur-3xl"
+          style={{ background: "radial-gradient(circle, color-mix(in oklch, var(--color-accent) 35%, transparent), transparent 70%)" }}
+          aria-hidden="true"
+        />
+        <div className="bg-grain pointer-events-none absolute inset-0 opacity-[0.05] mix-blend-overlay" aria-hidden="true" />
+        <div className="relative">
           <h2 className="text-xl font-bold text-[var(--color-text)]">Notificações</h2>
           {unreadCount > 0 && (
             <p className="text-sm text-[var(--color-text-muted)]">
@@ -82,6 +88,7 @@ export function NotificationsView() {
             size="sm"
             onClick={() => readAllMutation.mutate()}
             loading={readAllMutation.isPending}
+            className="relative"
           >
             <CheckCheck className="size-4" />
             Marcar todas como lidas

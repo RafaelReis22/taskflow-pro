@@ -57,11 +57,17 @@ export default function PrivacyPage() {
         <div className="max-w-2xl mx-auto space-y-6">
 
           {/* Header */}
-          <div className="flex items-center gap-3">
-            <div className="size-10 rounded-xl bg-blue-100 dark:bg-blue-950 flex items-center justify-center">
+          <div className="relative flex items-center gap-3 overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-7">
+            <div
+              className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full opacity-40 blur-3xl"
+              style={{ background: "radial-gradient(circle, color-mix(in oklch, var(--color-accent) 35%, transparent), transparent 70%)" }}
+              aria-hidden="true"
+            />
+            <div className="bg-grain pointer-events-none absolute inset-0 opacity-[0.05] mix-blend-overlay" aria-hidden="true" />
+            <div className="relative size-10 rounded-xl bg-blue-100 dark:bg-blue-950 flex items-center justify-center shrink-0">
               <Shield className="size-5 text-blue-600 dark:text-blue-400" />
             </div>
-            <div>
+            <div className="relative">
               <h1 className="text-lg font-semibold text-[var(--color-text)]">
                 Seus Direitos de Privacidade
               </h1>
