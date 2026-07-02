@@ -39,17 +39,32 @@ export default function SsoPage() {
   const [deleting, setDeleting] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
-  const isOwner = user?.role === "OWNER";
+  // user.role é o papel de sistema do Spring Security (ROLE_USER), sem
+  // relação com o papel dentro da organização — nunca é "OWNER", então esse
+  // gate ficava sempre travado em "Apenas o Owner...", mesmo pra quem é
+  // owner de verdade. Organization.ownerId é a fonte correta (mesmo bug já
+  // corrigido em MembersView.tsx, ali via lista de membros; aqui dá pra
+  // comparar direto porque a organização já traz o ownerId).
+  const isOwner = !!currentOrg && !!user && currentOrg.ownerId === user.id;
 
   useEffect(() => {
-    if (!currentOrg) return;
+    if (!currentOrg || !isOwner) {
+      setLoading(false);
+      return;
+    }
     apiClient.get(`/organizations/${currentOrg.id}/sso`)
       .then((r) => {
-        if (r.data.data) setConfig(r.data.data);
+        // O backend nunca devolve clientSecret de volta (correto, é um
+        // segredo) — sem isso, o campo virava undefined e o React acusava
+        // "input controlado virando não controlado". String vazia mantém o
+        // input controlado; o usuário precisa reinserir o secret pra
+        // qualquer salvamento, o que é o comportamento esperado pra um
+        // campo sensível que o servidor não expõe de volta.
+        if (r.data.data) setConfig({ ...r.data.data, clientSecret: "" });
       })
       .catch(() => null)
       .finally(() => setLoading(false));
-  }, [currentOrg]);
+  }, [currentOrg, isOwner]);
 
   async function handleSave() {
     if (!currentOrg) return;

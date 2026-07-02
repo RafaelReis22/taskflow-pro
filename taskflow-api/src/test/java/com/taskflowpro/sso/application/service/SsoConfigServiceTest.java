@@ -1,5 +1,9 @@
 package com.taskflowpro.sso.application.service;
 
+import com.taskflowpro.organization.application.port.out.OrganizationMemberRepositoryPort;
+import com.taskflowpro.organization.domain.entity.OrganizationMember;
+import com.taskflowpro.organization.domain.enums.OrganizationMemberRole;
+import com.taskflowpro.shared.exception.BusinessException;
 import com.taskflowpro.sso.application.dto.request.SsoConfigRequest;
 import com.taskflowpro.sso.application.dto.response.SsoConfigResponse;
 import com.taskflowpro.sso.application.port.out.SsoConfigRepositoryPort;
@@ -18,6 +22,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
@@ -28,8 +33,19 @@ class SsoConfigServiceTest {
     @Mock
     private SsoConfigRepositoryPort ssoConfigRepository;
 
+    @Mock
+    private OrganizationMemberRepositoryPort memberRepository;
+
     @InjectMocks
     private SsoConfigService ssoConfigService;
+
+    private void mockOwner(UUID orgId, UUID userId) {
+        OrganizationMember membership = OrganizationMember.builder()
+            .role(OrganizationMemberRole.OWNER)
+            .build();
+        when(memberRepository.findByOrganizationIdAndUserId(orgId, userId))
+            .thenReturn(Optional.of(membership));
+    }
 
     @Nested
     @DisplayName("get")
@@ -39,6 +55,8 @@ class SsoConfigServiceTest {
         @DisplayName("deve retornar config existente")
         void deveRetornarConfigExistente() {
             UUID orgId = UUID.randomUUID();
+            UUID userId = UUID.randomUUID();
+            mockOwner(orgId, userId);
             SsoConfig cfg = SsoConfig.builder()
                 .id(UUID.randomUUID())
                 .organizationId(orgId)
@@ -51,7 +69,7 @@ class SsoConfigServiceTest {
 
             when(ssoConfigRepository.findByOrganizationId(orgId)).thenReturn(Optional.of(cfg));
 
-            SsoConfigResponse resp = ssoConfigService.get(orgId);
+            SsoConfigResponse resp = ssoConfigService.get(orgId, userId);
 
             assertThat(resp).isNotNull();
             assertThat(resp.protocol()).isEqualTo(SsoProtocol.OIDC);
@@ -62,11 +80,29 @@ class SsoConfigServiceTest {
         @DisplayName("deve retornar null quando não existe config")
         void deveRetornarNullQuandoNaoExiste() {
             UUID orgId = UUID.randomUUID();
+            UUID userId = UUID.randomUUID();
+            mockOwner(orgId, userId);
             when(ssoConfigRepository.findByOrganizationId(orgId)).thenReturn(Optional.empty());
 
-            SsoConfigResponse resp = ssoConfigService.get(orgId);
+            SsoConfigResponse resp = ssoConfigService.get(orgId, userId);
 
             assertThat(resp).isNull();
+        }
+
+        @Test
+        @DisplayName("deve negar acesso quando requisitante não é owner")
+        void deveNegarAcessoQuandoNaoEhOwner() {
+            UUID orgId = UUID.randomUUID();
+            UUID userId = UUID.randomUUID();
+            OrganizationMember membership = OrganizationMember.builder()
+                .role(OrganizationMemberRole.ADMIN)
+                .build();
+            when(memberRepository.findByOrganizationIdAndUserId(orgId, userId))
+                .thenReturn(Optional.of(membership));
+
+            assertThatThrownBy(() -> ssoConfigService.get(orgId, userId))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("Owner");
         }
     }
 
@@ -78,6 +114,8 @@ class SsoConfigServiceTest {
         @DisplayName("deve criar nova config quando não existe")
         void deveCriarNovaConfig() {
             UUID orgId = UUID.randomUUID();
+            UUID userId = UUID.randomUUID();
+            mockOwner(orgId, userId);
             SsoConfigRequest req = new SsoConfigRequest(
                 SsoProtocol.OIDC, true, "client-id", "secret",
                 "https://issuer.com", null, null, null, null, Map.of("email", "email"));
@@ -94,7 +132,7 @@ class SsoConfigServiceTest {
             when(ssoConfigRepository.findByOrganizationId(orgId)).thenReturn(Optional.empty());
             when(ssoConfigRepository.save(any())).thenReturn(saved);
 
-            SsoConfigResponse resp = ssoConfigService.upsert(orgId, req);
+            SsoConfigResponse resp = ssoConfigService.upsert(orgId, userId, req);
 
             assertThat(resp).isNotNull();
             assertThat(resp.protocol()).isEqualTo(SsoProtocol.OIDC);
@@ -104,6 +142,8 @@ class SsoConfigServiceTest {
         @DisplayName("deve atualizar config existente")
         void deveAtualizarConfigExistente() {
             UUID orgId = UUID.randomUUID();
+            UUID userId = UUID.randomUUID();
+            mockOwner(orgId, userId);
             SsoConfig existing = SsoConfig.builder()
                 .id(UUID.randomUUID())
                 .organizationId(orgId)
@@ -129,7 +169,7 @@ class SsoConfigServiceTest {
                     .build();
             });
 
-            SsoConfigResponse resp = ssoConfigService.upsert(orgId, req);
+            SsoConfigResponse resp = ssoConfigService.upsert(orgId, userId, req);
 
             assertThat(resp.protocol()).isEqualTo(SsoProtocol.OIDC);
             assertThat(resp.enabled()).isTrue();

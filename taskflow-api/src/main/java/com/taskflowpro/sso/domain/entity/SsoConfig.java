@@ -15,6 +15,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnTransformer;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -38,8 +39,14 @@ public class SsoConfig {
     @Column(name = "organization_id", nullable = false, unique = true)
     private UUID organizationId;
 
+    // columnDefinition sozinho só define o DDL — sem ColumnTransformer,
+    // Hibernate manda o bind param como varchar puro e o Postgres rejeita
+    // (coluna é do tipo enum nativo sso_protocol). Mesmo padrão já usado em
+    // Subscription.plan/status; sem isso, upsert() de SSO nunca conseguia
+    // salvar nada, mesmo depois de corrigida a autorização.
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, columnDefinition = "sso_protocol")
+    @Column(nullable = false)
+    @ColumnTransformer(read = "protocol::text", write = "?::sso_protocol")
     @Builder.Default
     private SsoProtocol protocol = SsoProtocol.OIDC;
 
