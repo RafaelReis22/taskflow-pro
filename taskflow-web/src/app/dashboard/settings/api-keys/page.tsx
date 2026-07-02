@@ -15,7 +15,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 interface ApiKey {
   id: string;
   name: string;
-  prefix: string;
+  keyPrefix: string;
   scopes: string[];
   createdAt: string;
   expiresAt: string | null;
@@ -45,28 +45,43 @@ export default function ApiKeysPage() {
     { value: "admin", label: "Admin — gerenciar membros e configurações" },
   ];
 
+  // Endpoint real é escopado por organização (/organizations/{orgId}/api-keys)
+  // — a versão anterior chamava /api-keys direto, que não existe (a rota
+  // raiz caía no handler de arquivo estático do Spring, virando 500). Criar
+  // também usa query params, não JSON body (@RequestParam no controller),
+  // e "expiresInDays" em vez de uma data — convertido a partir do campo de
+  // data do formulário.
   useEffect(() => {
     if (!currentOrg) return;
-    apiClient.get("/api-keys")
+    apiClient.get(`/organizations/${currentOrg.id}/api-keys`)
       .then((r) => setKeys(r.data.data ?? []))
       .catch(() => null)
       .finally(() => setLoading(false));
   }, [currentOrg]);
 
   async function handleCreate() {
+    if (!currentOrg) return;
     if (!form.name.trim() || form.scopes.length === 0) {
       toast.error("Nome e ao menos um escopo são obrigatórios.");
       return;
     }
     setCreating(true);
     try {
-      const res = await apiClient.post("/api-keys", {
-        name: form.name,
-        scopes: form.scopes,
-        expiresAt: form.expiresAt || null,
-      });
+      const params = new URLSearchParams();
+      params.set("name", form.name);
+      form.scopes.forEach((s) => params.append("scopes", s));
+      if (form.expiresAt) {
+        const days = Math.max(
+          1,
+          Math.ceil((new Date(form.expiresAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
+        );
+        params.set("expiresInDays", String(days));
+      }
+      const res = await apiClient.post(
+        `/organizations/${currentOrg.id}/api-keys?${params.toString()}`
+      );
       const created: ApiKey = res.data.data;
-      const rawKey: string = res.data.data.key ?? res.data.key;
+      const rawKey: string = res.data.data.key;
       setKeys((prev) => [created, ...prev]);
       setNewKey(rawKey);
       setForm({ name: "", scopes: [], expiresAt: "" });
@@ -79,10 +94,10 @@ export default function ApiKeysPage() {
   }
 
   async function handleRevoke() {
-    if (!revokeTarget) return;
+    if (!revokeTarget || !currentOrg) return;
     setRevoking(true);
     try {
-      await apiClient.delete(`/api-keys/${revokeTarget.id}`);
+      await apiClient.delete(`/organizations/${currentOrg.id}/api-keys/${revokeTarget.id}`);
       setKeys((prev) => prev.filter((k) => k.id !== revokeTarget.id));
       toast.success("API key revogada.");
     } catch {
@@ -255,7 +270,7 @@ export default function ApiKeysPage() {
                       <td className="px-4 py-3 font-medium text-[var(--color-text)]">{k.name}</td>
                       <td className="px-4 py-3">
                         <code className="text-xs font-mono text-[var(--color-text-muted)] bg-[var(--color-surface-raised)] px-1.5 py-0.5 rounded">
-                          {k.prefix}…
+                          {k.keyPrefix}…
                         </code>
                       </td>
                       <td className="px-4 py-3">

@@ -52,9 +52,13 @@ public class ApiKeyService {
             .expiresAt(expiresAt)
             .build());
 
+        // saved.getCreatedAt() ainda não está preenchido aqui — @CreationTimestamp
+        // só é aplicado por Hibernate no flush/commit da transação, que ainda não
+        // aconteceu neste ponto do método. Sem isso, o frontend recebia
+        // createdAt=null e mostrava "Invalid Date" na chave recém-criada.
         return new ApiKeyCreatedResponse(
             saved.getId(), saved.getName(), rawKey, prefix,
-            saved.getScopes(), saved.getExpiresAt(), saved.getCreatedAt());
+            saved.getScopes(), saved.getExpiresAt(), Instant.now());
     }
 
     @Transactional(readOnly = true)

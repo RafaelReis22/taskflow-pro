@@ -6,17 +6,10 @@ import { cn } from "@/lib/utils";
 import type { TaskStatus } from "@/lib/types";
 
 const columnColors: Record<TaskStatus, string> = {
-  TODO: "bg-slate-400",
+  TODO: "bg-slate-500",
   IN_PROGRESS: "bg-blue-500",
   IN_REVIEW: "bg-amber-500",
   DONE: "bg-emerald-500",
-};
-
-const columnBorderColors: Record<TaskStatus, string> = {
-  TODO: "oklch(70% 0 0)",
-  IN_PROGRESS: "oklch(62% 0.19 255)",
-  IN_REVIEW: "oklch(75% 0.16 75)",
-  DONE: "oklch(72% 0.17 155)",
 };
 
 interface TaskColumnProps {
@@ -46,22 +39,15 @@ export function TaskColumn({ id, label, count, children, onAddTask }: TaskColumn
         </span>
       </div>
 
-      {/* Área droppable — acento de cor no topo por status, em vez de
-          todas as 4 colunas serem visualmente idênticas exceto pela
-          bolinha no cabeçalho. */}
+      {/* Área droppable */}
       <div
         ref={setNodeRef}
         className={cn(
-          "flex-1 flex flex-col gap-2 rounded-xl p-2 pt-3 min-h-[400px] transition-colors duration-150 relative overflow-hidden",
+          "flex-1 flex flex-col gap-2 rounded-xl p-2 min-h-[400px] transition-colors duration-150",
           "bg-[var(--color-surface-raised)] border border-[var(--color-border)]",
           isOver && "border-[var(--color-accent)] bg-[var(--color-accent)]/5"
         )}
       >
-        <div
-          className="absolute inset-x-0 top-0 h-1"
-          style={{ background: columnBorderColors[id] }}
-          aria-hidden="true"
-        />
         {children}
 
         <button
