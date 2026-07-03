@@ -98,8 +98,24 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4">
-      <div className="w-full max-w-lg">
+    <div className="relative min-h-screen overflow-hidden bg-white dark:bg-slate-950 flex items-center justify-center p-4">
+      {/* Mesma malha de gradiente do resto do redesign — a tela de
+          onboarding é a primeira coisa que um usuário recém-cadastrado vê,
+          não fazia sentido deixar de fora enquanto login/landing já tinham
+          o tratamento. */}
+      <div
+        className="animate-aurora pointer-events-none absolute -top-32 -left-20 h-[32rem] w-[32rem] rounded-full blur-3xl"
+        aria-hidden="true"
+        style={{ background: "radial-gradient(circle, oklch(68% 0.19 265 / 0.35), transparent 70%)" }}
+      />
+      <div
+        className="animate-aurora-delay pointer-events-none absolute bottom-[-10rem] right-[-8rem] h-[28rem] w-[28rem] rounded-full blur-3xl"
+        aria-hidden="true"
+        style={{ background: "radial-gradient(circle, oklch(72% 0.18 320 / 0.28), transparent 70%)" }}
+      />
+      <div className="bg-grain pointer-events-none absolute inset-0 opacity-[0.1] mix-blend-overlay" aria-hidden="true" />
+
+      <div className="relative w-full max-w-lg">
         {/* Logo + heading */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-indigo-600 mb-4">
@@ -139,7 +155,7 @@ export default function OnboardingPage() {
         </div>
 
         {/* Cards */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-6">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl shadow-slate-300/30 dark:shadow-black/40 p-6">
           {step === "org" && (
             <form onSubmit={orgForm.handleSubmit(handleOrg)} className="space-y-5">
               <div>
