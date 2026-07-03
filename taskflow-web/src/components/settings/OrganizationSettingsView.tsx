@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { apiClient } from "@/lib/api/axios";
 import { useOrgStore } from "@/store/org";
 import { getErrorMessage } from "@/lib/utils";
@@ -94,9 +95,15 @@ export function OrganizationSettingsView() {
 
   return (
     <div className="space-y-6 max-w-2xl">
-      <div>
-        <h2 className="text-xl font-bold text-[var(--color-text)]">Organização</h2>
-        <p className="text-sm text-[var(--color-text-muted)] mt-1">
+      <div className="relative overflow-hidden rounded-2xl border border-[var(--color-border)] p-6">
+        <div
+          className="pointer-events-none absolute -top-16 -right-10 h-48 w-48 rounded-full blur-3xl"
+          aria-hidden="true"
+          style={{ background: "radial-gradient(circle, oklch(65% 0.19 265 / 0.25), transparent 70%)" }}
+        />
+        <div className="bg-grain pointer-events-none absolute inset-0 opacity-[0.06] mix-blend-overlay" aria-hidden="true" />
+        <h2 className="relative text-xl font-bold text-[var(--color-text)]">Organização</h2>
+        <p className="relative text-sm text-[var(--color-text-muted)] mt-1">
           Gerencie as configurações da sua organização.
         </p>
       </div>
@@ -174,47 +181,50 @@ export function OrganizationSettingsView() {
       </Card>
 
       {/* Modal de confirmação */}
-      {showDeleteModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
+      <Dialog
+        open={showDeleteModal}
+        onOpenChange={(v) => { setShowDeleteModal(v); if (!v) setDeleteSlug(""); }}
+      >
+        <DialogContent className="max-w-md" title="Deletar organização" description="Esta ação não pode ser desfeita.">
+          <div className="space-y-4">
             <div className="flex items-center gap-3">
-              <div className="size-10 rounded-full bg-red-100 flex items-center justify-center">
-                <AlertTriangle className="size-5 text-red-600" />
+              <div className="size-10 rounded-full bg-red-500/10 flex items-center justify-center shrink-0">
+                <AlertTriangle className="size-5 text-red-600 dark:text-red-400" />
               </div>
-              <div>
-                <h3 className="font-semibold text-slate-900">Deletar organização</h3>
-                <p className="text-sm text-slate-500">Esta ação não pode ser desfeita.</p>
-              </div>
+              <p className="text-sm text-[var(--color-text-muted)]">
+                Todos os projetos, tarefas e dados desta organização serão permanentemente removidos.
+              </p>
             </div>
-            <p className="text-sm text-slate-600">
-              Para confirmar, digite o nome da organização abaixo:
-            </p>
-            <Input
-              value={deleteSlug}
-              onChange={(e) => setDeleteSlug(e.target.value)}
-              placeholder={org?.name ?? ""}
-            />
-            <div className="flex gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="delete-org-confirm">
+                Para confirmar, digite o nome da organização abaixo:
+              </Label>
+              <Input
+                id="delete-org-confirm"
+                value={deleteSlug}
+                onChange={(e) => setDeleteSlug(e.target.value)}
+                placeholder={org?.name ?? ""}
+              />
+            </div>
+            <div className="flex gap-3 justify-end pt-2">
+              <Button
+                variant="ghost"
+                onClick={() => { setShowDeleteModal(false); setDeleteSlug(""); }}
+              >
+                Cancelar
+              </Button>
               <Button
                 variant="destructive"
                 disabled={deleteSlug !== org?.name || deleteOrg.isPending}
                 onClick={() => deleteOrg.mutate()}
-                className="flex-1"
               >
                 {deleteOrg.isPending && <Loader2 className="size-4 animate-spin mr-2" />}
                 Confirmar exclusão
               </Button>
-              <Button
-                variant="outline"
-                onClick={() => { setShowDeleteModal(false); setDeleteSlug(""); }}
-                className="flex-1"
-              >
-                Cancelar
-              </Button>
             </div>
           </div>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
