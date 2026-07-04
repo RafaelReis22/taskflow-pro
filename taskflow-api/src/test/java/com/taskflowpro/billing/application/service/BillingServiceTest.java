@@ -125,6 +125,58 @@ class BillingServiceTest {
                     .isInstanceOf(BusinessException.class)
                     .hasMessageContaining("Billing não configurado");
         }
+
+        @Test
+        @DisplayName("lança exceção ao tentar trocar para o mesmo plano já ativo")
+        void deveLancarExcecaoAoTrocarParaMesmoPlano() {
+            ReflectionTestUtils.setField(billingService, "stripeApiKey", "sk_test_123");
+            UUID orgId = UUID.randomUUID();
+            Subscription assinaturaPro = Subscription.builder()
+                    .id(UUID.randomUUID())
+                    .organizationId(orgId)
+                    .plan(PlanTier.PRO)
+                    .status(SubscriptionStatus.ACTIVE)
+                    .stripeSubscriptionId("sub_123")
+                    .build();
+            when(subscriptionRepository.findByOrganizationId(orgId)).thenReturn(Optional.of(assinaturaPro));
+
+            assertThatThrownBy(() -> billingService.criarCheckout(orgId, "user@test.com", PlanTier.PRO))
+                    .isInstanceOf(BusinessException.class)
+                    .hasMessageContaining("já está no plano");
+        }
+    }
+
+    @Nested
+    @DisplayName("cancelarAssinatura")
+    class CancelarAssinatura {
+
+        @Test
+        @DisplayName("lança exceção quando assinatura não existe")
+        void deveLancarExcecaoQuandoAssinaturaNaoExiste() {
+            UUID orgId = UUID.randomUUID();
+            when(subscriptionRepository.findByOrganizationId(orgId)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> billingService.cancelarAssinatura(orgId))
+                    .isInstanceOf(BusinessException.class)
+                    .hasMessageContaining("Assinatura não encontrada");
+        }
+
+        @Test
+        @DisplayName("lança exceção quando organização já está no plano gratuito")
+        void deveLancarExcecaoQuandoJaEhGratuito() {
+            UUID orgId = UUID.randomUUID();
+            Subscription assinaturaGratuita = Subscription.builder()
+                    .id(UUID.randomUUID())
+                    .organizationId(orgId)
+                    .plan(PlanTier.FREE)
+                    .build();
+            when(subscriptionRepository.findByOrganizationId(orgId)).thenReturn(Optional.of(assinaturaGratuita));
+
+            assertThatThrownBy(() -> billingService.cancelarAssinatura(orgId))
+                    .isInstanceOf(BusinessException.class)
+                    .hasMessageContaining("plano gratuito");
+        }
+
     }
 
     @Nested
