@@ -43,4 +43,9 @@ public class UserRepositoryAdapter implements UserRepositoryPort {
     public Optional<User> findByOauthCode(String oauthCode) {
         return jpa.findByOauthCode(oauthCode);
     }
+
+    @Override
+    public long count() {
+        return jpa.count();
+    }
 }

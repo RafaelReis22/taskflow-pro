@@ -13,7 +13,11 @@ public record UserPrincipal(User user) implements UserDetails {
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of(new SimpleGrantedAuthority(user.getRole()));
+        // user.getRole() devolve o papel "puro" (sem prefixo) — quem monta
+        // a authority prefixa com ROLE_, mesma convenção do
+        // JwtAuthenticationFilter (que é o caminho real usado em toda
+        // requisição autenticada após o login).
+        return List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole()));
     }
 
     @Override

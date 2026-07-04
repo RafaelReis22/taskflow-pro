@@ -95,6 +95,13 @@ public class User {
     @Column(name = "mfa_backup_codes", columnDefinition = "TEXT")
     private String mfaBackupCodes;
 
+    // Papel de administrador do SISTEMA (painel /admin) — separado dos
+    // papéis de organização/projeto (OWNER/ADMIN/MEMBER etc.), que já são
+    // resolvidos via membership, não por aqui.
+    @Column(name = "is_system_admin", nullable = false)
+    @Builder.Default
+    private boolean isSystemAdmin = false;
+
     @Column(name = "email_verified_at")
     private Instant emailVerifiedAt;
 
@@ -126,7 +133,14 @@ public class User {
         return lockedUntil != null && Instant.now().isBefore(lockedUntil);
     }
 
+    // Retorna o papel "puro" (sem prefixo ROLE_) — quem monta a
+    // GrantedAuthority (UserPrincipal, JwtAuthenticationFilter) é quem
+    // decide prefixar. Antes esse método sempre devolvia "ROLE_USER" fixo
+    // e ainda tomava outro "ROLE_" em cima no filtro do JWT, virando
+    // "ROLE_ROLE_USER" — inofensivo até agora porque nada checava
+    // hasRole('USER'), mas quebrava silenciosamente qualquer tentativa de
+    // conceder um papel de sistema de verdade (ex: SYSTEM_ADMIN).
     public String getRole() {
-        return "ROLE_USER";
+        return isSystemAdmin ? "SYSTEM_ADMIN" : "USER";
     }
 }

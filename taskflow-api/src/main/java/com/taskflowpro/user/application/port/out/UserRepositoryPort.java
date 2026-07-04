@@ -18,4 +18,6 @@ public interface UserRepositoryPort {
     boolean existsByEmailNormalized(String emailNormalized);
 
     Optional<User> findByOauthCode(String oauthCode);
+
+    long count();
 }

@@ -9,7 +9,9 @@ import com.taskflowpro.auth.application.dto.response.MessageResponse;
 import com.taskflowpro.auth.application.service.AuthService;
 import com.taskflowpro.auth.application.service.TokenService;
 import com.taskflowpro.shared.config.AppProperties;
+import com.taskflowpro.shared.exception.BusinessException;
 import com.taskflowpro.shared.response.ApiResponse;
+import com.taskflowpro.user.application.port.out.UserRepositoryPort;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.Cookie;
@@ -42,6 +44,7 @@ public class AuthController {
     private final AuthService authService;
     private final TokenService tokenService;
     private final AppProperties appProperties;
+    private final UserRepositoryPort userRepository;
 
     @PostMapping("/register")
     @Operation(summary = "Registrar novo usuário")
@@ -63,8 +66,15 @@ public class AuthController {
         String ipAddress = getClientIp(httpRequest);
         AuthResponse userInfo = authService.login(request, ipAddress);
 
+        // toUser(userInfo) reconstruía um User falso só com id+email — o
+        // isSystemAdmin (e qualquer outro campo) sempre voltava pro default
+        // (false), então o token nunca carregava um papel de sistema real
+        // mesmo quando o AuthResponse já mostrava o valor certo.
+        com.taskflowpro.user.domain.entity.User user = userRepository.findById(userInfo.id())
+            .orElseThrow(() -> new BusinessException("Usuário não encontrado", HttpStatus.UNAUTHORIZED));
+
         TokenService.TokenPair tokens = tokenService.issueTokens(
-            toUser(userInfo), ipAddress, httpRequest.getHeader("User-Agent"));
+            user, ipAddress, httpRequest.getHeader("User-Agent"));
 
         setAuthCookies(httpResponse, tokens);
 
@@ -80,8 +90,7 @@ public class AuthController {
         String refreshToken = extractRefreshTokenCookie(httpRequest);
 
         if (refreshToken == null) {
-            throw new com.taskflowpro.shared.exception.BusinessException(
-                "Refresh token ausente", HttpStatus.UNAUTHORIZED);
+            throw new BusinessException("Refresh token ausente", HttpStatus.UNAUTHORIZED);
         }
 
         TokenService.TokenPair tokens = tokenService.rotateRefreshToken(
@@ -216,12 +225,5 @@ public class AuthController {
         return Optional.ofNullable(request.getHeader("X-Real-IP"))
             .filter(ip -> !ip.isBlank())
             .orElse(request.getRemoteAddr());
-    }
-
-    private com.taskflowpro.user.domain.entity.User toUser(AuthResponse info) {
-        return com.taskflowpro.user.domain.entity.User.builder()
-            .id(info.id())
-            .email(info.email())
-            .build();
     }
 }

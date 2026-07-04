@@ -12,7 +12,8 @@ public record UserProfileResponse(
     String lastName,
     String avatarUrl,
     boolean mfaEnabled,
-    Instant createdAt
+    Instant createdAt,
+    String role
 ) {
     public static UserProfileResponse from(User user) {
         // O banco guarda a storage key (não é uma URL pública) — expõe o
@@ -27,7 +28,8 @@ public record UserProfileResponse(
             user.getLastName(),
             avatarUrl,
             user.isMfaEnabled(),
-            user.getCreatedAt()
+            user.getCreatedAt(),
+            user.getRole()
         );
     }
 }
