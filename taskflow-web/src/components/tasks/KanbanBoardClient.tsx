@@ -16,7 +16,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { Plus, History } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -27,6 +27,7 @@ import { TaskDetailSheet } from "./TaskDetailSheet";
 import { apiClient } from "@/lib/api/axios";
 import { useOrgStore } from "@/store/org";
 import { getErrorMessage } from "@/lib/utils";
+import { useActivityPanel } from "@/components/project/ActivityPanelContext";
 import type { Task, TaskStatus } from "@/lib/types";
 
 const COLUMNS: { id: TaskStatus; label: string }[] = [
@@ -46,6 +47,7 @@ export function KanbanBoardClient({ projectId }: KanbanBoardClientProps) {
   const [activeTask, setActiveTask] = useState<Task | null>(null);
   const [createStatus, setCreateStatus] = useState<TaskStatus | null>(null);
   const [detailTask, setDetailTask] = useState<Task | null>(null);
+  const { open: activityOpen, toggle: toggleActivity } = useActivityPanel();
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
@@ -136,9 +138,18 @@ export function KanbanBoardClient({ projectId }: KanbanBoardClientProps) {
         <p className="text-sm text-[var(--color-text-muted)]">
           {tasks.length} tarefa{tasks.length !== 1 ? "s" : ""}
         </p>
-        <Button size="sm" onClick={() => setCreateStatus("TODO")}>
-          <Plus className="size-4" /> Nova tarefa
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            variant={activityOpen ? "secondary" : "outline"}
+            onClick={toggleActivity}
+          >
+            <History className="size-4" /> Atividade recente
+          </Button>
+          <Button size="sm" onClick={() => setCreateStatus("TODO")}>
+            <Plus className="size-4" /> Nova tarefa
+          </Button>
+        </div>
       </div>
 
       <div className="flex-1 overflow-x-auto">
