@@ -13,6 +13,8 @@ jest.mock("@/hooks/useCurrentUser", () => ({
     user: {
       id: "u1",
       name: "Rafael Reis",
+      firstName: "Rafael",
+      lastName: "Reis",
       email: "rafael@example.com",
       organizationId: "org-1",
       role: "MEMBER",
@@ -41,8 +43,8 @@ describe("SettingsView", () => {
 
   it("exibe nome do usuário no campo de perfil", () => {
     render(<SettingsView />, { wrapper });
-    const input = screen.getByDisplayValue("Rafael Reis");
-    expect(input).toBeInTheDocument();
+    expect(screen.getByDisplayValue("Rafael")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("Reis")).toBeInTheDocument();
   });
 
   it("exibe as abas Perfil e Segurança", () => {
@@ -101,7 +103,7 @@ describe("SettingsView", () => {
 
     await waitFor(() =>
       expect(mockPost).toHaveBeenCalledWith(
-        "/auth/change-password",
+        "/users/me/password",
         expect.objectContaining({ currentPassword: "Atual@123", newPassword: "Nova@1234X" })
       )
     );

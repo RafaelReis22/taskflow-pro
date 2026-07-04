@@ -6,13 +6,13 @@ import { apiClient } from "@/lib/api/axios";
 import type { Notification } from "@/lib/types";
 
 jest.mock("@/lib/api/axios", () => ({
-  apiClient: { get: jest.fn(), patch: jest.fn() },
+  apiClient: { get: jest.fn(), put: jest.fn() },
 }));
 
 jest.mock("sonner", () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
 
 const mockGet = apiClient.get as jest.Mock;
-const mockPatch = apiClient.patch as jest.Mock;
+const mockPut = apiClient.put as jest.Mock;
 
 function wrapper({ children }: { children: React.ReactNode }) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -47,7 +47,7 @@ describe("NotificationsView", () => {
   });
 
   it("exibe lista de notificações após carregar", async () => {
-    mockGet.mockResolvedValue({ data: { content: [notifLida, notifNaoLida] } });
+    mockGet.mockResolvedValue({ data: { data: [notifLida, notifNaoLida] } });
     render(<NotificationsView />, { wrapper });
 
     expect(await screen.findByText("Tarefa atribuída a você")).toBeInTheDocument();
@@ -55,21 +55,21 @@ describe("NotificationsView", () => {
   });
 
   it("exibe contagem de não lidas", async () => {
-    mockGet.mockResolvedValue({ data: { content: [notifLida, notifNaoLida] } });
+    mockGet.mockResolvedValue({ data: { data: [notifLida, notifNaoLida] } });
     render(<NotificationsView />, { wrapper });
 
     expect(await screen.findByText(/1 não lida/i)).toBeInTheDocument();
   });
 
   it("exibe botão Marcar todas quando há não lidas", async () => {
-    mockGet.mockResolvedValue({ data: { content: [notifNaoLida] } });
+    mockGet.mockResolvedValue({ data: { data: [notifNaoLida] } });
     render(<NotificationsView />, { wrapper });
 
     expect(await screen.findByRole("button", { name: /marcar todas/i })).toBeInTheDocument();
   });
 
   it("não exibe botão Marcar todas quando tudo está lido", async () => {
-    mockGet.mockResolvedValue({ data: { content: [notifLida] } });
+    mockGet.mockResolvedValue({ data: { data: [notifLida] } });
     render(<NotificationsView />, { wrapper });
 
     await screen.findByText("Tarefa atribuída a você");
@@ -77,20 +77,20 @@ describe("NotificationsView", () => {
   });
 
   it("exibe mensagem vazia sem notificações", async () => {
-    mockGet.mockResolvedValue({ data: { content: [] } });
+    mockGet.mockResolvedValue({ data: { data: [] } });
     render(<NotificationsView />, { wrapper });
 
     expect(await screen.findByText(/nenhuma notificação/i)).toBeInTheDocument();
   });
 
-  it("chama API patch ao clicar em Marcar todas", async () => {
+  it("chama API put ao clicar em Marcar todas", async () => {
     const user = userEvent.setup();
-    mockGet.mockResolvedValue({ data: { content: [notifNaoLida] } });
-    mockPatch.mockResolvedValue({});
+    mockGet.mockResolvedValue({ data: { data: [notifNaoLida] } });
+    mockPut.mockResolvedValue({});
 
     render(<NotificationsView />, { wrapper });
 
     await user.click(await screen.findByRole("button", { name: /marcar todas/i }));
-    await waitFor(() => expect(mockPatch).toHaveBeenCalledWith("/notifications/read-all", {}));
+    await waitFor(() => expect(mockPut).toHaveBeenCalledWith("/notifications/read-all", {}));
   });
 });

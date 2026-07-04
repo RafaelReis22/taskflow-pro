@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { KanbanBoardClient } from "@/components/tasks/KanbanBoardClient";
+import { ActivityPanelProvider } from "@/components/project/ActivityPanelContext";
 import { apiClient } from "@/lib/api/axios";
 import type { Task } from "@/lib/types";
 
@@ -34,6 +35,15 @@ jest.mock("@/hooks/useCurrentUser", () => ({
   }),
 }));
 
+// KanbanBoardClient só habilita a query de tasks quando há uma org atual no
+// store (enabled: !!orgId) — sem esse mock, orgId fica undefined e a query
+// nunca roda, então o board renderiza sempre vazio e o mock de apiClient.get
+// é ignorado.
+jest.mock("@/store/org", () => ({
+  useOrgStore: (selector: (state: { currentOrg: { id: string } }) => unknown) =>
+    selector({ currentOrg: { id: "org-1" } }),
+}));
+
 jest.mock("@/lib/api/axios", () => ({
   apiClient: { get: jest.fn(), post: jest.fn(), patch: jest.fn() },
 }));
@@ -44,7 +54,11 @@ const mockGet = apiClient.get as jest.Mock;
 
 function wrapper({ children }: { children: React.ReactNode }) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={qc}>
+      <ActivityPanelProvider>{children}</ActivityPanelProvider>
+    </QueryClientProvider>
+  );
 }
 
 const tarefaTodo: Task = {
@@ -80,7 +94,7 @@ describe("KanbanBoardClient", () => {
   });
 
   it("exibe as 4 colunas do kanban após carregar", async () => {
-    mockGet.mockResolvedValue({ data: { content: [] } });
+    mockGet.mockResolvedValue({ data: { data: [] } });
     render(<KanbanBoardClient projectId="proj-1" />, { wrapper });
 
     await waitFor(() => {
@@ -92,14 +106,14 @@ describe("KanbanBoardClient", () => {
   });
 
   it("exibe tarefa na coluna correspondente", async () => {
-    mockGet.mockResolvedValue({ data: { content: [tarefaTodo] } });
+    mockGet.mockResolvedValue({ data: { data: [tarefaTodo] } });
     render(<KanbanBoardClient projectId="proj-1" />, { wrapper });
 
     expect(await screen.findByText("Tarefa A fazer")).toBeInTheDocument();
   });
 
   it("conta corretamente as tarefas por coluna", async () => {
-    mockGet.mockResolvedValue({ data: { content: [tarefaTodo, tarefaDone] } });
+    mockGet.mockResolvedValue({ data: { data: [tarefaTodo, tarefaDone] } });
     render(<KanbanBoardClient projectId="proj-1" />, { wrapper });
 
     await screen.findByText("Tarefa A fazer");
@@ -109,7 +123,7 @@ describe("KanbanBoardClient", () => {
   });
 
   it("exibe botão Adicionar em cada coluna", async () => {
-    mockGet.mockResolvedValue({ data: { content: [] } });
+    mockGet.mockResolvedValue({ data: { data: [] } });
     render(<KanbanBoardClient projectId="proj-1" />, { wrapper });
 
     await screen.findByText("A fazer");
