@@ -120,6 +120,15 @@ management:
     sampling:
       probability: 1.0  # overridden in prod
 
+# Sentry — DSN vazio desativa o SDK automaticamente (comportamento padrão
+# do próprio Sentry), então isso é seguro de deixar sem configurar em dev.
+# Defina SENTRY_DSN em produção pra ativar de verdade.
+sentry:
+  dsn: ${SENTRY_DSN:}
+  environment: ${spring.profiles.active}
+  traces-sample-rate: ${SENTRY_TRACES_SAMPLE_RATE:0.1}
+  send-default-pii: false
+
 # OpenTelemetry
 otel:
   exporter:
