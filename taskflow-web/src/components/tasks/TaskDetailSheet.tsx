@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -16,12 +16,19 @@ import { apiClient } from "@/lib/api/axios";
 import { getErrorMessage } from "@/lib/utils";
 import type { Task, TaskStatus, TaskPriority } from "@/lib/types";
 
+interface ProjectMember {
+  userId: string;
+  firstName: string;
+  lastName: string;
+}
+
 const schema = z.object({
   title: z.string().min(2, "Título muito curto").max(200),
   description: z.string().max(2000).optional(),
   status: z.enum(["TODO", "IN_PROGRESS", "IN_REVIEW", "DONE"]),
   priority: z.enum(["LOW", "MEDIUM", "HIGH", "URGENT"]),
   dueDate: z.string().optional(),
+  assigneeId: z.string().optional(),
 });
 type FormData = z.infer<typeof schema>;
 
@@ -59,23 +66,49 @@ export function TaskDetailSheet({ task, orgId, projectId, onClose }: TaskDetailS
     formState: { errors, isSubmitting, isDirty },
   } = useForm<FormData>({ resolver: zodResolver(schema) });
 
+  const { data: members } = useQuery({
+    queryKey: ["project-members", orgId, projectId],
+    queryFn: async () => {
+      const res = await apiClient.get<{ data: ProjectMember[] }>(
+        `/organizations/${orgId}/projects/${projectId}/members`
+      );
+      return res.data.data;
+    },
+    enabled: !!task,
+  });
+
+  const initializedTaskId = useRef<string | null>(null);
+
   useEffect(() => {
-    if (task) {
+    // Depende também de members: um <select> nativo só marca uma option
+    // como selecionada se ela já existir no DOM no momento do reset — sem
+    // isso, o reset rodava antes da lista de membros carregar e o campo
+    // sempre voltava pra "Não atribuído" visualmente. A ref garante que só
+    // reseta uma vez por abertura de tarefa — sem ela, qualquer re-render
+    // que troque a referência de `members` reseta o formulário de novo e
+    // apaga a edição que o usuário acabou de fazer.
+    if (task && members && initializedTaskId.current !== task.id) {
+      initializedTaskId.current = task.id;
       reset({
         title: task.title,
         description: task.description ?? "",
         status: task.status,
         priority: task.priority,
         dueDate: task.dueDate ?? "",
+        assigneeId: task.assigneeId ?? "",
       });
     }
-  }, [task, reset]);
+    if (!task) {
+      initializedTaskId.current = null;
+    }
+  }, [task, members, reset]);
 
   const updateMutation = useMutation({
     mutationFn: async (body: FormData) => {
+      const { assigneeId, ...rest } = body;
       const res = await apiClient.put<Task>(
         `/organizations/${orgId}/projects/${projectId}/tasks/${task!.id}`,
-        body
+        { ...rest, assigneeId: assigneeId || undefined, unassign: !assigneeId }
       );
       return res.data;
     },
@@ -92,7 +125,6 @@ export function TaskDetailSheet({ task, orgId, projectId, onClose }: TaskDetailS
       <DialogContent
         className="max-w-2xl max-h-[90vh] overflow-y-auto"
         title="Detalhes da tarefa"
-        description={task?.assignee ? `Responsável: ${task.assignee.name}` : undefined}
       >
         {task && (
           <div className="space-y-6">
@@ -149,6 +181,18 @@ export function TaskDetailSheet({ task, orgId, projectId, onClose }: TaskDetailS
                   <Label htmlFor="detail-due">Prazo</Label>
                   <Input id="detail-due" type="date" {...register("dueDate")} />
                 </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="detail-assignee">Responsável</Label>
+                <select id="detail-assignee" {...register("assigneeId")} className={selectClass}>
+                  <option value="">Não atribuído</option>
+                  {members?.map((m) => (
+                    <option key={m.userId} value={m.userId}>
+                      {m.firstName} {m.lastName}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="flex justify-end gap-2 pt-2 border-t border-[var(--color-border)]">

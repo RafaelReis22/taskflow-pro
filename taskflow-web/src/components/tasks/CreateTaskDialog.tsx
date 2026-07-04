@@ -3,7 +3,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,11 +14,18 @@ import { apiClient } from "@/lib/api/axios";
 import { getErrorMessage } from "@/lib/utils";
 import type { Task, TaskStatus, TaskPriority } from "@/lib/types";
 
+interface ProjectMember {
+  userId: string;
+  firstName: string;
+  lastName: string;
+}
+
 const schema = z.object({
   title: z.string().min(2, "Título muito curto").max(200),
   description: z.string().max(2000).optional(),
   priority: z.enum(["LOW", "MEDIUM", "HIGH", "URGENT"]).default("MEDIUM"),
   dueDate: z.string().optional(),
+  assigneeId: z.string().optional(),
 });
 type FormData = z.infer<typeof schema>;
 
@@ -53,11 +60,22 @@ export function CreateTaskDialog({
     formState: { errors, isSubmitting },
   } = useForm<FormData>({ resolver: zodResolver(schema) });
 
+  const { data: members } = useQuery({
+    queryKey: ["project-members", orgId, projectId],
+    queryFn: async () => {
+      const res = await apiClient.get<{ data: ProjectMember[] }>(
+        `/organizations/${orgId}/projects/${projectId}/members`
+      );
+      return res.data.data;
+    },
+    enabled: open,
+  });
+
   const mutation = useMutation({
     mutationFn: async (body: FormData) => {
       const res = await apiClient.post<Task>(
         `/organizations/${orgId}/projects/${projectId}/tasks`,
-        { ...body, status: defaultStatus }
+        { ...body, assigneeId: body.assigneeId || undefined, status: defaultStatus }
       );
       return res.data;
     },
@@ -129,6 +147,22 @@ export function CreateTaskDialog({
                 {...register("dueDate")}
               />
             </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="task-assignee">Responsável</Label>
+            <select
+              id="task-assignee"
+              {...register("assigneeId")}
+              className="flex h-10 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-2 text-sm text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
+            >
+              <option value="">Não atribuído</option>
+              {members?.map((m) => (
+                <option key={m.userId} value={m.userId}>
+                  {m.firstName} {m.lastName}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="flex gap-2 justify-end pt-2">
