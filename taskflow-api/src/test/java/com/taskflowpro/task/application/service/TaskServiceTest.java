@@ -161,11 +161,87 @@ class TaskServiceTest {
             when(taskRepository.findById(taskId)).thenReturn(Optional.of(task));
             when(taskRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-            UpdateTaskRequest request = new UpdateTaskRequest(null, null, TaskStatus.IN_PROGRESS, TaskPriority.URGENT, null, null, null);
+            UpdateTaskRequest request = new UpdateTaskRequest(null, null, TaskStatus.IN_PROGRESS, TaskPriority.URGENT, null, null, null, null, false);
             TaskResponse response = service.update(orgId, projectId, taskId, request, managerId);
 
             assertThat(response.status()).isEqualTo(TaskStatus.IN_PROGRESS);
             assertThat(response.priority()).isEqualTo(TaskPriority.URGENT);
+        }
+
+        @Test
+        @DisplayName("deve atribuir a tarefa a um membro do projeto")
+        void deveAtribuirTarefaAMembro() {
+            UUID orgId = UUID.randomUUID();
+            UUID projectId = UUID.randomUUID();
+            UUID taskId = UUID.randomUUID();
+            UUID managerId = UUID.randomUUID();
+            UUID assigneeId = UUID.randomUUID();
+            Project project = project(orgId, projectId);
+            ProjectMember manager = memberOf(projectId, managerId, ProjectMemberRole.MANAGER);
+            Task task = task(taskId, projectId, managerId);
+
+            when(projectRepository.findById(projectId)).thenReturn(Optional.of(project));
+            when(projectMemberRepository.findByProjectIdAndUserId(projectId, managerId))
+                .thenReturn(Optional.of(manager));
+            when(taskRepository.findById(taskId)).thenReturn(Optional.of(task));
+            when(userRepository.findById(assigneeId)).thenReturn(Optional.of(user(assigneeId)));
+            when(projectMemberRepository.existsByProjectIdAndUserId(projectId, assigneeId)).thenReturn(true);
+            when(taskRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            UpdateTaskRequest request = new UpdateTaskRequest(null, null, null, null, null, null, null, assigneeId, false);
+            TaskResponse response = service.update(orgId, projectId, taskId, request, managerId);
+
+            assertThat(response.assigneeId()).isEqualTo(assigneeId);
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção ao atribuir a um usuário que não é membro do projeto")
+        void deveLancarExcecaoAoAtribuirNaoMembro() {
+            UUID orgId = UUID.randomUUID();
+            UUID projectId = UUID.randomUUID();
+            UUID taskId = UUID.randomUUID();
+            UUID managerId = UUID.randomUUID();
+            UUID naoMembroId = UUID.randomUUID();
+            Project project = project(orgId, projectId);
+            ProjectMember manager = memberOf(projectId, managerId, ProjectMemberRole.MANAGER);
+            Task task = task(taskId, projectId, managerId);
+
+            when(projectRepository.findById(projectId)).thenReturn(Optional.of(project));
+            when(projectMemberRepository.findByProjectIdAndUserId(projectId, managerId))
+                .thenReturn(Optional.of(manager));
+            when(taskRepository.findById(taskId)).thenReturn(Optional.of(task));
+            when(userRepository.findById(naoMembroId)).thenReturn(Optional.of(user(naoMembroId)));
+            when(projectMemberRepository.existsByProjectIdAndUserId(projectId, naoMembroId)).thenReturn(false);
+
+            UpdateTaskRequest request = new UpdateTaskRequest(null, null, null, null, null, null, null, naoMembroId, false);
+
+            assertThatThrownBy(() -> service.update(orgId, projectId, taskId, request, managerId))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("não é membro do projeto");
+        }
+
+        @Test
+        @DisplayName("deve remover o responsável quando unassign=true")
+        void deveRemoverResponsavel() {
+            UUID orgId = UUID.randomUUID();
+            UUID projectId = UUID.randomUUID();
+            UUID taskId = UUID.randomUUID();
+            UUID managerId = UUID.randomUUID();
+            Project project = project(orgId, projectId);
+            ProjectMember manager = memberOf(projectId, managerId, ProjectMemberRole.MANAGER);
+            Task task = task(taskId, projectId, managerId);
+            task.setAssignee(user(UUID.randomUUID()));
+
+            when(projectRepository.findById(projectId)).thenReturn(Optional.of(project));
+            when(projectMemberRepository.findByProjectIdAndUserId(projectId, managerId))
+                .thenReturn(Optional.of(manager));
+            when(taskRepository.findById(taskId)).thenReturn(Optional.of(task));
+            when(taskRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            UpdateTaskRequest request = new UpdateTaskRequest(null, null, null, null, null, null, null, null, true);
+            TaskResponse response = service.update(orgId, projectId, taskId, request, managerId);
+
+            assertThat(response.assigneeId()).isNull();
         }
     }
 

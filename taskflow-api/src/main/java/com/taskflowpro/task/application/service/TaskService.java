@@ -142,7 +142,43 @@ public class TaskService {
             task.setActualHours(request.actualHours());
         }
 
+        User newAssignee = null;
+        boolean assigneeChanged = false;
+        if (request.unassign()) {
+            assigneeChanged = task.getAssignee() != null;
+            task.setAssignee(null);
+        } else if (request.assigneeId() != null) {
+            boolean alreadyAssignee = task.getAssignee() != null
+                && task.getAssignee().getId().equals(request.assigneeId());
+            if (!alreadyAssignee) {
+                newAssignee = userRepository.findById(request.assigneeId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Usuário assignee não encontrado"));
+                boolean assigneeIsMember = projectMemberRepository
+                    .existsByProjectIdAndUserId(projectId, request.assigneeId());
+                if (!assigneeIsMember) {
+                    throw new BusinessException("Assignee não é membro do projeto", HttpStatus.UNPROCESSABLE_ENTITY);
+                }
+                task.setAssignee(newAssignee);
+                assigneeChanged = true;
+            }
+        }
+
         Task saved = taskRepository.save(task);
+
+        if (assigneeChanged && newAssignee != null && !newAssignee.getId().equals(requesterId)) {
+            eventPublisher.publishEvent(new NotificationEvent(this,
+                new CreateNotificationRequest(
+                    newAssignee.getId(),
+                    NotificationType.TASK_ASSIGNED,
+                    "Tarefa atribuída a você",
+                    "\"" + saved.getTitle() + "\" foi atribuída a você.",
+                    "TASK",
+                    saved.getId()
+                )));
+            taskAssignedEmailHandler.notifyAssignee(
+                saved.getId(), saved.getTitle(), newAssignee.getId(),
+                projectId, project.getName());
+        }
 
         if (request.status() != null && request.status() != previousStatus) {
             auditLog.logResourceEvent(requesterId, AuditAction.TASK_STATUS_CHANGED, projectId, "PROJECT",

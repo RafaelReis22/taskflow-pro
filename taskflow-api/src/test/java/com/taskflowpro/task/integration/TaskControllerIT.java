@@ -161,7 +161,7 @@ class TaskControllerIT extends AbstractIntegrationTest {
 
             UpdateTaskRequest req = new UpdateTaskRequest(
                 "Tarefa Atualizada", null, TaskStatus.IN_PROGRESS, TaskPriority.MEDIUM,
-                null, null, null);
+                null, null, null, null, false);
 
             mockMvc.perform(put("/api/v1/organizations/{orgId}/projects/{projectId}/tasks/{taskId}",
                     orgId, projectId, taskId)

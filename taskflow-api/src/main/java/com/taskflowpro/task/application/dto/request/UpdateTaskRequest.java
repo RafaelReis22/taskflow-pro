@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.UUID;
 
 public record UpdateTaskRequest(
     @Size(max = 500) String title,
@@ -14,5 +15,7 @@ public record UpdateTaskRequest(
     TaskPriority priority,
     LocalDate dueDate,
     BigDecimal estimatedHours,
-    BigDecimal actualHours
+    BigDecimal actualHours,
+    UUID assigneeId,
+    boolean unassign
 ) {}
