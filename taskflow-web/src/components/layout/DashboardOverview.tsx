@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { FolderKanban, CheckSquare, Bell, Users, ArrowRight } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Badge, TaskStatusBadge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 import { apiClient } from "@/lib/api/axios";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
@@ -234,6 +234,7 @@ export function DashboardOverview() {
                         </p>
                       )}
                     </div>
+                    <TaskStatusBadge status={task.status} />
                   </div>
                 </li>
               ))}
