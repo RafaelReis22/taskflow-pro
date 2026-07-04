@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { useAuthStore } from "@/store/auth";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { apiClient } from "@/lib/api/axios";
 import { Zap, Loader2, CheckCircle, XCircle } from "lucide-react";
 import Link from "next/link";
@@ -12,14 +12,17 @@ type State = "loading" | "ready" | "accepting" | "success" | "error";
 export default function InvitePage() {
   const { token } = useParams<{ token: string }>();
   const router = useRouter();
-  const { user } = useAuthStore();
+  // useAuthStore sozinho nunca é hidratado nessa página — só
+  // useCurrentUser() de fato busca /users/me/profile e popula o estado.
+  // Sem isso, mesmo logado a página sempre mostrava "Faça login".
+  const { user } = useCurrentUser();
   const [state, setState] = useState<State>("loading");
   const [errorMsg, setErrorMsg] = useState("");
   const [orgName, setOrgName] = useState("");
 
   useEffect(() => {
     if (!token) return;
-    apiClient.get(`/organizations/invitations/preview?token=${token}`)
+    apiClient.get(`/invitations/preview?token=${token}`)
       .then((r) => {
         setOrgName(r.data.data?.organizationName ?? "");
         setState("ready");
@@ -50,7 +53,7 @@ export default function InvitePage() {
   }
 
   async function resolveOrgId(): Promise<string> {
-    const r = await apiClient.get(`/organizations/invitations/preview?token=${token}`);
+    const r = await apiClient.get(`/invitations/preview?token=${token}`);
     return r.data.data.organizationId;
   }
 
