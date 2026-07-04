@@ -6,9 +6,9 @@ import com.taskflowpro.auth.application.dto.request.RegisterRequest;
 import com.taskflowpro.auth.application.dto.request.ResetPasswordRequest;
 import com.taskflowpro.auth.application.dto.response.AuthResponse;
 import com.taskflowpro.auth.application.dto.response.MessageResponse;
+import com.taskflowpro.auth.application.service.AuthCookieService;
 import com.taskflowpro.auth.application.service.AuthService;
 import com.taskflowpro.auth.application.service.TokenService;
-import com.taskflowpro.shared.config.AppProperties;
 import com.taskflowpro.shared.exception.BusinessException;
 import com.taskflowpro.shared.response.ApiResponse;
 import com.taskflowpro.user.application.port.out.UserRepositoryPort;
@@ -38,12 +38,9 @@ import java.util.Optional;
 @Tag(name = "Autenticação", description = "Registro, login e gerenciamento de sessão")
 public class AuthController {
 
-    private static final String ACCESS_TOKEN_COOKIE = "access_token";
-    private static final String REFRESH_TOKEN_COOKIE = "refresh_token";
-
     private final AuthService authService;
     private final TokenService tokenService;
-    private final AppProperties appProperties;
+    private final AuthCookieService authCookieService;
     private final UserRepositoryPort userRepository;
 
     @PostMapping("/register")
@@ -66,6 +63,13 @@ public class AuthController {
         String ipAddress = getClientIp(httpRequest);
         AuthResponse userInfo = authService.login(request, ipAddress);
 
+        // Senha já validada, mas a conta tem MFA ativado — nenhum token é
+        // emitido ainda. O frontend chama POST /auth/mfa/verify com o
+        // código antes de receber sessão de verdade.
+        if (userInfo.mfaRequired()) {
+            return ResponseEntity.ok(ApiResponse.ok(userInfo));
+        }
+
         // toUser(userInfo) reconstruía um User falso só com id+email — o
         // isSystemAdmin (e qualquer outro campo) sempre voltava pro default
         // (false), então o token nunca carregava um papel de sistema real
@@ -76,7 +80,7 @@ public class AuthController {
         TokenService.TokenPair tokens = tokenService.issueTokens(
             user, ipAddress, httpRequest.getHeader("User-Agent"));
 
-        setAuthCookies(httpResponse, tokens);
+        authCookieService.setAuthCookies(httpResponse, tokens);
 
         return ResponseEntity.ok(ApiResponse.ok(userInfo));
     }
@@ -96,7 +100,7 @@ public class AuthController {
         TokenService.TokenPair tokens = tokenService.rotateRefreshToken(
             refreshToken, getClientIp(httpRequest));
 
-        setAuthCookies(httpResponse, tokens);
+        authCookieService.setAuthCookies(httpResponse, tokens);
 
         return ResponseEntity.ok(ApiResponse.ok(new MessageResponse("Token renovado com sucesso")));
     }
@@ -110,7 +114,7 @@ public class AuthController {
         String refreshToken = extractRefreshTokenCookie(httpRequest);
         tokenService.revokeRefreshToken(refreshToken, getClientIp(httpRequest));
 
-        clearAuthCookies(httpResponse);
+        authCookieService.clearAuthCookies(httpResponse);
 
         return ResponseEntity.ok(ApiResponse.ok(new MessageResponse("Sessão encerrada com sucesso")));
     }
@@ -153,65 +157,13 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.ok(response));
     }
 
-    private void setAuthCookies(HttpServletResponse response, TokenService.TokenPair tokens) {
-        AppProperties.Security.Cookie cookieConfig = appProperties.getSecurity().getCookie();
-        int accessTokenMaxAge = appProperties.getJwt().getAccessTokenExpiryMinutes() * 60;
-        long refreshTokenMaxAge = appProperties.getJwt().getRefreshTokenExpiryDays() * 86400L;
-
-        Cookie accessCookie = buildCookie(ACCESS_TOKEN_COOKIE, tokens.accessToken(),
-            "/", (int) accessTokenMaxAge, cookieConfig);
-        Cookie refreshCookie = buildCookie(REFRESH_TOKEN_COOKIE, tokens.refreshToken(),
-            "/api/v1/auth/refresh", (int) refreshTokenMaxAge, cookieConfig);
-
-        response.addCookie(accessCookie);
-        response.addCookie(refreshCookie);
-
-        String sameSite = cookieConfig.getSameSite();
-        String accessHeader = ACCESS_TOKEN_COOKIE + "=" + tokens.accessToken()
-            + "; Path=/; HttpOnly; SameSite=" + sameSite
-            + (cookieConfig.isSecure() ? "; Secure" : "")
-            + "; Max-Age=" + accessTokenMaxAge;
-        String refreshHeader = REFRESH_TOKEN_COOKIE + "=" + tokens.refreshToken()
-            + "; Path=/api/v1/auth/refresh; HttpOnly; SameSite=" + sameSite
-            + (cookieConfig.isSecure() ? "; Secure" : "")
-            + "; Max-Age=" + refreshTokenMaxAge;
-
-        response.addHeader("Set-Cookie", accessHeader);
-        response.addHeader("Set-Cookie", refreshHeader);
-    }
-
-    private void clearAuthCookies(HttpServletResponse response) {
-        AppProperties.Security.Cookie cookieConfig = appProperties.getSecurity().getCookie();
-
-        String expiredAccess = ACCESS_TOKEN_COOKIE + "=; Path=/; HttpOnly; SameSite="
-            + cookieConfig.getSameSite() + "; Max-Age=0"
-            + (cookieConfig.isSecure() ? "; Secure" : "");
-        String expiredRefresh = REFRESH_TOKEN_COOKIE + "=; Path=/api/v1/auth/refresh; HttpOnly; SameSite="
-            + cookieConfig.getSameSite() + "; Max-Age=0"
-            + (cookieConfig.isSecure() ? "; Secure" : "");
-
-        response.addHeader("Set-Cookie", expiredAccess);
-        response.addHeader("Set-Cookie", expiredRefresh);
-    }
-
-    private Cookie buildCookie(String name, String value, String path,
-                               int maxAge, AppProperties.Security.Cookie config) {
-        Cookie cookie = new Cookie(name, value);
-        cookie.setHttpOnly(true);
-        cookie.setSecure(config.isSecure());
-        cookie.setPath(path);
-        cookie.setMaxAge(maxAge);
-        cookie.setDomain(config.getDomain());
-        return cookie;
-    }
-
     private String extractRefreshTokenCookie(HttpServletRequest request) {
         Cookie[] cookies = request.getCookies();
         if (cookies == null) {
             return null;
         }
         return Arrays.stream(cookies)
-            .filter(c -> REFRESH_TOKEN_COOKIE.equals(c.getName()))
+            .filter(c -> AuthCookieService.REFRESH_TOKEN_COOKIE.equals(c.getName()))
             .map(Cookie::getValue)
             .findFirst()
             .orElse(null);

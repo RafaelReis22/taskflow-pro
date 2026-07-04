@@ -111,7 +111,17 @@ public class AuthService {
 
         resetFailedLoginAttempts(user, ipAddress);
 
-        return new AuthResponse(
+        // Antes disso, MFA podia ser ativado (POST /mfa/enable) mas nunca
+        // era checado aqui — o cadastro existia, mas não protegia login
+        // nenhum. O frontend já esperava esse contrato (mfaRequired +
+        // userId) desde sempre, só o backend nunca implementava a parte
+        // dele: sem isso, o AuthController emitia token completo mesmo
+        // pra quem tinha MFA ativado.
+        if (user.isMfaEnabled()) {
+            return AuthResponse.mfaRequired(user.getId());
+        }
+
+        return AuthResponse.of(
             user.getId(),
             user.getFirstName(),
             user.getLastName(),
@@ -206,7 +216,7 @@ public class AuthService {
         User user = userRepository.findById(java.util.UUID.fromString(userId))
             .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado"));
 
-        return new AuthResponse(
+        return AuthResponse.of(
             user.getId(),
             user.getFirstName(),
             user.getLastName(),

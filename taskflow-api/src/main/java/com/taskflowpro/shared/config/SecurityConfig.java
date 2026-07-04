@@ -58,6 +58,11 @@ public class SecurityConfig {
         "/api/v1/auth/forgot-password",
         "/api/v1/auth/reset-password",
         "/api/v1/auth/oauth2/exchange",
+        // Etapa final do login com MFA — o usuário ainda não tem sessão
+        // nesse ponto (só passou na senha), então precisa ser público como
+        // o próprio /auth/login. A verificação de segurança real é o
+        // código TOTP/backup, checado dentro do controller.
+        "/api/v1/auth/mfa/verify",
         "/api/v1/invitations/preview",
         "/actuator/health",
         "/actuator/health/**",

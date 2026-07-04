@@ -1,12 +1,17 @@
 package com.taskflowpro.auth.presentation;
 
+import com.taskflowpro.auth.application.service.AuthCookieService;
 import com.taskflowpro.auth.application.service.MfaTotpService;
+import com.taskflowpro.auth.application.service.TokenService;
 import com.taskflowpro.shared.exception.BusinessException;
 import com.taskflowpro.shared.response.ApiResponse;
+import com.taskflowpro.user.application.dto.response.UserProfileResponse;
 import com.taskflowpro.user.application.port.out.UserRepositoryPort;
 import com.taskflowpro.user.domain.entity.User;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +37,8 @@ public class MfaController {
 
     private final MfaTotpService totpService;
     private final UserRepositoryPort userRepository;
+    private final TokenService tokenService;
+    private final AuthCookieService authCookieService;
 
     @Operation(summary = "Iniciar configuração MFA")
     @PostMapping("/setup")
@@ -96,6 +103,50 @@ public class MfaController {
         return ResponseEntity.ok(ApiResponse.ok(Map.of("message", "MFA desativado")));
     }
 
+    // Fechamento do fluxo de login com MFA: POST /auth/login já checa
+    // user.isMfaEnabled() e devolve mfaRequired+userId SEM emitir token —
+    // mas esse endpoint nunca existiu, então o MFA podia ser ativado (via
+    // /setup + /enable) mas nunca era de fato exigido pra entrar. Sem
+    // sessão prévia (o usuário ainda não está autenticado nesse ponto),
+    // por isso recebe o userId no corpo em vez de via Authentication.
+    @Operation(summary = "Confirmar código MFA no login e emitir sessão")
+    @PostMapping("/verify")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> verify(
+            @Valid @RequestBody MfaVerifyRequest request,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse) {
+
+        User user = userRepository.findById(request.userId())
+            .orElseThrow(() -> new BusinessException("Usuário não encontrado", HttpStatus.UNAUTHORIZED));
+
+        if (!user.isMfaEnabled()) {
+            throw new BusinessException("MFA não está ativado para este usuário", HttpStatus.UNPROCESSABLE_ENTITY);
+        }
+
+        boolean validCode = totpService.verify(user.getMfaSecret(), request.code());
+        boolean validBackup = !validCode && request.backupCode() != null
+            && useBackupCode(user, request.backupCode());
+
+        if (!validCode && !validBackup) {
+            throw new BusinessException("Código inválido", HttpStatus.UNAUTHORIZED);
+        }
+
+        TokenService.TokenPair tokens = tokenService.issueTokens(
+            user, getClientIp(httpRequest), httpRequest.getHeader("User-Agent"));
+        authCookieService.setAuthCookies(httpResponse, tokens);
+
+        return ResponseEntity.ok(ApiResponse.ok(Map.of("user", UserProfileResponse.from(user))));
+    }
+
+    private String getClientIp(HttpServletRequest request) {
+        String xForwardedFor = request.getHeader("X-Forwarded-For");
+        if (xForwardedFor != null && !xForwardedFor.isBlank()) {
+            return xForwardedFor.split(",")[0].trim();
+        }
+        String realIp = request.getHeader("X-Real-IP");
+        return realIp != null && !realIp.isBlank() ? realIp : request.getRemoteAddr();
+    }
+
     private boolean useBackupCode(User user, String code) {
         List<String> codes = totpService.decodeBackupCodes(user.getMfaBackupCodes());
         if (codes.remove(code)) {
@@ -115,4 +166,6 @@ public class MfaController {
     public record MfaCodeRequest(@NotNull String secret, @NotNull Integer code) {}
 
     public record MfaDisableRequest(Integer code, String backupCode) {}
+
+    public record MfaVerifyRequest(@NotNull UUID userId, @NotNull Integer code, String backupCode) {}
 }
