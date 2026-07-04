@@ -265,16 +265,16 @@ function KanbanMockup() {
         <div className="h-3 w-3 rounded-full bg-red-400" />
         <div className="h-3 w-3 rounded-full bg-amber-400" />
         <div className="h-3 w-3 rounded-full bg-emerald-400" />
-        <div className="mx-auto h-5 w-48 rounded bg-slate-200" />
+        <div className="mx-auto h-5 w-48 rounded bg-slate-200 dark:bg-slate-700" />
       </div>
       {/* App toolbar */}
       <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-5 py-2.5">
         <div className="flex items-center gap-3">
-          <div className="h-4 w-4 rounded bg-indigo-200" />
-          <div className="h-3 w-28 rounded bg-slate-200" />
+          <div className="h-4 w-4 rounded bg-indigo-200 dark:bg-indigo-500/40" />
+          <div className="h-3 w-28 rounded bg-slate-200 dark:bg-slate-700" />
         </div>
         <div className="flex gap-2">
-          <div className="h-6 w-16 rounded-md bg-slate-100" />
+          <div className="h-6 w-16 rounded-md bg-slate-100 dark:bg-slate-800" />
           <div className="h-6 w-20 rounded-md bg-indigo-500/80" />
         </div>
       </div>

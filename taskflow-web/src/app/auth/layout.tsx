@@ -7,8 +7,11 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           dashboard.stripe.com/login — não é um painel lateral, é um fundo
           de página inteira com uma fita colorida em diagonal por trás de
           um card branco centralizado. */}
+      {/* No dark mode a fita fica bem mais discreta (opacidade reduzida) —
+          na intensidade original ela brigava com o card escuro em vez de
+          servir de fundo. */}
       <div
-        className="pointer-events-none absolute inset-[-20%] rotate-[-18deg] blur-[60px]"
+        className="pointer-events-none absolute inset-[-20%] rotate-[-18deg] blur-[60px] opacity-100 dark:opacity-30"
         aria-hidden="true"
         style={{
           background:
