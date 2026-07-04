@@ -2,6 +2,7 @@ import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { formatDistance, format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { isAxiosError } from "axios";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -50,6 +51,14 @@ export function slugify(text: string): string {
 }
 
 export function getErrorMessage(error: unknown): string {
+  // Erro do axios sem response (ERR_NETWORK, timeout, servidor fora do ar)
+  // — nesses casos error.message é sempre o texto genérico em inglês do
+  // axios ("Network Error"), que não diz nada útil pro usuário. Precisa
+  // ser checado antes de qualquer outro branch.
+  if (isAxiosError(error) && !error.response) {
+    return "Não foi possível conectar ao servidor. Verifique sua internet e tente novamente.";
+  }
+
   // Erros do axios trazem a mensagem real do backend em
   // error.response.data.message — error.message é só um texto genérico
   // do axios ("Request failed with status code 422"), então precisa
@@ -60,7 +69,7 @@ export function getErrorMessage(error: unknown): string {
     "response" in error &&
     typeof (error as { response?: unknown }).response === "object"
   ) {
-    const response = (error as { response?: { data?: unknown } }).response;
+    const response = (error as { response?: { status?: number; data?: unknown } }).response;
     const data = response?.data;
     if (
       typeof data === "object" &&
@@ -69,6 +78,9 @@ export function getErrorMessage(error: unknown): string {
       typeof (data as { message: unknown }).message === "string"
     ) {
       return (data as { message: string }).message;
+    }
+    if (response?.status === 429) {
+      return "Muitas tentativas em pouco tempo. Aguarde um momento e tente novamente.";
     }
   }
   if (error instanceof Error) return error.message;

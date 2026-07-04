@@ -54,8 +54,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
             LOG.warn("Rate limit excedido: client={} uri={}", clientKey, request.getRequestURI());
             response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+            String message = "Muitas tentativas em pouco tempo. Aguarde um momento e tente novamente.";
             response.getWriter().write(mapper.writeValueAsString(
-                Map.of("message", "Too many requests. Please try again later.", "status", 429)
+                Map.of("message", message, "status", 429)
             ));
         }
     }
