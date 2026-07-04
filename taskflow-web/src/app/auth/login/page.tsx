@@ -64,12 +64,40 @@ export default function LoginPage() {
         // SSO check falhou — prosseguir com login normal
       }
 
-      const response = await apiClient.post<{ user?: User; mfaRequired?: boolean; userId?: string }>("/auth/login", data);
-      if (response.data?.mfaRequired && response.data?.userId) {
-        setMfaStep({ required: true, userId: response.data.userId });
+      // apiClient não desembrulha o envelope {success, data, timestamp} do
+      // backend — response.data é o corpo inteiro, o valor de verdade fica
+      // em response.data.data (mesma convenção usada no resto do app).
+      // Antes, response.data?.mfaRequired checava um nível acima do que
+      // existia — nunca era true, então a etapa de MFA nunca disparava,
+      // mesmo depois do backend passar a implementar o endpoint de verdade.
+      interface LoginResponseBody {
+        mfaRequired?: boolean;
+        userId?: string;
+        id?: string;
+        firstName?: string;
+        lastName?: string;
+        email?: string;
+        role?: string;
+      }
+      const response = await apiClient.post<{ data: LoginResponseBody }>("/auth/login", data);
+      const body = response.data.data;
+      if (body?.mfaRequired && body?.userId) {
+        setMfaStep({ required: true, userId: body.userId });
         return;
       }
-      if (response.data?.user) setUser(response.data.user);
+      if (body?.id) {
+        setUser({
+          id: body.id,
+          email: body.email ?? "",
+          name: `${body.firstName ?? ""} ${body.lastName ?? ""}`.trim(),
+          firstName: body.firstName ?? "",
+          lastName: body.lastName ?? "",
+          avatarUrl: null,
+          role: (body.role as User["role"]) ?? "USER",
+          organizationId: "",
+          createdAt: "",
+        });
+      }
       router.push("/dashboard");
       router.refresh();
     } catch (err) {
@@ -81,11 +109,30 @@ export default function LoginPage() {
     if (!mfaStep || mfaCode.length !== 6) return;
     setMfaLoading(true);
     try {
-      const response = await apiClient.post<{ user: User }>("/auth/mfa/verify", {
+      interface MfaVerifyUser {
+        id: string;
+        email: string;
+        firstName: string;
+        lastName: string;
+        avatarUrl: string | null;
+        role: string;
+      }
+      const response = await apiClient.post<{ data: { user: MfaVerifyUser } }>("/auth/mfa/verify", {
         userId: mfaStep.userId,
         code: parseInt(mfaCode, 10),
       });
-      setUser(response.data.user);
+      const profile = response.data.data.user;
+      setUser({
+        id: profile.id,
+        email: profile.email,
+        name: `${profile.firstName} ${profile.lastName}`.trim(),
+        firstName: profile.firstName,
+        lastName: profile.lastName,
+        avatarUrl: profile.avatarUrl,
+        role: (profile.role as User["role"]) ?? "USER",
+        organizationId: "",
+        createdAt: "",
+      });
       router.push("/dashboard");
       router.refresh();
     } catch {
