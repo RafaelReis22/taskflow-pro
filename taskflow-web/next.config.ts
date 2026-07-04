@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs";
 
 const nextConfig: NextConfig = {
   // Security headers applied per-request in middleware.ts
@@ -52,4 +53,14 @@ const nextConfig: NextConfig = {
 
 };
 
-export default nextConfig;
+// withSentryConfig só faz upload de source maps se SENTRY_AUTH_TOKEN
+// estiver definido (build de produção com conta Sentry real) — sem isso,
+// é inofensivo em dev/CI, só não sobe nada.
+export default withSentryConfig(nextConfig, {
+  silent: true,
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  widenClientFileUpload: true,
+  disableLogger: true,
+  automaticVercelMonitors: false,
+});
