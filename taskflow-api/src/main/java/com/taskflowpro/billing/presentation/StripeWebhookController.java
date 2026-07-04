@@ -73,14 +73,26 @@ public class StripeWebhookController {
 
         log.debug("Webhook Stripe recebido: type={}", event.getType());
 
-        switch (event.getType()) {
-            case "checkout.session.completed" -> processarCheckoutConcluido(event);
-            case "customer.subscription.updated" -> processarSubscriptionAtualizada(event);
-            case "customer.subscription.deleted" -> processarSubscriptionCancelada(event);
-            case "invoice.payment_failed" -> processarPagamentoFalhou(event);
-            case "invoice.payment_succeeded" -> processarPagamentoSucedido(event);
-            case "customer.subscription.trial_will_end" -> processarTrialExpirando(event);
-            default -> log.debug("Evento Stripe ignorado: {}", event.getType());
+        // Antes, uma exceção em qualquer processarXxx() nunca chegava até
+        // aqui de um jeito visível — não tinha catch nenhum, mas também não
+        // tinha nada capturando/alertando; dependia 100% do Stripe logar
+        // como falha nos dashboards deles. Agora loga com contexto e
+        // devolve 500 de propósito: o Stripe reenviar automaticamente
+        // (retry deles) e o Sentry captura a exceção de verdade.
+        try {
+            switch (event.getType()) {
+                case "checkout.session.completed" -> processarCheckoutConcluido(event);
+                case "customer.subscription.updated" -> processarSubscriptionAtualizada(event);
+                case "customer.subscription.deleted" -> processarSubscriptionCancelada(event);
+                case "invoice.payment_failed" -> processarPagamentoFalhou(event);
+                case "invoice.payment_succeeded" -> processarPagamentoSucedido(event);
+                case "customer.subscription.trial_will_end" -> processarTrialExpirando(event);
+                default -> log.debug("Evento Stripe ignorado: {}", event.getType());
+            }
+        } catch (RuntimeException e) {
+            log.error("Falha ao processar webhook Stripe: type={}, eventId={}",
+                event.getType(), event.getId(), e);
+            return ResponseEntity.status(500).build();
         }
 
         return ResponseEntity.ok().build();
@@ -164,11 +176,12 @@ public class StripeWebhookController {
         StripeObject obj = resolverObjeto(event);
         if (obj != null) {
             com.stripe.model.Subscription sub = (com.stripe.model.Subscription) obj;
-            subscriptionRepository.findByStripeSubscriptionId(sub.getId()).ifPresent(assinatura -> {
+            subscriptionRepository.findByStripeSubscriptionId(sub.getId()).ifPresentOrElse(assinatura -> {
                 SubscriptionStatus status = mapearStatus(sub.getStatus());
                 subscriptionRepository.save(assinatura.withPlan(assinatura.getPlan(), status));
                 log.info("Assinatura atualizada: stripeId={}, status={}", sub.getId(), status);
-            });
+            }, () -> log.warn(
+                "Webhook customer.subscription.updated para assinatura desconhecida: stripeId={}", sub.getId()));
         }
     }
 
@@ -176,14 +189,15 @@ public class StripeWebhookController {
         StripeObject obj = resolverObjeto(event);
         if (obj != null) {
             com.stripe.model.Subscription sub = (com.stripe.model.Subscription) obj;
-            subscriptionRepository.findByStripeSubscriptionId(sub.getId()).ifPresent(assinatura -> {
+            subscriptionRepository.findByStripeSubscriptionId(sub.getId()).ifPresentOrElse(assinatura -> {
                 UUID orgId = assinatura.getOrganizationId();
                 subscriptionRepository.save(assinatura.withPlan(PlanTier.FREE, SubscriptionStatus.CANCELED));
                 atualizarLimitesOrganizacao(orgId, PlanTier.FREE);
                 notificarOwner(orgId, (owner, orgName) ->
                     emailService.sendSubscriptionCanceled(owner.getEmail(), owner.getFirstName(), orgName));
                 log.info("Assinatura cancelada — org rebaixada para FREE: stripeId={}", sub.getId());
-            });
+            }, () -> log.warn(
+                "Webhook customer.subscription.deleted para assinatura desconhecida: stripeId={}", sub.getId()));
         }
     }
 
@@ -192,7 +206,7 @@ public class StripeWebhookController {
         if (obj != null) {
             com.stripe.model.Invoice invoice = (com.stripe.model.Invoice) obj;
             subscriptionRepository.findByStripeSubscriptionId(invoice.getSubscription())
-                    .ifPresent(assinatura -> {
+                    .ifPresentOrElse(assinatura -> {
                         UUID orgId = assinatura.getOrganizationId();
                         subscriptionRepository.save(
                                 assinatura.withPlan(assinatura.getPlan(), SubscriptionStatus.PAST_DUE));
@@ -200,7 +214,8 @@ public class StripeWebhookController {
                             emailService.sendPaymentFailed(owner.getEmail(), owner.getFirstName(),
                                 frontendUrl + "/dashboard/billing"));
                         log.warn("Pagamento falhou: org={}", orgId);
-                    });
+                    }, () -> log.warn("Webhook invoice.payment_failed para assinatura desconhecida: stripeSubId={}",
+                        invoice.getSubscription()));
         }
     }
 
