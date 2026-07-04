@@ -12,6 +12,7 @@ interface UserProfileResponse {
   avatarUrl: string | null;
   mfaEnabled: boolean;
   createdAt: string;
+  role: string;
 }
 
 export function useCurrentUser() {
@@ -29,7 +30,11 @@ export function useCurrentUser() {
         firstName: profile.firstName,
         lastName: profile.lastName,
         avatarUrl: profile.avatarUrl,
-        role: user?.role ?? "MEMBER",
+        // Antes ficava preso em user?.role ?? "MEMBER" — nunca refletia o
+        // papel real do backend, só reaproveitava o que já estava em
+        // memória (ou um fallback fixo). /users/me/profile agora devolve
+        // role de verdade.
+        role: (profile.role as User["role"]) ?? "USER",
         organizationId: user?.organizationId ?? "",
         createdAt: profile.createdAt,
       };

@@ -19,6 +19,7 @@ const roleConfig: Record<UserRole, { label: string; variant: "success" | "info" 
   ADMIN: { label: "Admin", variant: "info" },
   MEMBER: { label: "Membro", variant: "muted" },
   SYSTEM_ADMIN: { label: "Admin Sistema", variant: "info" },
+  USER: { label: "Membro", variant: "muted" },
 };
 
 export function MembersView() {

@@ -2,7 +2,11 @@
 // Tipos de domínio — espelham a API do backend Spring Boot
 // ============================================================
 
-export type UserRole = "OWNER" | "ADMIN" | "MEMBER" | "SYSTEM_ADMIN";
+// "USER" é o papel de sistema padrão (User.getRole() no backend) — não
+// confundir com o papel de organização (OWNER/ADMIN/MEMBER), que vem de
+// outro lugar (OrganizationMember.role). Os dois compartilham este tipo
+// por conveniência, mas representam conceitos diferentes.
+export type UserRole = "OWNER" | "ADMIN" | "MEMBER" | "SYSTEM_ADMIN" | "USER";
 
 export interface User {
   id: string;

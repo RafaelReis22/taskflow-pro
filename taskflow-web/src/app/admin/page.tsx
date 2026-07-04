@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAuthStore } from "@/store/auth";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { apiClient } from "@/lib/api/axios";
 import { Loader2, Users, Building2, TrendingUp, Clock } from "lucide-react";
 
@@ -30,13 +30,19 @@ interface OrgSummary {
 
 export default function AdminPage() {
   const router = useRouter();
-  const user = useAuthStore((s) => s.user);
+  // useAuthStore sozinho nunca é hidratado nessa página fora do shell do
+  // dashboard — só useCurrentUser() de fato busca /users/me/profile.
+  const { user, isLoading: loadingUser } = useCurrentUser();
   const [metrics, setMetrics] = useState<AdminMetrics | null>(null);
   const [orgs, setOrgs] = useState<OrgSummary[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!user) return;
+    if (loadingUser) return;
+    if (!user) {
+      router.replace("/dashboard");
+      return;
+    }
     if (user.role !== "SYSTEM_ADMIN") {
       router.replace("/dashboard");
       return;
@@ -52,9 +58,9 @@ export default function AdminPage() {
       })
       .catch(() => null)
       .finally(() => setLoading(false));
-  }, [user, router]);
+  }, [user, loadingUser, router]);
 
-  if (!user || user.role !== "SYSTEM_ADMIN") {
+  if (loadingUser || !user || user.role !== "SYSTEM_ADMIN") {
     return null;
   }
 
