@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.taskflowpro.AbstractIntegrationTest;
 import com.taskflowpro.auth.application.dto.request.LoginRequest;
 import com.taskflowpro.auth.infrastructure.persistence.EmailVerificationJpaRepository;
+import com.taskflowpro.billing.domain.enums.PlanTier;
 import com.taskflowpro.organization.application.dto.request.CreateOrganizationRequest;
 import com.taskflowpro.organization.infrastructure.persistence.OrganizationJpaRepository;
 import com.taskflowpro.organization.infrastructure.persistence.OrganizationMemberJpaRepository;
@@ -54,6 +55,7 @@ class WebhookControllerIT extends AbstractIntegrationTest {
         void deveCriarComSucesso() throws Exception {
             Cookie[] cookies = fazerLogin(criarUsuarioAtivo("owner@test.com"));
             UUID orgId = criarOrganizacao("empresa-wh", cookies);
+            upgradeOrganizationPlan(orgId, PlanTier.PRO);
 
             CreateWebhookRequest req = new CreateWebhookRequest(
                 "Webhook CI",
@@ -108,6 +110,7 @@ class WebhookControllerIT extends AbstractIntegrationTest {
         void deveListarComSucesso() throws Exception {
             Cookie[] cookies = fazerLogin(criarUsuarioAtivo("owner@test.com"));
             UUID orgId = criarOrganizacao("empresa-wh-list", cookies);
+            upgradeOrganizationPlan(orgId, PlanTier.PRO);
             criarWebhook(orgId, "wh-1", cookies);
             criarWebhook(orgId, "wh-2", cookies);
 
@@ -127,6 +130,7 @@ class WebhookControllerIT extends AbstractIntegrationTest {
         void deveDeletarComSucesso() throws Exception {
             Cookie[] cookies = fazerLogin(criarUsuarioAtivo("owner@test.com"));
             UUID orgId = criarOrganizacao("empresa-wh-del", cookies);
+            upgradeOrganizationPlan(orgId, PlanTier.PRO);
             UUID webhookId = criarWebhook(orgId, "wh-del", cookies);
 
             mockMvc.perform(delete("/api/v1/organizations/{orgId}/webhooks/{webhookId}",

@@ -1,6 +1,5 @@
 package com.taskflowpro.billing.presentation;
 
-import com.stripe.Stripe;
 import com.stripe.exception.EventDataObjectDeserializationException;
 import com.stripe.exception.SignatureVerificationException;
 import com.stripe.exception.StripeException;
@@ -9,6 +8,7 @@ import com.stripe.model.EventDataObjectDeserializer;
 import com.stripe.model.LineItemCollection;
 import com.stripe.model.StripeObject;
 import com.stripe.model.checkout.Session;
+import com.stripe.net.RequestOptions;
 import com.stripe.net.Webhook;
 import com.taskflowpro.auth.application.port.out.EmailServicePort;
 import com.taskflowpro.billing.application.port.out.SubscriptionRepository;
@@ -28,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Collections;
 import java.util.UUID;
 
 @Slf4j
@@ -124,10 +125,16 @@ public class StripeWebhookController {
     // expandidos numa resposta de API direta. Sem isso, o price nunca batia
     // com priceIdPro e todo checkout Pro era silenciosamente ativado como
     // Business.
+    //
+    // A api key é passada via RequestOptions por chamada (não via campo
+    // estático Stripe.apiKey) para não mutar estado global compartilhado
+    // entre threads/requests concorrentes.
     private String resolverPriceId(Session session) {
         try {
-            Stripe.apiKey = stripeApiKey;
-            LineItemCollection lineItems = session.listLineItems();
+            RequestOptions options = RequestOptions.builder()
+                    .setApiKey(stripeApiKey)
+                    .build();
+            LineItemCollection lineItems = session.listLineItems(Collections.emptyMap(), options);
             if (lineItems.getData().isEmpty()) {
                 return null;
             }

@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.taskflowpro.AbstractIntegrationTest;
 import com.taskflowpro.auth.application.dto.request.LoginRequest;
 import com.taskflowpro.auth.infrastructure.persistence.EmailVerificationJpaRepository;
+import com.taskflowpro.billing.domain.enums.PlanTier;
 import com.taskflowpro.export.domain.enums.ExportFormat;
 import com.taskflowpro.export.infrastructure.persistence.ExportJpaRepository;
 import com.taskflowpro.organization.application.dto.request.CreateOrganizationRequest;
@@ -62,6 +63,7 @@ class ExportControllerIT extends AbstractIntegrationTest {
             Cookie[] cookies = fazerLogin(criarUsuarioAtivo("user@test.com"));
             UUID orgId = criarOrganizacao("empresa-exp", cookies);
             UUID projectId = criarProjeto(orgId, "proj-exp", cookies);
+            upgradeOrganizationPlan(orgId, PlanTier.PRO);
 
             MvcResult result = mockMvc.perform(
                     post("/api/v1/organizations/{orgId}/projects/{projectId}/exports",
@@ -82,6 +84,7 @@ class ExportControllerIT extends AbstractIntegrationTest {
             Cookie[] cookies = fazerLogin(criarUsuarioAtivo("user@test.com"));
             UUID orgId = criarOrganizacao("empresa-exp-pdf", cookies);
             UUID projectId = criarProjeto(orgId, "proj-exp-pdf", cookies);
+            upgradeOrganizationPlan(orgId, PlanTier.PRO);
 
             mockMvc.perform(
                     post("/api/v1/organizations/{orgId}/projects/{projectId}/exports",
@@ -110,6 +113,7 @@ class ExportControllerIT extends AbstractIntegrationTest {
             Cookie[] cookies = fazerLogin(criarUsuarioAtivo("user@test.com"));
             UUID orgId = criarOrganizacao("empresa-exp-list", cookies);
             UUID projectId = criarProjeto(orgId, "proj-exp-list", cookies);
+            upgradeOrganizationPlan(orgId, PlanTier.PRO);
 
             mockMvc.perform(post("/api/v1/organizations/{orgId}/projects/{projectId}/exports",
                     orgId, projectId).param("format", "CSV").cookie(cookies))
@@ -133,6 +137,7 @@ class ExportControllerIT extends AbstractIntegrationTest {
             Cookie[] cookies = fazerLogin(criarUsuarioAtivo("user@test.com"));
             UUID orgId = criarOrganizacao("empresa-exp-status", cookies);
             UUID projectId = criarProjeto(orgId, "proj-exp-status", cookies);
+            upgradeOrganizationPlan(orgId, PlanTier.PRO);
 
             MvcResult created = mockMvc.perform(
                     post("/api/v1/organizations/{orgId}/projects/{projectId}/exports",

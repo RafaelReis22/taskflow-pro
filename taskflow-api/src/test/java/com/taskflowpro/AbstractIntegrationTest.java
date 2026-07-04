@@ -1,5 +1,9 @@
 package com.taskflowpro;
 
+import com.taskflowpro.billing.application.port.out.SubscriptionRepository;
+import com.taskflowpro.billing.domain.entity.Subscription;
+import com.taskflowpro.billing.domain.enums.PlanTier;
+import com.taskflowpro.billing.domain.enums.SubscriptionStatus;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,6 +20,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
+
+import java.util.UUID;
 
 // Padrão singleton: containers iniciados uma vez para toda a JVM.
 // Sem @Testcontainers/@Container para evitar que o JUnit 5 extension
@@ -63,6 +69,24 @@ public abstract class AbstractIntegrationTest {
 
     @Autowired
     private RedisTemplate<String, Object> redisTemplate;
+
+    @Autowired
+    private SubscriptionRepository subscriptionRepository;
+
+    // Organizações novas nascem no plano FREE (sem registro em subscriptions
+    // — o plano é resolvido por padrão quando não há assinatura). Testes que
+    // exercitam recursos pagos (export CSV/PDF, webhooks etc.) precisam
+    // subir o plano da org explicitamente antes de chamar o endpoint.
+    protected void upgradeOrganizationPlan(UUID organizationId, PlanTier plan) {
+        Subscription subscription = subscriptionRepository.findByOrganizationId(organizationId)
+            .map(existing -> existing.withPlan(plan, SubscriptionStatus.ACTIVE))
+            .orElseGet(() -> Subscription.builder()
+                .organizationId(organizationId)
+                .plan(plan)
+                .status(SubscriptionStatus.ACTIVE)
+                .build());
+        subscriptionRepository.save(subscription);
+    }
 
     // TransactionTemplate garante COMMIT mesmo com hikari.auto-commit=false
     @BeforeEach
