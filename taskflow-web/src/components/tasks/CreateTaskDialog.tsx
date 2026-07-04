@@ -82,6 +82,10 @@ export function CreateTaskDialog({
     onSuccess: () => {
       toast.success("Tarefa criada");
       qc.invalidateQueries({ queryKey: ["tasks", orgId, projectId] });
+      // Query separada da tela de Início ("minhas tarefas") — sem isso,
+      // atribuir a tarefa a si mesmo só aparecia lá depois de recarregar
+      // a página, já que as duas queries não compartilham chave.
+      qc.invalidateQueries({ queryKey: ["tasks", "my", orgId] });
       reset();
       onClose();
     },

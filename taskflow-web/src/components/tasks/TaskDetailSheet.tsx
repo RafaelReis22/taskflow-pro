@@ -115,6 +115,10 @@ export function TaskDetailSheet({ task, orgId, projectId, onClose }: TaskDetailS
     onSuccess: () => {
       toast.success("Tarefa atualizada");
       qc.invalidateQueries({ queryKey: ["tasks", orgId, projectId] });
+      // Query separada da tela de Início ("minhas tarefas") — sem isso,
+      // atribuir/desatribuir ou mudar status por aqui só refletia lá
+      // depois de recarregar a página.
+      qc.invalidateQueries({ queryKey: ["tasks", "my", orgId] });
       onClose();
     },
     onError: (err) => toast.error(getErrorMessage(err)),

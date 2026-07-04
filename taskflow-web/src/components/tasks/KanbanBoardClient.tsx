@@ -77,6 +77,13 @@ export function KanbanBoardClient({ projectId }: KanbanBoardClientProps) {
         { status }
       );
     },
+    onSuccess: () => {
+      // O card já foi movido otimisticamente no cache local (setQueryData
+      // em handleDragEnd) — mas isso não avisa a query separada
+      // ["tasks", "my", orgId] que a tela de Início usa, então mudar o
+      // status de uma tarefa por aqui nunca refletia lá sem dar reload.
+      qc.invalidateQueries({ queryKey: ["tasks", "my", orgId] });
+    },
     onError: (err) => {
       toast.error(getErrorMessage(err));
       qc.invalidateQueries({ queryKey: ["tasks", orgId, projectId] });
