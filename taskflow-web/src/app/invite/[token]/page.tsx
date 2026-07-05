@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { apiClient } from "@/lib/api/axios";
+import { getErrorMessage } from "@/lib/utils";
+import { savePendingInvite } from "@/lib/pendingInvite";
 import { Zap, Loader2, CheckCircle, XCircle } from "lucide-react";
 import Link from "next/link";
 
@@ -15,7 +17,7 @@ export default function InvitePage() {
   // useAuthStore sozinho nunca é hidratado nessa página — só
   // useCurrentUser() de fato busca /users/me/profile e popula o estado.
   // Sem isso, mesmo logado a página sempre mostrava "Faça login".
-  const { user } = useCurrentUser();
+  const { user, isLoading: isLoadingUser } = useCurrentUser({ silent: true });
   const [state, setState] = useState<State>("loading");
   const [errorMsg, setErrorMsg] = useState("");
   const [orgName, setOrgName] = useState("");
@@ -28,11 +30,25 @@ export default function InvitePage() {
         setState("ready");
       })
       .catch((err) => {
-        const msg = err?.response?.data?.error ?? "Convite inválido ou expirado.";
-        setErrorMsg(msg);
+        // err.response.data.error é só o texto genérico do status HTTP
+        // ("Forbidden", "Bad Request") — a mensagem de negócio real (ex:
+        // "Este convite pertence a outro e-mail") fica em .message.
+        // getErrorMessage já centraliza essa extração corretamente.
+        setErrorMsg(getErrorMessage(err) || "Convite inválido ou expirado.");
         setState("error");
       });
   }, [token]);
+
+  // Sem conta, o convite some de vista assim que a pessoa sai desta
+  // página pra se cadastrar — cadastro exige verificação de e-mail antes
+  // do primeiro login, então são no mínimo 3 navegações de página até
+  // voltar aqui. Guarda o token agora pro login (após cadastro+
+  // verificação) conseguir voltar e aceitar sozinho.
+  useEffect(() => {
+    if (state === "ready" && !isLoadingUser && !user && token) {
+      savePendingInvite(token);
+    }
+  }, [state, isLoadingUser, user, token]);
 
   async function handleAccept() {
     if (!user) {
@@ -46,8 +62,7 @@ export default function InvitePage() {
       setState("success");
       setTimeout(() => router.push("/dashboard"), 2000);
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { error?: string } } };
-      setErrorMsg(e?.response?.data?.error ?? "Erro ao aceitar convite.");
+      setErrorMsg(getErrorMessage(err) || "Erro ao aceitar convite.");
       setState("error");
     }
   }

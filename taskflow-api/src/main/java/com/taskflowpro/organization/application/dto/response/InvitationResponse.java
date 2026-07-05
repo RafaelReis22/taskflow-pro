@@ -14,9 +14,18 @@ public record InvitationResponse(
     OrganizationMemberRole role,
     InvitationStatus status,
     Instant expiresAt,
-    Instant createdAt
+    Instant createdAt,
+    String inviteLink
 ) {
     public static InvitationResponse from(Invitation invitation) {
+        return from(invitation, null);
+    }
+
+    // inviteLink só é reconstruível no momento da criação — o token bruto
+    // não é persistido (só o hash), então em qualquer outro lugar que
+    // recarregue o convite do banco (listagem de pendentes, etc.) esse
+    // campo vem nulo de propósito, não dá pra reobter o link depois.
+    public static InvitationResponse from(Invitation invitation, String inviteLink) {
         return new InvitationResponse(
             invitation.getId(),
             invitation.getOrganization().getId(),
@@ -24,7 +33,8 @@ public record InvitationResponse(
             invitation.getRole(),
             invitation.getStatus(),
             invitation.getExpiresAt(),
-            invitation.getCreatedAt()
+            invitation.getCreatedAt(),
+            inviteLink
         );
     }
 }

@@ -1,5 +1,16 @@
 import axios from "axios";
 
+// Permite que uma chamada pontual (ex: sondar se o usuário está logado
+// numa página pública como /invite/[token]) opte por não disparar o
+// redirect forçado abaixo — sem isso, qualquer 401 nessas páginas
+// chuta o usuário pro /auth/login antes da própria página conseguir
+// mostrar sua UI de "faça login ou crie conta" com contexto do convite.
+declare module "axios" {
+  export interface AxiosRequestConfig {
+    skipAuthRedirect?: boolean;
+  }
+}
+
 // Base URL points to Next.js API Routes (BFF layer) — never to the backend directly
 const API_BASE_URL = "/api";
 
@@ -51,8 +62,11 @@ apiClient.interceptors.response.use(
         await axios.post("/api/auth/refresh", {}, { withCredentials: true });
         return apiClient(originalRequest);
       } catch {
-        // Refresh failed — redirect to login
-        window.location.href = "/auth/login";
+        // Refresh failed — redirect to login, a menos que quem chamou
+        // tenha marcado essa sondagem como silenciosa (ver skipAuthRedirect).
+        if (!originalRequest?.skipAuthRedirect) {
+          window.location.href = "/auth/login";
+        }
         return Promise.reject(error);
       }
     }

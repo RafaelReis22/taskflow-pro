@@ -15,13 +15,21 @@ interface UserProfileResponse {
   role: string;
 }
 
-export function useCurrentUser() {
+interface UseCurrentUserOptions {
+  /** Não dispara o redirect global de sessão expirada — usar em páginas
+   * públicas (ex: /invite/[token]) que já tratam "deslogado" na própria UI. */
+  silent?: boolean;
+}
+
+export function useCurrentUser(options?: UseCurrentUserOptions) {
   const { user, setUser, setHydrated } = useAuthStore();
 
   const query = useQuery({
     queryKey: ["users", "me"],
     queryFn: async () => {
-      const res = await apiClient.get<{ data: UserProfileResponse }>("/users/me/profile");
+      const res = await apiClient.get<{ data: UserProfileResponse }>("/users/me/profile", {
+        skipAuthRedirect: options?.silent,
+      });
       const profile = res.data.data;
       const normalized: User = {
         id: profile.id,

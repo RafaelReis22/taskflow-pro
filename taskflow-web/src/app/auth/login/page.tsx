@@ -14,6 +14,7 @@ import { apiClient } from "@/lib/api/axios";
 import { useAuthStore } from "@/store/auth";
 import type { User } from "@/lib/types";
 import { getErrorMessage } from "@/lib/utils";
+import { takePendingInvite } from "@/lib/pendingInvite";
 
 const schema = z.object({
   email: z.string().email("E-mail inválido"),
@@ -98,11 +99,23 @@ export default function LoginPage() {
           createdAt: "",
         });
       }
-      router.push("/dashboard");
-      router.refresh();
+      redirectAfterLogin();
     } catch (err) {
       toast.error(getErrorMessage(err) || "Credenciais inválidas");
     }
+  }
+
+  // Se a pessoa chegou aqui vindo de /invite/{token} sem conta (cadastro
+  // + verificação de e-mail no meio), volta pra lá em vez de cair no
+  // dashboard/onboarding como se não tivesse convite nenhum esperando.
+  function redirectAfterLogin() {
+    const pendingInviteToken = takePendingInvite();
+    if (pendingInviteToken) {
+      router.push(`/invite/${pendingInviteToken}`);
+    } else {
+      router.push("/dashboard");
+    }
+    router.refresh();
   }
 
   async function onMfaSubmit() {
@@ -133,8 +146,7 @@ export default function LoginPage() {
         organizationId: "",
         createdAt: "",
       });
-      router.push("/dashboard");
-      router.refresh();
+      redirectAfterLogin();
     } catch {
       toast.error("Código inválido. Tente novamente.");
     } finally {

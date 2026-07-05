@@ -8,14 +8,16 @@ import { apiClient } from "@/lib/api/axios";
 import { useOrgStore } from "@/store/org";
 import { trackEvent } from "@/lib/analytics";
 import { slugify } from "@/lib/utils";
-import { CheckCircle, Building2, UserPlus, FolderOpen, ArrowRight, Loader2 } from "lucide-react";
+import { CheckCircle, Building2, UserPlus, FolderOpen, ArrowRight, Loader2, LogOut, Copy, Check } from "lucide-react";
 import type { Organization } from "@/lib/types";
+import { extractInviteToken } from "@/lib/inviteToken";
 
 type Step = "org" | "invite" | "project";
 
 interface OrgForm { name: string; }
 interface InviteForm { email: string; }
 interface ProjectForm { name: string; description: string; }
+interface JoinForm { link: string; }
 
 const STEPS: { id: Step; label: string; icon: typeof Building2 }[] = [
   { id: "org", label: "Sua organização", icon: Building2 },
@@ -30,10 +32,42 @@ export default function OnboardingPage() {
   const [step, setStep] = useState<Step>("org");
   const [loading, setLoading] = useState(false);
   const [orgId, setOrgId] = useState<string | null>(null);
+  const [showJoin, setShowJoin] = useState(false);
+  const [inviteLink, setInviteLink] = useState<string | null>(null);
+  const [linkCopied, setLinkCopied] = useState(false);
+
+  async function copyInviteLink() {
+    if (!inviteLink) return;
+    await navigator.clipboard.writeText(inviteLink);
+    setLinkCopied(true);
+    setTimeout(() => setLinkCopied(false), 2000);
+  }
 
   const orgForm = useForm<OrgForm>();
   const inviteForm = useForm<InviteForm>();
   const projectForm = useForm<ProjectForm>();
+  const joinForm = useForm<JoinForm>();
+
+  function handleJoin(data: JoinForm) {
+    const token = extractInviteToken(data.link);
+    if (!token) {
+      joinForm.setError("link", { message: "Cole o link do e-mail de convite ou o código recebido" });
+      return;
+    }
+    router.push(`/invite/${token}`);
+  }
+
+  // Onboarding não tinha nenhuma saída — quem caísse aqui por engano (ou
+  // quisesse entrar com outra conta) ficava preso sem jeito de voltar
+  // pro login.
+  async function handleLogout() {
+    try {
+      await apiClient.post("/auth/logout", {});
+    } finally {
+      router.push("/auth/login");
+      router.refresh();
+    }
+  }
 
   const currentIndex = STEPS.findIndex((s) => s.id === step);
 
@@ -65,15 +99,18 @@ export default function OnboardingPage() {
     if (!orgId) return;
     setLoading(true);
     try {
-      await apiClient.post(`/organizations/${orgId}/invitations`, {
-        email: data.email,
-        role: "MEMBER",
-      });
+      const res = await apiClient.post<{ data: { inviteLink: string } }>(
+        `/organizations/${orgId}/invitations`,
+        { email: data.email, role: "MEMBER" }
+      );
+      // Fica no passo em vez de avançar direto — o e-mail pode demorar
+      // ou nem chegar, e o link/WhatsApp funcionam na hora.
+      setInviteLink(res.data.data.inviteLink);
     } catch {
       /* convite falhou — seguir mesmo assim */
+      setStep("project");
     } finally {
       setLoading(false);
-      setStep("project");
     }
   }
 
@@ -114,6 +151,15 @@ export default function OnboardingPage() {
         style={{ background: "radial-gradient(circle, oklch(72% 0.18 320 / 0.28), transparent 70%)" }}
       />
       <div className="bg-grain pointer-events-none absolute inset-0 opacity-[0.1] mix-blend-overlay" aria-hidden="true" />
+
+      <button
+        type="button"
+        onClick={handleLogout}
+        className="absolute top-4 right-4 flex items-center gap-1.5 text-sm text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
+      >
+        <LogOut size={15} />
+        Sair
+      </button>
 
       <div className="relative w-full max-w-lg">
         {/* Logo + heading */}
@@ -157,55 +203,141 @@ export default function OnboardingPage() {
         {/* Cards */}
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl shadow-slate-300/30 dark:shadow-black/40 p-6">
           {step === "org" && (
-            <form onSubmit={orgForm.handleSubmit(handleOrg)} className="space-y-5">
-              <div>
-                <h2 className="text-lg font-semibold text-slate-900 dark:text-white mb-1">Nome da organização</h2>
-                <p className="text-sm text-slate-500 dark:text-slate-400">Como sua empresa ou time será chamado</p>
-              </div>
-              <div>
-                <input
-                  {...orgForm.register("name", { required: "Nome obrigatório", minLength: { value: 2, message: "Mínimo 2 caracteres" } })}
-                  placeholder="Ex: Acme Corp, Meu Time..."
-                  className="w-full px-4 py-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
-                />
-                {orgForm.formState.errors.name && (
-                  <p className="text-red-500 text-xs mt-1">{orgForm.formState.errors.name.message}</p>
+            <>
+              <form onSubmit={orgForm.handleSubmit(handleOrg)} className="space-y-5">
+                <div>
+                  <h2 className="text-lg font-semibold text-slate-900 dark:text-white mb-1">Nome da organização</h2>
+                  <p className="text-sm text-slate-500 dark:text-slate-400">Como sua empresa ou time será chamado</p>
+                </div>
+                <div>
+                  <input
+                    {...orgForm.register("name", { required: "Nome obrigatório", minLength: { value: 2, message: "Mínimo 2 caracteres" } })}
+                    placeholder="Ex: Acme Corp, Meu Time..."
+                    className="w-full px-4 py-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+                  />
+                  {orgForm.formState.errors.name && (
+                    <p className="text-red-500 text-xs mt-1">{orgForm.formState.errors.name.message}</p>
+                  )}
+                </div>
+                <button type="submit" disabled={loading}
+                  className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50">
+                  {loading ? <Loader2 size={16} className="animate-spin" /> : <ArrowRight size={16} />}
+                  Criar organização
+                </button>
+              </form>
+
+              {/* Cadastro normal sempre empurrava pra cá, sem nenhum jeito
+                  de dizer "não quero criar, já fui convidado pra outra
+                  organização" — a única forma de entrar via convite era
+                  clicando o link direto do e-mail antes de se cadastrar.
+                  Formulário separado do de cima (HTML não permite <form>
+                  aninhado). */}
+              <div className="text-center pt-4">
+                {showJoin ? (
+                  <form
+                    onSubmit={joinForm.handleSubmit(handleJoin)}
+                    className="space-y-2 text-left"
+                  >
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Encontre o link no e-mail de convite que você recebeu e cole abaixo.
+                    </p>
+                    <input
+                      {...joinForm.register("link", { required: true })}
+                      placeholder="Cole aqui o link ou código do convite"
+                      className="w-full px-4 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+                    />
+                    {joinForm.formState.errors.link && (
+                      <p className="text-red-500 text-xs">{joinForm.formState.errors.link.message}</p>
+                    )}
+                    <button
+                      type="submit"
+                      className="w-full py-2.5 px-4 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-lg font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors text-sm"
+                    >
+                      Continuar com o convite
+                    </button>
+                  </form>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setShowJoin(true)}
+                    className="text-sm text-indigo-600 dark:text-indigo-400 hover:underline"
+                  >
+                    Já tenho um convite
+                  </button>
                 )}
               </div>
-              <button type="submit" disabled={loading}
-                className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50">
-                {loading ? <Loader2 size={16} className="animate-spin" /> : <ArrowRight size={16} />}
-                Criar organização
-              </button>
-            </form>
+            </>
           )}
 
           {step === "invite" && (
-            <form onSubmit={inviteForm.handleSubmit(handleInvite)} className="space-y-5">
-              <div>
-                <h2 className="text-lg font-semibold text-slate-900 dark:text-white mb-1">Convide alguém</h2>
-                <p className="text-sm text-slate-500 dark:text-slate-400">Adicione um colega à sua organização (opcional)</p>
-              </div>
-              <div>
-                <input
-                  {...inviteForm.register("email")}
-                  type="email"
-                  placeholder="colega@empresa.com"
-                  className="w-full px-4 py-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
-                />
-              </div>
-              <div className="flex gap-3">
+            inviteLink ? (
+              <div className="space-y-5">
+                <div>
+                  <h2 className="text-lg font-semibold text-slate-900 dark:text-white mb-1">Convite criado</h2>
+                  <p className="text-sm text-slate-500 dark:text-slate-400">
+                    O e-mail pode demorar a chegar (ou cair em spam) — este link funciona
+                    imediatamente, por qualquer canal.
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    readOnly
+                    value={inviteLink}
+                    className="w-full px-4 py-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-xs focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={copyInviteLink}
+                    className="shrink-0 px-4 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                  >
+                    {linkCopied ? (
+                      <Check size={16} className="text-emerald-600" />
+                    ) : (
+                      <Copy size={16} className="text-slate-500 dark:text-slate-400" />
+                    )}
+                  </button>
+                </div>
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(`Você foi convidado para o TaskFlow Pro! Entre por aqui: ${inviteLink}`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center gap-2 w-full py-3 px-4 rounded-lg font-medium text-sm text-white bg-[#25D366] hover:opacity-90 transition-opacity"
+                >
+                  Enviar pelo WhatsApp
+                </a>
                 <button type="button" onClick={() => setStep("project")}
-                  className="flex-1 py-3 px-4 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 rounded-lg font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors text-sm">
-                  Pular por agora
-                </button>
-                <button type="submit" disabled={loading}
-                  className="flex-1 flex items-center justify-center gap-2 py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50 text-sm">
-                  {loading ? <Loader2 size={16} className="animate-spin" /> : <ArrowRight size={16} />}
-                  Enviar convite
+                  className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium transition-colors">
+                  <ArrowRight size={16} />
+                  Continuar
                 </button>
               </div>
-            </form>
+            ) : (
+              <form onSubmit={inviteForm.handleSubmit(handleInvite)} className="space-y-5">
+                <div>
+                  <h2 className="text-lg font-semibold text-slate-900 dark:text-white mb-1">Convide alguém</h2>
+                  <p className="text-sm text-slate-500 dark:text-slate-400">Adicione um colega à sua organização (opcional)</p>
+                </div>
+                <div>
+                  <input
+                    {...inviteForm.register("email")}
+                    type="email"
+                    placeholder="colega@empresa.com"
+                    className="w-full px-4 py-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+                  />
+                </div>
+                <div className="flex gap-3">
+                  <button type="button" onClick={() => setStep("project")}
+                    className="flex-1 py-3 px-4 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 rounded-lg font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors text-sm">
+                    Pular por agora
+                  </button>
+                  <button type="submit" disabled={loading}
+                    className="flex-1 flex items-center justify-center gap-2 py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50 text-sm">
+                    {loading ? <Loader2 size={16} className="animate-spin" /> : <ArrowRight size={16} />}
+                    Enviar convite
+                  </button>
+                </div>
+              </form>
+            )
           )}
 
           {step === "project" && (

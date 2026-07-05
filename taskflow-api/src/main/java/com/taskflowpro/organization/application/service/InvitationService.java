@@ -85,7 +85,7 @@ public class InvitationService {
         emailService.sendInvitation(request.email(), org.getName(), inviteLink);
 
         log.info("Convite enviado: orgId={} email={} by={}", orgId, emailNormalized, inviterId);
-        return InvitationResponse.from(invitation);
+        return InvitationResponse.from(invitation, inviteLink);
     }
 
     @Transactional
