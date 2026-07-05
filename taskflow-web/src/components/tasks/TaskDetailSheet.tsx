@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { TaskComments } from "./TaskComments";
+import { TaskAttachments } from "./TaskAttachments";
 import { apiClient } from "@/lib/api/axios";
 import { getErrorMessage } from "@/lib/utils";
 import type { Task, TaskStatus, TaskPriority } from "@/lib/types";
@@ -208,6 +209,10 @@ export function TaskDetailSheet({ task, orgId, projectId, onClose }: TaskDetailS
                 </Button>
               </div>
             </form>
+
+            <div className="border-t border-[var(--color-border)] pt-4">
+              <TaskAttachments orgId={orgId} taskId={task.id} />
+            </div>
 
             <div className="border-t border-[var(--color-border)] pt-4">
               <TaskComments orgId={orgId} projectId={projectId} taskId={task.id} />

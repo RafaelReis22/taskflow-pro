@@ -1,4 +1,4 @@
-import { cn, truncate, initials, getErrorMessage } from "@/lib/utils";
+import { cn, truncate, initials, getErrorMessage, formatBytes } from "@/lib/utils";
 
 describe("cn", () => {
   it("combina classes Tailwind sem conflito", () => {
@@ -21,6 +21,20 @@ describe("truncate", () => {
 
   it("trunca exatamente no limite", () => {
     expect(truncate("abcde", 5)).toBe("abcde");
+  });
+});
+
+describe("formatBytes", () => {
+  it("mantém bytes abaixo de 1 KB sem casas decimais", () => {
+    expect(formatBytes(512)).toBe("512 B");
+  });
+
+  it("converte para KB com uma casa decimal quando abaixo de 10", () => {
+    expect(formatBytes(1536)).toBe("1.5 KB");
+  });
+
+  it("converte para MB sem casas decimais quando acima de 10", () => {
+    expect(formatBytes(50 * 1024 * 1024)).toBe("50 MB");
   });
 });
 

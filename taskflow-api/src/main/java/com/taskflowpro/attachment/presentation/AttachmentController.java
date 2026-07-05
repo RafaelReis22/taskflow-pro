@@ -3,6 +3,7 @@ package com.taskflowpro.attachment.presentation;
 import com.taskflowpro.attachment.application.dto.response.AttachmentResponse;
 import com.taskflowpro.attachment.application.service.AttachmentService;
 import com.taskflowpro.attachment.domain.enums.AttachmentEntityType;
+import com.taskflowpro.shared.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -37,7 +38,7 @@ public class AttachmentController {
 
     @GetMapping
     @Operation(summary = "Lista os anexos de uma entidade")
-    public ResponseEntity<List<AttachmentResponse>> list(
+    public ResponseEntity<ApiResponse<List<AttachmentResponse>>> list(
             @PathVariable UUID orgId,
             @PathVariable AttachmentEntityType entityType,
             @PathVariable UUID entityId,
@@ -45,13 +46,12 @@ public class AttachmentController {
 
         List<AttachmentResponse> attachments = attachmentService.listByEntity(
             orgId, entityType, entityId, UUID.fromString(userId));
-        return ResponseEntity.ok(attachments);
+        return ResponseEntity.ok(ApiResponse.ok(attachments));
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Faz upload de um anexo")
-    public ResponseEntity<AttachmentResponse> upload(
+    public ResponseEntity<ApiResponse<AttachmentResponse>> upload(
             @PathVariable UUID orgId,
             @PathVariable AttachmentEntityType entityType,
             @PathVariable UUID entityId,
@@ -60,7 +60,7 @@ public class AttachmentController {
 
         AttachmentResponse response = attachmentService.upload(
             orgId, entityType, entityId, file, UUID.fromString(userId));
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(response));
     }
 
     @GetMapping("/{attachmentId}/download")

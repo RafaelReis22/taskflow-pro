@@ -69,8 +69,8 @@ class AttachmentControllerIT extends AbstractIntegrationTest {
             mockMvc.perform(get("/api/v1/organizations/{orgId}/attachments/{entityType}/{entityId}",
                     orgId, AttachmentEntityType.TASK, taskId).cookie(cookies))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$").isArray())
-                .andExpect(jsonPath("$.length()").value(0));
+                .andExpect(jsonPath("$.data").isArray())
+                .andExpect(jsonPath("$.data.length()").value(0));
         }
 
         @Test
@@ -102,7 +102,7 @@ class AttachmentControllerIT extends AbstractIntegrationTest {
                     .file(file)
                     .cookie(cookies))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.originalName").value("doc.pdf"));
+                .andExpect(jsonPath("$.data.originalName").value("doc.pdf"));
         }
     }
 
