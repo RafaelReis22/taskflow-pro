@@ -49,6 +49,7 @@ class InvitationServiceTest {
     @Mock OrganizationMemberRepositoryPort memberRepository;
     @Mock UserRepositoryPort userRepository;
     @Mock EmailServicePort emailService;
+    @Mock OrganizationJoinNotifier joinNotifier;
 
     private InvitationService service;
 
@@ -56,7 +57,7 @@ class InvitationServiceTest {
     void setUp() {
         AppProperties props = new AppProperties();
         service = new InvitationService(invitationRepository, organizationRepository,
-            memberRepository, userRepository, emailService, props);
+            memberRepository, userRepository, emailService, props, joinNotifier);
     }
 
     @Nested

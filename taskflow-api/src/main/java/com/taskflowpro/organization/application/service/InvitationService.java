@@ -40,6 +40,7 @@ public class InvitationService {
     private final UserRepositoryPort userRepository;
     private final EmailServicePort emailService;
     private final AppProperties appProperties;
+    private final OrganizationJoinNotifier joinNotifier;
 
     @Transactional
     public InvitationResponse invite(UUID orgId, InviteMemberRequest request, UUID inviterId) {
@@ -125,6 +126,8 @@ public class InvitationService {
         invitation.setAcceptedBy(acceptorId);
         invitation.setAcceptedAt(Instant.now());
         invitationRepository.save(invitation);
+
+        joinNotifier.notifyManagers(invitation.getOrganization(), acceptor);
 
         log.info("Convite aceito: orgId={} userId={}",
             invitation.getOrganization().getId(), acceptorId);

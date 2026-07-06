@@ -1,5 +1,8 @@
 package com.taskflowpro.project.application.service;
 
+import com.taskflowpro.notification.application.dto.request.CreateNotificationRequest;
+import com.taskflowpro.notification.application.event.NotificationEvent;
+import com.taskflowpro.notification.domain.enums.NotificationType;
 import com.taskflowpro.organization.application.port.out.OrganizationMemberRepositoryPort;
 import com.taskflowpro.project.application.dto.request.AddProjectMemberRequest;
 import com.taskflowpro.project.application.dto.request.UpdateProjectMemberRoleRequest;
@@ -14,6 +17,7 @@ import com.taskflowpro.user.application.port.out.UserRepositoryPort;
 import com.taskflowpro.user.domain.entity.User;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +34,7 @@ public class ProjectMemberService {
     private final ProjectMemberRepositoryPort projectMemberRepository;
     private final OrganizationMemberRepositoryPort orgMemberRepository;
     private final UserRepositoryPort userRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public List<ProjectMemberResponse> listMembers(UUID orgId, UUID projectId, UUID requesterId) {
@@ -70,6 +75,22 @@ public class ProjectMemberService {
         ProjectMember saved = projectMemberRepository.save(member);
         log.info("Membro adicionado ao projeto: userId={}, projectId={}, role={}",
             targetUserId, projectId, request.role());
+
+        // NotificationType.PROJECT_INVITATION já existia no enum, mas nunca
+        // era disparado em lugar nenhum — quem fosse adicionado a um
+        // projeto não ficava sabendo, precisava descobrir sozinho navegando.
+        if (!targetUserId.equals(requesterId)) {
+            eventPublisher.publishEvent(new NotificationEvent(this,
+                new CreateNotificationRequest(
+                    targetUserId,
+                    NotificationType.PROJECT_INVITATION,
+                    "Você foi adicionado a um projeto",
+                    "Você agora faz parte do projeto \"" + project.getName() + "\".",
+                    "PROJECT",
+                    project.getId()
+                )));
+        }
+
         return ProjectMemberResponse.from(saved);
     }
 

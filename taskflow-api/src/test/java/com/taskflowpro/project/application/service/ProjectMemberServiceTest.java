@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.Instant;
 import java.util.List;
@@ -44,13 +45,14 @@ class ProjectMemberServiceTest {
     @Mock ProjectMemberRepositoryPort projectMemberRepository;
     @Mock OrganizationMemberRepositoryPort orgMemberRepository;
     @Mock UserRepositoryPort userRepository;
+    @Mock ApplicationEventPublisher eventPublisher;
 
     private ProjectMemberService service;
 
     @BeforeEach
     void setUp() {
         service = new ProjectMemberService(projectRepository, projectMemberRepository,
-            orgMemberRepository, userRepository);
+            orgMemberRepository, userRepository, eventPublisher);
     }
 
     @Nested
@@ -81,6 +83,55 @@ class ProjectMemberServiceTest {
                 service.addMember(orgId, project.getId(), request, managerId);
 
             assertThat(response.role()).isEqualTo(ProjectMemberRole.MEMBER);
+        }
+
+        @Test
+        @DisplayName("deve notificar o usuário adicionado — PROJECT_INVITATION existia no enum mas nunca era disparada")
+        void deveNotificarUsuarioAdicionado() {
+            UUID orgId = UUID.randomUUID();
+            UUID managerId = UUID.randomUUID();
+            UUID newUserId = UUID.randomUUID();
+            Project project = project(orgId, managerId);
+            ProjectMember manager = memberOf(project, managerId, ProjectMemberRole.MANAGER);
+            User newUser = user(newUserId);
+
+            when(projectRepository.findById(project.getId())).thenReturn(Optional.of(project));
+            when(projectMemberRepository.findByProjectIdAndUserId(project.getId(), managerId))
+                .thenReturn(Optional.of(manager));
+            when(orgMemberRepository.existsByOrganizationIdAndUserId(orgId, newUserId)).thenReturn(true);
+            when(projectMemberRepository.existsByProjectIdAndUserId(project.getId(), newUserId))
+                .thenReturn(false);
+            when(userRepository.findById(newUserId)).thenReturn(Optional.of(newUser));
+            when(projectMemberRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            AddProjectMemberRequest request = new AddProjectMemberRequest(newUserId, ProjectMemberRole.MEMBER);
+            service.addMember(orgId, project.getId(), request, managerId);
+
+            verify(eventPublisher).publishEvent(any(
+                com.taskflowpro.notification.application.event.NotificationEvent.class));
+        }
+
+        @Test
+        @DisplayName("não notifica quando o próprio manager se adiciona (não deveria acontecer, mas por garantia)")
+        void naoNotificaQuandoAdicionaSiMesmo() {
+            UUID orgId = UUID.randomUUID();
+            UUID managerId = UUID.randomUUID();
+            Project project = project(orgId, managerId);
+            ProjectMember manager = memberOf(project, managerId, ProjectMemberRole.MANAGER);
+
+            when(projectRepository.findById(project.getId())).thenReturn(Optional.of(project));
+            when(projectMemberRepository.findByProjectIdAndUserId(project.getId(), managerId))
+                .thenReturn(Optional.of(manager));
+            when(orgMemberRepository.existsByOrganizationIdAndUserId(orgId, managerId)).thenReturn(true);
+            when(projectMemberRepository.existsByProjectIdAndUserId(project.getId(), managerId))
+                .thenReturn(false);
+            when(userRepository.findById(managerId)).thenReturn(Optional.of(user(managerId)));
+            when(projectMemberRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            AddProjectMemberRequest request = new AddProjectMemberRequest(managerId, ProjectMemberRole.MEMBER);
+            service.addMember(orgId, project.getId(), request, managerId);
+
+            verify(eventPublisher, never()).publishEvent(any());
         }
 
         @Test

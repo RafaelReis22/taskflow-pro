@@ -40,6 +40,7 @@ public class OrgInviteLinkService {
     private final OrganizationMemberRepositoryPort memberRepository;
     private final UserRepositoryPort userRepository;
     private final AppProperties appProperties;
+    private final OrganizationJoinNotifier joinNotifier;
 
     @Transactional
     public OrgInviteLinkResponse getOrCreate(UUID orgId, UUID requesterId) {
@@ -130,6 +131,7 @@ public class OrgInviteLinkService {
             .build();
 
         memberRepository.save(member);
+        joinNotifier.notifyManagers(org, joiner);
 
         log.info("Membro entrou via link de convite: orgId={} userId={}", orgId, joinerId);
     }
