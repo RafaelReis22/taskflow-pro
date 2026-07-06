@@ -9,6 +9,7 @@ const PUBLIC_ROUTES = [
   "/auth/forgot-password",
   "/auth/reset-password",
   "/invite",
+  "/join",
   "/terms",
   "/privacy",
   "/refund",

@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { apiClient } from "@/lib/api/axios";
 import { getErrorMessage } from "@/lib/utils";
-import { savePendingInvite } from "@/lib/pendingInvite";
+import { savePendingInvite, takePendingInvite } from "@/lib/pendingInvite";
 import { Zap, Loader2, CheckCircle, XCircle } from "lucide-react";
 import Link from "next/link";
 
@@ -36,11 +36,18 @@ export default function JoinPage() {
       });
   }, [token]);
 
+  // Salva assim que a página monta, sem esperar a checagem assíncrona
+  // de "está logado?" terminar — se a pessoa clicar em "Entrar com
+  // conta existente"/"Criar nova conta" antes dessa checagem resolver,
+  // o token nunca era salvo e o retorno automático depois do login não
+  // funcionava (bug real encontrado em teste manual).
   useEffect(() => {
-    if (state === "ready" && !isLoadingUser && !user && token) {
-      savePendingInvite("join", token);
-    }
-  }, [state, isLoadingUser, user, token]);
+    if (token) savePendingInvite("join", token);
+  }, [token]);
+
+  useEffect(() => {
+    if (!isLoadingUser && user) takePendingInvite();
+  }, [isLoadingUser, user]);
 
   async function handleAccept() {
     if (!user) {

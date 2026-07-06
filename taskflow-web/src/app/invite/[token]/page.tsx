@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { apiClient } from "@/lib/api/axios";
 import { getErrorMessage } from "@/lib/utils";
-import { savePendingInvite } from "@/lib/pendingInvite";
+import { savePendingInvite, takePendingInvite } from "@/lib/pendingInvite";
 import { Zap, Loader2, CheckCircle, XCircle } from "lucide-react";
 import Link from "next/link";
 
@@ -39,16 +39,24 @@ export default function InvitePage() {
       });
   }, [token]);
 
-  // Sem conta, o convite some de vista assim que a pessoa sai desta
-  // página pra se cadastrar — cadastro exige verificação de e-mail antes
+  // Salva assim que a página monta, sem esperar a checagem assíncrona
+  // de "está logado?" terminar — se a pessoa clicar em "Entrar com
+  // conta existente"/"Criar nova conta" antes dessa checagem resolver
+  // (ela é rápida o bastante pra isso acontecer de verdade), o token
+  // nunca era salvo e o retorno automático depois do login não
+  // funcionava. Cadastro sem conta exige verificação de e-mail antes
   // do primeiro login, então são no mínimo 3 navegações de página até
-  // voltar aqui. Guarda o token agora pro login (após cadastro+
-  // verificação) conseguir voltar e aceitar sozinho.
+  // voltar aqui — salvar cedo garante que sobrevive a todas.
   useEffect(() => {
-    if (state === "ready" && !isLoadingUser && !user && token) {
-      savePendingInvite("invite", token);
-    }
-  }, [state, isLoadingUser, user, token]);
+    if (token) savePendingInvite("invite", token);
+  }, [token]);
+
+  // Se a checagem terminar e a pessoa já estava logada o tempo todo,
+  // não precisa do valor salvo — descarta pra não sequestrar um login
+  // futuro sem relação nenhuma com este convite.
+  useEffect(() => {
+    if (!isLoadingUser && user) takePendingInvite();
+  }, [isLoadingUser, user]);
 
   async function handleAccept() {
     if (!user) {

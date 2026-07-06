@@ -49,12 +49,12 @@ export default function OnboardingPage() {
   const joinForm = useForm<JoinForm>();
 
   function handleJoin(data: JoinForm) {
-    const token = extractInviteToken(data.link);
-    if (!token) {
+    const parsed = extractInviteToken(data.link);
+    if (!parsed) {
       joinForm.setError("link", { message: "Cole o link do e-mail de convite ou o código recebido" });
       return;
     }
-    router.push(`/invite/${token}`);
+    router.push(`/${parsed.kind}/${parsed.token}`);
   }
 
   // Onboarding não tinha nenhuma saída — quem caísse aqui por engano (ou
