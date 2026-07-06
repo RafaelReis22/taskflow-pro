@@ -4,6 +4,7 @@ import com.taskflowpro.task.domain.entity.Task;
 import com.taskflowpro.task.domain.enums.TaskStatus;
 import org.springframework.data.domain.Pageable;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -19,4 +20,5 @@ public interface TaskRepositoryPort {
     void softDelete(UUID id, UUID deletedBy);
     List<Task> findAssignedToUserInOrganization(
         UUID orgId, UUID userId, List<TaskStatus> statuses, Pageable pageable);
+    List<Task> findAllInOrganizationWithDueDateBetween(UUID orgId, LocalDate start, LocalDate end);
 }

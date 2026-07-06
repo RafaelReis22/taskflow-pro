@@ -8,6 +8,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -62,5 +63,11 @@ public class TaskRepositoryAdapter implements TaskRepositoryPort {
     public List<Task> findAssignedToUserInOrganization(
             UUID orgId, UUID userId, List<TaskStatus> statuses, Pageable pageable) {
         return jpa.findAssignedToUserInOrganization(orgId, userId, statuses, pageable);
+    }
+
+    @Override
+    public List<Task> findAllInOrganizationWithDueDateBetween(
+            UUID orgId, LocalDate start, LocalDate end) {
+        return jpa.findAllInOrganizationWithDueDateBetween(orgId, start, end);
     }
 }

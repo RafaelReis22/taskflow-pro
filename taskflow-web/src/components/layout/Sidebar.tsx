@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   FolderKanban,
+  CalendarDays,
   Bell,
   Settings,
   Webhook,
@@ -32,6 +33,7 @@ import { useRouter } from "next/navigation";
 const navItems = [
   { href: "/dashboard", icon: LayoutDashboard, label: "Início", exact: true },
   { href: "/dashboard/projects", icon: FolderKanban, label: "Projetos" },
+  { href: "/dashboard/calendar", icon: CalendarDays, label: "Calendário" },
   { href: "/dashboard/notifications", icon: Bell, label: "Notificações", badge: true },
   { href: "/dashboard/members", icon: Users, label: "Membros" },
   { href: "/dashboard/settings", icon: Settings, label: "Configurações" },

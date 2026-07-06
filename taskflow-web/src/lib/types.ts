@@ -72,6 +72,18 @@ export interface Task {
   assignee: Pick<User, "id" | "name" | "avatarUrl"> | null;
 }
 
+export interface CalendarTask {
+  id: string;
+  title: string;
+  status: TaskStatus;
+  priority: TaskPriority;
+  dueDate: string;
+  projectId: string;
+  projectName: string;
+  assigneeId: string | null;
+  assigneeName: string | null;
+}
+
 export interface Comment {
   id: string;
   content: string;

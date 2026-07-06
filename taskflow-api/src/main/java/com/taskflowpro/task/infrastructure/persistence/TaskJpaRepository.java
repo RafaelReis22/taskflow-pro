@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -51,4 +52,11 @@ public interface TaskJpaRepository extends JpaRepository<Task, UUID> {
     @Modifying
     @Query("UPDATE Task t SET t.deletedAt = :now, t.deletedBy = :deletedBy WHERE t.id = :id")
     void softDelete(@Param("id") UUID id, @Param("deletedBy") UUID deletedBy, @Param("now") Instant now);
+
+    @Query("SELECT t FROM Task t LEFT JOIN FETCH t.assignee"
+        + " WHERE t.dueDate BETWEEN :start AND :end AND t.deletedAt IS NULL"
+        + " AND t.projectId IN (SELECT p.id FROM Project p WHERE p.organizationId = :orgId AND p.deletedAt IS NULL)"
+        + " ORDER BY t.dueDate ASC")
+    List<Task> findAllInOrganizationWithDueDateBetween(
+        @Param("orgId") UUID orgId, @Param("start") LocalDate start, @Param("end") LocalDate end);
 }
