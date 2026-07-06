@@ -94,6 +94,31 @@ class NfseServiceTest {
 
             verify(repository, never()).save(any());
         }
+
+        @Test
+        @DisplayName("deve salvar emissão com status ERROR quando a chamada HTTP falha")
+        void deveSalvarErrorQuandoChamadaHttpFalha() {
+            // Habilitado com credenciais preenchidas, mas apontando para uma porta
+            // local sem servidor — força uma exceção de conexão recusada e exercita
+            // o branch de tratamento de erro sem depender de rede externa.
+            configureService(true, "token-fake");
+            ReflectionTestUtils.setField(nfseService, "prestadorCnpj", "12345678000100");
+            ReflectionTestUtils.setField(nfseService, "prestadorInscricaoMunicipal", "12345");
+            ReflectionTestUtils.setField(nfseService, "baseUrl", "http://127.0.0.1:1");
+            UUID orgId = UUID.randomUUID();
+
+            when(repository.existsByStripeInvoiceId("inv_http_error")).thenReturn(false);
+            when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            nfseService.emitirNfse(orgId, "inv_http_error", 9900L, "12.345.678/0001-95", "Cliente Teste");
+
+            ArgumentCaptor<NfseEmission> captor = ArgumentCaptor.forClass(NfseEmission.class);
+            verify(repository, times(2)).save(captor.capture());
+
+            NfseEmission last = captor.getAllValues().get(1);
+            assertThat(last.getStatus()).isEqualTo("ERROR");
+            assertThat(last.getErrorMessage()).isNotBlank();
+        }
     }
 
     @Nested
