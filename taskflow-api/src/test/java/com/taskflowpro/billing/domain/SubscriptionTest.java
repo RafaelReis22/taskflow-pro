@@ -89,4 +89,31 @@ class SubscriptionTest {
             assertThat(atualizada.getOrganizationId()).isEqualTo(original.getOrganizationId());
         }
     }
+
+    @Nested
+    @DisplayName("withCanceledAt")
+    class WithCanceledAt {
+
+        @Test
+        @DisplayName("deve criar nova instância preservando os demais campos e definindo canceledAt")
+        void deveCriarComCanceledAtPreservandoDemaisCampos() {
+            Subscription original = Subscription.builder()
+                    .organizationId(UUID.randomUUID())
+                    .plan(PlanTier.PRO)
+                    .status(SubscriptionStatus.ACTIVE)
+                    .stripeCustomerId("cus_789")
+                    .stripeSubscriptionId("sub_789")
+                    .build();
+            Instant canceladoEm = Instant.now();
+
+            Subscription atualizada = original.withCanceledAt(canceladoEm);
+
+            assertThat(atualizada.getCanceledAt()).isEqualTo(canceladoEm);
+            assertThat(atualizada.getPlan()).isEqualTo(PlanTier.PRO);
+            assertThat(atualizada.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
+            assertThat(atualizada.getStripeCustomerId()).isEqualTo("cus_789");
+            assertThat(atualizada.getStripeSubscriptionId()).isEqualTo("sub_789");
+            assertThat(atualizada.getOrganizationId()).isEqualTo(original.getOrganizationId());
+        }
+    }
 }

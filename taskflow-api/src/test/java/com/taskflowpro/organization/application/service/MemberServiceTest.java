@@ -120,6 +120,195 @@ class MemberServiceTest {
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("OWNER");
         }
+
+        @Test
+        @DisplayName("deve lançar exceção quando usuário já é membro")
+        void deveLancarExcecaoQuandoJaEhMembro() {
+            UUID orgId = UUID.randomUUID();
+            UUID adminId = UUID.randomUUID();
+            UUID newUserId = UUID.randomUUID();
+            Organization org = org(orgId, UUID.randomUUID(), 10);
+            OrganizationMember admin = memberOf(org, adminId, OrganizationMemberRole.ADMIN);
+
+            when(organizationRepository.findById(orgId)).thenReturn(Optional.of(org));
+            when(memberRepository.findByOrganizationIdAndUserId(orgId, adminId))
+                .thenReturn(Optional.of(admin));
+            when(memberRepository.existsByOrganizationIdAndUserId(orgId, newUserId))
+                .thenReturn(true);
+
+            assertThatThrownBy(() ->
+                service.addMember(orgId, newUserId, OrganizationMemberRole.MEMBER, adminId))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("já é membro");
+        }
+
+        @Test
+        @DisplayName("deve permitir adicionar membro sem limite quando maxMembers é ilimitado")
+        void devePermitirAdicionarQuandoIlimitado() {
+            UUID orgId = UUID.randomUUID();
+            UUID adminId = UUID.randomUUID();
+            UUID newUserId = UUID.randomUUID();
+            Organization org = org(orgId, UUID.randomUUID(), -1);
+            User newUser = user(newUserId);
+            OrganizationMember admin = memberOf(org, adminId, OrganizationMemberRole.ADMIN);
+
+            when(organizationRepository.findById(orgId)).thenReturn(Optional.of(org));
+            when(memberRepository.findByOrganizationIdAndUserId(orgId, adminId))
+                .thenReturn(Optional.of(admin));
+            when(memberRepository.existsByOrganizationIdAndUserId(orgId, newUserId))
+                .thenReturn(false);
+            when(memberRepository.countByOrganizationId(orgId)).thenReturn(1000);
+            when(userRepository.findById(newUserId)).thenReturn(Optional.of(newUser));
+            when(memberRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            OrganizationMemberResponse response =
+                service.addMember(orgId, newUserId, OrganizationMemberRole.MEMBER, adminId);
+
+            assertThat(response.role()).isEqualTo(OrganizationMemberRole.MEMBER);
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção quando organização não existe")
+        void deveLancarExcecaoQuandoOrganizacaoNaoExiste() {
+            UUID orgId = UUID.randomUUID();
+            UUID adminId = UUID.randomUUID();
+            UUID newUserId = UUID.randomUUID();
+
+            when(organizationRepository.findById(orgId)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() ->
+                service.addMember(orgId, newUserId, OrganizationMemberRole.MEMBER, adminId))
+                .isInstanceOf(ResourceNotFoundException.class);
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção quando requisitante não tem permissão para gerenciar membros")
+        void deveLancarExcecaoSemPermissao() {
+            UUID orgId = UUID.randomUUID();
+            UUID requesterId = UUID.randomUUID();
+            UUID newUserId = UUID.randomUUID();
+            Organization org = org(orgId, UUID.randomUUID(), 10);
+            OrganizationMember viewer = memberOf(org, requesterId, OrganizationMemberRole.VIEWER);
+
+            when(organizationRepository.findById(orgId)).thenReturn(Optional.of(org));
+            when(memberRepository.findByOrganizationIdAndUserId(orgId, requesterId))
+                .thenReturn(Optional.of(viewer));
+
+            assertThatThrownBy(() ->
+                service.addMember(orgId, newUserId, OrganizationMemberRole.MEMBER, requesterId))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("Permissão insuficiente");
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção quando usuário alvo não existe")
+        void deveLancarExcecaoQuandoUsuarioAlvoNaoExiste() {
+            UUID orgId = UUID.randomUUID();
+            UUID adminId = UUID.randomUUID();
+            UUID newUserId = UUID.randomUUID();
+            Organization org = org(orgId, UUID.randomUUID(), 10);
+            OrganizationMember admin = memberOf(org, adminId, OrganizationMemberRole.ADMIN);
+
+            when(organizationRepository.findById(orgId)).thenReturn(Optional.of(org));
+            when(memberRepository.findByOrganizationIdAndUserId(orgId, adminId))
+                .thenReturn(Optional.of(admin));
+            when(memberRepository.existsByOrganizationIdAndUserId(orgId, newUserId))
+                .thenReturn(false);
+            when(memberRepository.countByOrganizationId(orgId)).thenReturn(1);
+            when(userRepository.findById(newUserId)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() ->
+                service.addMember(orgId, newUserId, OrganizationMemberRole.MEMBER, adminId))
+                .isInstanceOf(ResourceNotFoundException.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("updateRole()")
+    class UpdateRole {
+
+        @Test
+        @DisplayName("deve atualizar papel do membro quando admin faz a requisição")
+        void deveAtualizarPapelDoMembro() {
+            UUID orgId = UUID.randomUUID();
+            UUID adminId = UUID.randomUUID();
+            UUID targetId = UUID.randomUUID();
+            Organization org = org(orgId, UUID.randomUUID(), 10);
+            OrganizationMember admin = memberOf(org, adminId, OrganizationMemberRole.ADMIN);
+            OrganizationMember target = memberOf(org, targetId, OrganizationMemberRole.MEMBER);
+
+            when(memberRepository.findByOrganizationIdAndUserId(orgId, adminId))
+                .thenReturn(Optional.of(admin));
+            when(memberRepository.findByOrganizationIdAndUserId(orgId, targetId))
+                .thenReturn(Optional.of(target));
+
+            OrganizationMemberResponse response = service.updateRole(
+                orgId, targetId, new UpdateMemberRoleRequest(OrganizationMemberRole.ADMIN), adminId);
+
+            assertThat(response.role()).isEqualTo(OrganizationMemberRole.ADMIN);
+            verify(memberRepository).updateRole(orgId, targetId, OrganizationMemberRole.ADMIN);
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção ao tentar alterar papel do proprietário")
+        void deveLancarExcecaoAoAlterarPapelDoProprietario() {
+            UUID orgId = UUID.randomUUID();
+            UUID adminId = UUID.randomUUID();
+            UUID ownerId = UUID.randomUUID();
+            Organization org = org(orgId, ownerId, 10);
+            OrganizationMember admin = memberOf(org, adminId, OrganizationMemberRole.ADMIN);
+            OrganizationMember owner = memberOf(org, ownerId, OrganizationMemberRole.OWNER);
+
+            when(memberRepository.findByOrganizationIdAndUserId(orgId, adminId))
+                .thenReturn(Optional.of(admin));
+            when(memberRepository.findByOrganizationIdAndUserId(orgId, ownerId))
+                .thenReturn(Optional.of(owner));
+
+            assertThatThrownBy(() -> service.updateRole(
+                orgId, ownerId, new UpdateMemberRoleRequest(OrganizationMemberRole.MEMBER), adminId))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("proprietário não pode ser alterado");
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção ao tentar definir novo papel como OWNER")
+        void deveLancarExcecaoAoDefinirNovoPapelComoOwner() {
+            UUID orgId = UUID.randomUUID();
+            UUID adminId = UUID.randomUUID();
+            UUID targetId = UUID.randomUUID();
+            Organization org = org(orgId, UUID.randomUUID(), 10);
+            OrganizationMember admin = memberOf(org, adminId, OrganizationMemberRole.ADMIN);
+            OrganizationMember target = memberOf(org, targetId, OrganizationMemberRole.MEMBER);
+
+            when(memberRepository.findByOrganizationIdAndUserId(orgId, adminId))
+                .thenReturn(Optional.of(admin));
+            when(memberRepository.findByOrganizationIdAndUserId(orgId, targetId))
+                .thenReturn(Optional.of(target));
+
+            assertThatThrownBy(() -> service.updateRole(
+                orgId, targetId, new UpdateMemberRoleRequest(OrganizationMemberRole.OWNER), adminId))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("transferência de ownership");
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção quando membro alvo não é encontrado")
+        void deveLancarExcecaoQuandoMembroAlvoNaoEncontrado() {
+            UUID orgId = UUID.randomUUID();
+            UUID adminId = UUID.randomUUID();
+            UUID targetId = UUID.randomUUID();
+            Organization org = org(orgId, UUID.randomUUID(), 10);
+            OrganizationMember admin = memberOf(org, adminId, OrganizationMemberRole.ADMIN);
+
+            when(memberRepository.findByOrganizationIdAndUserId(orgId, adminId))
+                .thenReturn(Optional.of(admin));
+            when(memberRepository.findByOrganizationIdAndUserId(orgId, targetId))
+                .thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> service.updateRole(
+                orgId, targetId, new UpdateMemberRoleRequest(OrganizationMemberRole.ADMIN), adminId))
+                .isInstanceOf(ResourceNotFoundException.class);
+        }
     }
 
     @Nested
@@ -167,6 +356,40 @@ class MemberServiceTest {
 
             verify(memberRepository, never()).delete(any());
         }
+
+        @Test
+        @DisplayName("deve lançar exceção quando requisitante tenta se autoremover")
+        void deveLancarExcecaoAoAutoremover() {
+            UUID orgId = UUID.randomUUID();
+            UUID adminId = UUID.randomUUID();
+            Organization org = org(orgId, UUID.randomUUID(), 5);
+            OrganizationMember admin = memberOf(org, adminId, OrganizationMemberRole.ADMIN);
+
+            when(memberRepository.findByOrganizationIdAndUserId(orgId, adminId))
+                .thenReturn(Optional.of(admin));
+
+            assertThatThrownBy(() -> service.removeMember(orgId, adminId, adminId))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("endpoint de saída");
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção quando membro alvo não é encontrado")
+        void deveLancarExcecaoQuandoMembroNaoEncontrado() {
+            UUID orgId = UUID.randomUUID();
+            UUID adminId = UUID.randomUUID();
+            UUID targetId = UUID.randomUUID();
+            Organization org = org(orgId, UUID.randomUUID(), 5);
+            OrganizationMember admin = memberOf(org, adminId, OrganizationMemberRole.ADMIN);
+
+            when(memberRepository.findByOrganizationIdAndUserId(orgId, adminId))
+                .thenReturn(Optional.of(admin));
+            when(memberRepository.findByOrganizationIdAndUserId(orgId, targetId))
+                .thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> service.removeMember(orgId, targetId, adminId))
+                .isInstanceOf(ResourceNotFoundException.class);
+        }
     }
 
     @Nested
@@ -201,6 +424,22 @@ class MemberServiceTest {
             assertThatThrownBy(() -> service.leaveOrganization(orgId, userId))
                 .isInstanceOf(ResourceNotFoundException.class);
         }
+
+        @Test
+        @DisplayName("deve remover membro comum que decide sair da organização")
+        void deveRemoverMembroComumQueSai() {
+            UUID orgId = UUID.randomUUID();
+            UUID userId = UUID.randomUUID();
+            Organization org = org(orgId, UUID.randomUUID(), 5);
+            OrganizationMember member = memberOf(org, userId, OrganizationMemberRole.MEMBER);
+
+            when(memberRepository.findByOrganizationIdAndUserId(orgId, userId))
+                .thenReturn(Optional.of(member));
+
+            service.leaveOrganization(orgId, userId);
+
+            verify(memberRepository).delete(member);
+        }
     }
 
     @Nested
@@ -221,6 +460,19 @@ class MemberServiceTest {
             List<OrganizationMemberResponse> result = service.listMembers(orgId, userId);
 
             assertThat(result).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção quando requisitante não é membro da organização")
+        void deveLancarExcecaoQuandoRequisitanteNaoEhMembro() {
+            UUID orgId = UUID.randomUUID();
+            UUID userId = UUID.randomUUID();
+
+            when(memberRepository.existsByOrganizationIdAndUserId(orgId, userId)).thenReturn(false);
+
+            assertThatThrownBy(() -> service.listMembers(orgId, userId))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("Acesso negado");
         }
     }
 

@@ -1,5 +1,6 @@
 package com.taskflowpro.user.application.service;
 
+import com.taskflowpro.attachment.application.port.out.AttachmentStoragePort;
 import com.taskflowpro.shared.exception.BusinessException;
 import com.taskflowpro.shared.exception.ResourceNotFoundException;
 import com.taskflowpro.user.application.dto.request.ChangePasswordRequest;
@@ -14,8 +15,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -23,6 +27,9 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -32,6 +39,9 @@ class UserProfileServiceTest {
 
     @Mock
     private UserRepositoryPort userRepository;
+
+    @Mock
+    private AttachmentStoragePort storagePort;
 
     @Mock
     private PasswordEncoder passwordEncoder;
@@ -166,6 +176,185 @@ class UserProfileServiceTest {
                 new ChangePasswordRequest("qualquer", "novaSenha")))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("OAuth");
+        }
+    }
+
+    @Nested
+    @DisplayName("updateAvatar")
+    class UpdateAvatar {
+
+        @Test
+        @DisplayName("armazena a nova foto, atualiza o usuário e remove a foto anterior")
+        void deveArmazenarNovaFotoERemoverAnterior() {
+            UUID userId = UUID.randomUUID();
+            User user = User.builder().id(userId).email("user@test.com")
+                .avatarUrl("avatars/old/antiga.png").createdAt(Instant.now()).build();
+            MockMultipartFile file = new MockMultipartFile(
+                "file", "foto.png", "image/png", "conteudo".getBytes());
+
+            when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+            when(storagePort.store(anyString(), any(), anyLong(), anyString()))
+                .thenReturn("avatars/" + userId + "/nova.png");
+            when(userRepository.save(any())).thenReturn(user);
+
+            userProfileService.updateAvatar(userId, file);
+
+            assertThat(user.getAvatarUrl()).contains(".png");
+            verify(storagePort).delete("avatars/old/antiga.png");
+        }
+
+        @Test
+        @DisplayName("não remove foto anterior quando usuário não tinha foto")
+        void naoDeveRemoverFotoQuandoNaoHaviaAnterior() {
+            UUID userId = UUID.randomUUID();
+            User user = User.builder().id(userId).email("user@test.com").createdAt(Instant.now()).build();
+            MockMultipartFile file = new MockMultipartFile(
+                "file", "foto.jpg", "image/jpeg", "conteudo".getBytes());
+
+            when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+            when(storagePort.store(anyString(), any(), anyLong(), anyString()))
+                .thenReturn("avatars/" + userId + "/nova.jpg");
+            when(userRepository.save(any())).thenReturn(user);
+
+            userProfileService.updateAvatar(userId, file);
+
+            verify(storagePort, never()).delete(any());
+        }
+
+        @Test
+        @DisplayName("rejeita arquivo vazio")
+        void deveRejeitarArquivoVazio() {
+            UUID userId = UUID.randomUUID();
+            User user = User.builder().id(userId).email("user@test.com").createdAt(Instant.now()).build();
+            MockMultipartFile file = new MockMultipartFile("file", "vazio.png", "image/png", new byte[0]);
+
+            when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+
+            assertThatThrownBy(() -> userProfileService.updateAvatar(userId, file))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("vazio");
+        }
+
+        @Test
+        @DisplayName("rejeita arquivo maior que o limite de 5MB")
+        void deveRejeitarArquivoMuitoGrande() {
+            UUID userId = UUID.randomUUID();
+            User user = User.builder().id(userId).email("user@test.com").createdAt(Instant.now()).build();
+            byte[] conteudoGrande = new byte[6 * 1024 * 1024];
+            MockMultipartFile file = new MockMultipartFile(
+                "file", "grande.png", "image/png", conteudoGrande);
+
+            when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+
+            assertThatThrownBy(() -> userProfileService.updateAvatar(userId, file))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("5 MB");
+        }
+
+        @Test
+        @DisplayName("rejeita formato de arquivo não suportado")
+        void deveRejeitarFormatoNaoSuportado() {
+            UUID userId = UUID.randomUUID();
+            User user = User.builder().id(userId).email("user@test.com").createdAt(Instant.now()).build();
+            MockMultipartFile file = new MockMultipartFile(
+                "file", "documento.pdf", "application/pdf", "conteudo".getBytes());
+
+            when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+
+            assertThatThrownBy(() -> userProfileService.updateAvatar(userId, file))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("Formato não suportado");
+        }
+    }
+
+    @Nested
+    @DisplayName("getAvatarStream")
+    class GetAvatarStream {
+
+        @Test
+        @DisplayName("retorna o stream e o mime type inferido pela extensão")
+        void deveRetornarStreamEMimeType() {
+            UUID userId = UUID.randomUUID();
+            User user = User.builder().id(userId).email("user@test.com")
+                .avatarUrl("avatars/" + userId + "/foto.webp").createdAt(Instant.now()).build();
+            InputStream stream = new ByteArrayInputStream("dados".getBytes());
+
+            when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+            when(storagePort.retrieve("avatars/" + userId + "/foto.webp")).thenReturn(stream);
+
+            UserProfileService.AvatarContent content = userProfileService.getAvatarStream(userId);
+
+            assertThat(content.mimeType()).isEqualTo("image/webp");
+            assertThat(content.stream()).isSameAs(stream);
+        }
+
+        @Test
+        @DisplayName("infere image/png a partir da extensão .png")
+        void deveInferirImagePng() {
+            UUID userId = UUID.randomUUID();
+            User user = User.builder().id(userId).email("user@test.com")
+                .avatarUrl("avatars/" + userId + "/foto.png").createdAt(Instant.now()).build();
+            when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+            when(storagePort.retrieve(any())).thenReturn(new ByteArrayInputStream(new byte[0]));
+
+            UserProfileService.AvatarContent content = userProfileService.getAvatarStream(userId);
+
+            assertThat(content.mimeType()).isEqualTo("image/png");
+        }
+
+        @Test
+        @DisplayName("infere image/jpeg a partir da extensão .jpg")
+        void deveInferirImageJpeg() {
+            UUID userId = UUID.randomUUID();
+            User user = User.builder().id(userId).email("user@test.com")
+                .avatarUrl("avatars/" + userId + "/foto.jpg").createdAt(Instant.now()).build();
+            when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+            when(storagePort.retrieve(any())).thenReturn(new ByteArrayInputStream(new byte[0]));
+
+            UserProfileService.AvatarContent content = userProfileService.getAvatarStream(userId);
+
+            assertThat(content.mimeType()).isEqualTo("image/jpeg");
+        }
+
+        @Test
+        @DisplayName("infere image/gif a partir da extensão .gif")
+        void deveInferirImageGif() {
+            UUID userId = UUID.randomUUID();
+            User user = User.builder().id(userId).email("user@test.com")
+                .avatarUrl("avatars/" + userId + "/foto.gif").createdAt(Instant.now()).build();
+            when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+            when(storagePort.retrieve(any())).thenReturn(new ByteArrayInputStream(new byte[0]));
+
+            UserProfileService.AvatarContent content = userProfileService.getAvatarStream(userId);
+
+            assertThat(content.mimeType()).isEqualTo("image/gif");
+        }
+
+        @Test
+        @DisplayName("retorna octet-stream quando a extensão é desconhecida")
+        void deveRetornarOctetStreamParaExtensaoDesconhecida() {
+            UUID userId = UUID.randomUUID();
+            User user = User.builder().id(userId).email("user@test.com")
+                .avatarUrl("avatars/" + userId + "/arquivo.bin").createdAt(Instant.now()).build();
+
+            when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+            when(storagePort.retrieve(any())).thenReturn(new ByteArrayInputStream(new byte[0]));
+
+            UserProfileService.AvatarContent content = userProfileService.getAvatarStream(userId);
+
+            assertThat(content.mimeType()).isEqualTo("application/octet-stream");
+        }
+
+        @Test
+        @DisplayName("lança exceção quando o usuário não tem foto de perfil")
+        void deveLancarExcecaoSemFotoDePerfil() {
+            UUID userId = UUID.randomUUID();
+            User user = User.builder().id(userId).email("user@test.com").createdAt(Instant.now()).build();
+
+            when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+
+            assertThatThrownBy(() -> userProfileService.getAvatarStream(userId))
+                .isInstanceOf(ResourceNotFoundException.class);
         }
     }
 }

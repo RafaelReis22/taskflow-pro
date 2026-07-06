@@ -232,6 +232,45 @@ class AuthServiceTest {
             verify(userRepository).save(captor.capture());
             assertThat(captor.getValue().getLockedUntil()).isNotNull();
         }
+
+        @Test
+        @DisplayName("deve lançar exceção quando conta está suspensa")
+        void deveLancarExcecaoContaSuspensa() {
+            User user = User.builder()
+                .id(UUID.randomUUID())
+                .email("joao@example.com")
+                .emailNormalized("joao@example.com")
+                .passwordHash("hash")
+                .firstName("João")
+                .lastName("Silva")
+                .status(UserStatus.SUSPENDED)
+                .emailVerifiedAt(Instant.now().minus(1, ChronoUnit.DAYS))
+                .build();
+            when(userRepository.findByEmailNormalized(anyString())).thenReturn(Optional.of(user));
+            when(passwordEncoder.matches(anyString(), anyString())).thenReturn(true);
+
+            assertThatThrownBy(() -> authService.login(
+                new LoginRequest("joao@example.com", "Senha@123"), "127.0.0.1"))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("Conta inativa ou suspensa");
+        }
+
+        @Test
+        @DisplayName("deve zerar tentativas de login falhas anteriores ao autenticar com sucesso")
+        void deveZerarTentativasFalhasAoAutenticar() {
+            User user = activeUser();
+            user.setFailedLoginAttempts(3);
+            when(userRepository.findByEmailNormalized(anyString())).thenReturn(Optional.of(user));
+            when(passwordEncoder.matches(anyString(), anyString())).thenReturn(true);
+            when(userRepository.save(any())).thenReturn(user);
+
+            authService.login(new LoginRequest("joao@example.com", "Senha@123"), "127.0.0.1");
+
+            ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
+            verify(userRepository).save(captor.capture());
+            assertThat(captor.getValue().getFailedLoginAttempts()).isZero();
+            assertThat(captor.getValue().getLockedUntil()).isNull();
+        }
     }
 
     @Nested
@@ -378,6 +417,77 @@ class AuthServiceTest {
                 new ResetPasswordRequest("invalido", "NovaSenha@456"), "127.0.0.1"))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("Token inválido");
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção para token de reset já expirado")
+        void deveLancarExcecaoTokenResetExpirado() {
+            User user = activeUser();
+            String plainToken = "reset-token-expirado";
+            String tokenHash = com.taskflowpro.shared.security.util.TokenHashUtils.hash(plainToken);
+            PasswordResetToken tokenExpirado = PasswordResetToken.builder()
+                .id(UUID.randomUUID())
+                .user(user)
+                .tokenHash(tokenHash)
+                .expiresAt(Instant.now().minus(1, ChronoUnit.HOURS))
+                .build();
+            when(passwordResetTokenPort.findByTokenHash(tokenHash))
+                .thenReturn(Optional.of(tokenExpirado));
+
+            assertThatThrownBy(() -> authService.resetPassword(
+                new ResetPasswordRequest(plainToken, "NovaSenha@456"), "127.0.0.1"))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("Token expirado ou já utilizado");
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção para token de reset já utilizado")
+        void deveLancarExcecaoTokenResetJaUtilizado() {
+            User user = activeUser();
+            String plainToken = "reset-token-usado";
+            String tokenHash = com.taskflowpro.shared.security.util.TokenHashUtils.hash(plainToken);
+            PasswordResetToken tokenUsado = PasswordResetToken.builder()
+                .id(UUID.randomUUID())
+                .user(user)
+                .tokenHash(tokenHash)
+                .expiresAt(Instant.now().plus(1, ChronoUnit.HOURS))
+                .usedAt(Instant.now().minus(5, ChronoUnit.MINUTES))
+                .build();
+            when(passwordResetTokenPort.findByTokenHash(tokenHash))
+                .thenReturn(Optional.of(tokenUsado));
+
+            assertThatThrownBy(() -> authService.resetPassword(
+                new ResetPasswordRequest(plainToken, "NovaSenha@456"), "127.0.0.1"))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("Token expirado ou já utilizado");
+        }
+    }
+
+    @Nested
+    @DisplayName("getUserInfo()")
+    class GetUserInfo {
+
+        @Test
+        @DisplayName("deve retornar informações do usuário autenticado")
+        void deveRetornarInformacoesDoUsuario() {
+            User user = activeUser();
+            when(userRepository.findById(user.getId())).thenReturn(Optional.of(user));
+
+            AuthResponse response = authService.getUserInfo(user.getId().toString());
+
+            assertThat(response.id()).isEqualTo(user.getId());
+            assertThat(response.email()).isEqualTo("joao@example.com");
+            assertThat(response.firstName()).isEqualTo("João");
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção quando usuário não é encontrado")
+        void deveLancarExcecaoQuandoUsuarioNaoEncontrado() {
+            UUID userId = UUID.randomUUID();
+            when(userRepository.findById(userId)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> authService.getUserInfo(userId.toString()))
+                .isInstanceOf(com.taskflowpro.shared.exception.ResourceNotFoundException.class);
         }
     }
 

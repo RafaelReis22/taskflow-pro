@@ -160,6 +160,171 @@ class ProjectServiceTest {
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("não é membro");
         }
+
+        @Test
+        @DisplayName("deve lançar exceção quando organização não existe")
+        void deveLancarExcecaoOrganizacaoNaoExiste() {
+            UUID orgId = UUID.randomUUID();
+            UUID userId = UUID.randomUUID();
+            when(organizationRepository.findById(orgId)).thenReturn(Optional.empty());
+
+            CreateProjectRequest request = new CreateProjectRequest("Projeto", "projeto", null, null);
+
+            assertThatThrownBy(() -> service.create(orgId, request, userId))
+                .isInstanceOf(ResourceNotFoundException.class);
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção quando organização está inativa")
+        void deveLancarExcecaoOrganizacaoInativa() {
+            UUID orgId = UUID.randomUUID();
+            UUID ownerId = UUID.randomUUID();
+            Organization org = org(orgId, ownerId, 3);
+            org.setDeletedAt(Instant.now());
+
+            when(organizationRepository.findById(orgId)).thenReturn(Optional.of(org));
+            when(orgMemberRepository.existsByOrganizationIdAndUserId(orgId, ownerId)).thenReturn(true);
+
+            CreateProjectRequest request = new CreateProjectRequest("Projeto", "projeto", null, null);
+
+            assertThatThrownBy(() -> service.create(orgId, request, ownerId))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("Organização inativa");
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção quando usuário criador não é encontrado")
+        void deveLancarExcecaoCriadorNaoEncontrado() {
+            UUID orgId = UUID.randomUUID();
+            UUID ownerId = UUID.randomUUID();
+            Organization org = org(orgId, ownerId, 3);
+
+            when(organizationRepository.findById(orgId)).thenReturn(Optional.of(org));
+            when(orgMemberRepository.existsByOrganizationIdAndUserId(orgId, ownerId)).thenReturn(true);
+            when(projectRepository.findAllByOrganizationId(orgId)).thenReturn(List.of());
+            when(projectRepository.existsByOrganizationIdAndSlug(orgId, "projeto")).thenReturn(false);
+            when(userRepository.findById(ownerId)).thenReturn(Optional.empty());
+
+            CreateProjectRequest request = new CreateProjectRequest("Projeto", "projeto", null, null);
+
+            assertThatThrownBy(() -> service.create(orgId, request, ownerId))
+                .isInstanceOf(ResourceNotFoundException.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("findById()")
+    class FindById {
+
+        @Test
+        @DisplayName("deve retornar projeto quando requisitante é membro da organização")
+        void deveRetornarProjeto() {
+            UUID orgId = UUID.randomUUID();
+            UUID userId = UUID.randomUUID();
+            Project project = project(orgId, UUID.randomUUID());
+
+            when(projectRepository.findById(project.getId())).thenReturn(Optional.of(project));
+            when(orgMemberRepository.existsByOrganizationIdAndUserId(orgId, userId)).thenReturn(true);
+
+            ProjectResponse response = service.findById(orgId, project.getId(), userId);
+
+            assertThat(response.id()).isEqualTo(project.getId());
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção quando projeto não pertence à organização")
+        void deveLancarExcecaoProjetoDeOutraOrganizacao() {
+            UUID orgId = UUID.randomUUID();
+            UUID userId = UUID.randomUUID();
+            Project project = project(UUID.randomUUID(), UUID.randomUUID());
+
+            when(projectRepository.findById(project.getId())).thenReturn(Optional.of(project));
+
+            assertThatThrownBy(() -> service.findById(orgId, project.getId(), userId))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessageContaining("organização");
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção quando projeto privado e requisitante não é membro do projeto")
+        void deveLancarExcecaoProjetoPrivadoSemAcesso() {
+            UUID orgId = UUID.randomUUID();
+            UUID userId = UUID.randomUUID();
+            Project project = Project.builder()
+                .id(UUID.randomUUID()).organizationId(orgId).ownerId(UUID.randomUUID())
+                .name("Privado").slug("privado").status(ProjectStatus.ACTIVE)
+                .visibility(ProjectVisibility.PRIVATE).createdAt(Instant.now()).updatedAt(Instant.now())
+                .build();
+
+            when(projectRepository.findById(project.getId())).thenReturn(Optional.of(project));
+            when(projectMemberRepository.existsByProjectIdAndUserId(project.getId(), userId)).thenReturn(false);
+
+            assertThatThrownBy(() -> service.findById(orgId, project.getId(), userId))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("projeto privado");
+        }
+    }
+
+    @Nested
+    @DisplayName("findBySlug()")
+    class FindBySlug {
+
+        @Test
+        @DisplayName("deve retornar projeto pelo slug quando requisitante tem acesso")
+        void deveRetornarProjetoPeloSlug() {
+            UUID orgId = UUID.randomUUID();
+            UUID userId = UUID.randomUUID();
+            Project project = project(orgId, UUID.randomUUID());
+
+            when(projectRepository.findByOrganizationIdAndSlug(orgId, "projeto-teste"))
+                .thenReturn(Optional.of(project));
+            when(orgMemberRepository.existsByOrganizationIdAndUserId(orgId, userId)).thenReturn(true);
+
+            ProjectResponse response = service.findBySlug(orgId, "projeto-teste", userId);
+
+            assertThat(response.slug()).isEqualTo("projeto-teste");
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção quando slug não é encontrado")
+        void deveLancarExcecaoSlugNaoEncontrado() {
+            UUID orgId = UUID.randomUUID();
+            UUID userId = UUID.randomUUID();
+            when(projectRepository.findByOrganizationIdAndSlug(orgId, "inexistente"))
+                .thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> service.findBySlug(orgId, "inexistente", userId))
+                .isInstanceOf(ResourceNotFoundException.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("findAllByOrganization()")
+    class FindAllByOrganization {
+
+        @Test
+        @DisplayName("deve listar apenas projetos visíveis ao requisitante")
+        void deveListarApenasProjetosVisiveis() {
+            UUID orgId = UUID.randomUUID();
+            UUID userId = UUID.randomUUID();
+            Project publico = project(orgId, UUID.randomUUID());
+            Project privadoSemAcesso = Project.builder()
+                .id(UUID.randomUUID()).organizationId(orgId).ownerId(UUID.randomUUID())
+                .name("Privado").slug("privado").status(ProjectStatus.ACTIVE)
+                .visibility(ProjectVisibility.PRIVATE).createdAt(Instant.now()).updatedAt(Instant.now())
+                .build();
+
+            when(orgMemberRepository.existsByOrganizationIdAndUserId(orgId, userId)).thenReturn(true);
+            when(projectRepository.findAllByOrganizationId(orgId))
+                .thenReturn(List.of(publico, privadoSemAcesso));
+            when(projectMemberRepository.existsByProjectIdAndUserId(privadoSemAcesso.getId(), userId))
+                .thenReturn(false);
+
+            List<ProjectResponse> result = service.findAllByOrganization(orgId, userId);
+
+            assertThat(result).hasSize(1);
+            assertThat(result.get(0).id()).isEqualTo(publico.getId());
+        }
     }
 
     @Nested
@@ -203,6 +368,28 @@ class ProjectServiceTest {
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("Permissão insuficiente");
         }
+
+        @Test
+        @DisplayName("deve atualizar descrição, visibilidade e capa quando informados")
+        void deveAtualizarDescricaoVisibilidadeECapa() {
+            UUID orgId = UUID.randomUUID();
+            UUID managerId = UUID.randomUUID();
+            Project project = project(orgId, managerId);
+            ProjectMember manager = memberOf(project, managerId, ProjectMemberRole.MANAGER);
+
+            when(projectRepository.findById(project.getId())).thenReturn(Optional.of(project));
+            when(projectMemberRepository.findByProjectIdAndUserId(project.getId(), managerId))
+                .thenReturn(Optional.of(manager));
+            when(projectRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            UpdateProjectRequest request = new UpdateProjectRequest(
+                null, "Nova descrição", ProjectVisibility.PRIVATE, "https://cdn/cover.png");
+            service.update(orgId, project.getId(), request, managerId);
+
+            assertThat(project.getDescription()).isEqualTo("Nova descrição");
+            assertThat(project.getVisibility()).isEqualTo(ProjectVisibility.PRIVATE);
+            assertThat(project.getCoverImageUrl()).isEqualTo("https://cdn/cover.png");
+        }
     }
 
     @Nested
@@ -243,6 +430,42 @@ class ProjectServiceTest {
             assertThatThrownBy(() -> service.archive(orgId, project.getId(), managerId))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("já está arquivado");
+        }
+
+        @Test
+        @DisplayName("deve restaurar projeto arquivado")
+        void deveRestaurarProjeto() {
+            UUID orgId = UUID.randomUUID();
+            UUID managerId = UUID.randomUUID();
+            Project project = project(orgId, managerId);
+            project.setStatus(ProjectStatus.ARCHIVED);
+            ProjectMember manager = memberOf(project, managerId, ProjectMemberRole.MANAGER);
+
+            when(projectRepository.findById(project.getId())).thenReturn(Optional.of(project));
+            when(projectMemberRepository.findByProjectIdAndUserId(project.getId(), managerId))
+                .thenReturn(Optional.of(manager));
+            when(projectRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            service.restore(orgId, project.getId(), managerId);
+
+            assertThat(project.getStatus()).isEqualTo(ProjectStatus.ACTIVE);
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção ao restaurar projeto que não está arquivado")
+        void deveLancarExcecaoAoRestaurarNaoArquivado() {
+            UUID orgId = UUID.randomUUID();
+            UUID managerId = UUID.randomUUID();
+            Project project = project(orgId, managerId);
+            ProjectMember manager = memberOf(project, managerId, ProjectMemberRole.MANAGER);
+
+            when(projectRepository.findById(project.getId())).thenReturn(Optional.of(project));
+            when(projectMemberRepository.findByProjectIdAndUserId(project.getId(), managerId))
+                .thenReturn(Optional.of(manager));
+
+            assertThatThrownBy(() -> service.restore(orgId, project.getId(), managerId))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("não está arquivado");
         }
     }
 

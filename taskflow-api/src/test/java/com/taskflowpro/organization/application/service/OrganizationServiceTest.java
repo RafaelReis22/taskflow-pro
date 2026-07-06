@@ -108,6 +108,85 @@ class OrganizationServiceTest {
 
             verify(organizationRepository, never()).save(any());
         }
+
+        @Test
+        @DisplayName("deve lançar exceção quando usuário proprietário não é encontrado")
+        void deveLancarExcecaoUsuarioNaoEncontrado() {
+            UUID ownerId = UUID.randomUUID();
+            CreateOrganizationRequest request =
+                new CreateOrganizationRequest("Empresa", "empresa", null, null);
+
+            when(organizationRepository.existsBySlug("empresa")).thenReturn(false);
+            when(userRepository.findById(ownerId)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> service.create(request, ownerId))
+                .isInstanceOf(ResourceNotFoundException.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("findById()")
+    class FindById {
+
+        @Test
+        @DisplayName("deve retornar organização quando requisitante é membro")
+        void deveRetornarOrganizacao() {
+            UUID orgId = UUID.randomUUID();
+            UUID userId = UUID.randomUUID();
+            Organization org = org(orgId, UUID.randomUUID());
+
+            when(organizationRepository.findById(orgId)).thenReturn(Optional.of(org));
+            when(memberRepository.existsByOrganizationIdAndUserId(orgId, userId)).thenReturn(true);
+
+            OrganizationResponse response = service.findById(orgId, userId);
+
+            assertThat(response.id()).isEqualTo(orgId);
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção quando requisitante não é membro")
+        void deveLancarExcecaoQuandoNaoMembro() {
+            UUID orgId = UUID.randomUUID();
+            UUID userId = UUID.randomUUID();
+            Organization org = org(orgId, UUID.randomUUID());
+
+            when(organizationRepository.findById(orgId)).thenReturn(Optional.of(org));
+            when(memberRepository.existsByOrganizationIdAndUserId(orgId, userId)).thenReturn(false);
+
+            assertThatThrownBy(() -> service.findById(orgId, userId))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("Acesso negado");
+        }
+    }
+
+    @Nested
+    @DisplayName("findBySlug()")
+    class FindBySlug {
+
+        @Test
+        @DisplayName("deve retornar organização pelo slug quando requisitante é membro")
+        void deveRetornarOrganizacaoPeloSlug() {
+            UUID orgId = UUID.randomUUID();
+            UUID userId = UUID.randomUUID();
+            Organization org = org(orgId, UUID.randomUUID());
+
+            when(organizationRepository.findBySlug("empresa-x")).thenReturn(Optional.of(org));
+            when(memberRepository.existsByOrganizationIdAndUserId(orgId, userId)).thenReturn(true);
+
+            OrganizationResponse response = service.findBySlug("empresa-x", userId);
+
+            assertThat(response.id()).isEqualTo(orgId);
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção quando slug não é encontrado")
+        void deveLancarExcecaoSlugNaoEncontrado() {
+            UUID userId = UUID.randomUUID();
+            when(organizationRepository.findBySlug("inexistente")).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> service.findBySlug("inexistente", userId))
+                .isInstanceOf(ResourceNotFoundException.class);
+        }
     }
 
     @Nested
@@ -134,6 +213,27 @@ class OrganizationServiceTest {
         }
 
         @Test
+        @DisplayName("deve atualizar logoUrl e website quando informados")
+        void deveAtualizarLogoEWebsite() {
+            UUID orgId = UUID.randomUUID();
+            UUID adminId = UUID.randomUUID();
+            Organization org = org(orgId, adminId);
+            OrganizationMember admin = member(org, adminId, OrganizationMemberRole.ADMIN);
+
+            when(organizationRepository.findById(orgId)).thenReturn(Optional.of(org));
+            when(memberRepository.findByOrganizationIdAndUserId(orgId, adminId))
+                .thenReturn(Optional.of(admin));
+            when(organizationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            UpdateOrganizationRequest request = new UpdateOrganizationRequest(
+                null, "https://cdn/logo.png", "https://empresa.com");
+            service.update(orgId, request, adminId);
+
+            assertThat(org.getLogoUrl()).isEqualTo("https://cdn/logo.png");
+            assertThat(org.getWebsite()).isEqualTo("https://empresa.com");
+        }
+
+        @Test
         @DisplayName("deve lançar exceção quando requisitante é MEMBER")
         void deveLancarExcecaoSemPermissao() {
             UUID orgId = UUID.randomUUID();
@@ -150,6 +250,23 @@ class OrganizationServiceTest {
             assertThatThrownBy(() -> service.update(orgId, request, memberId))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("Permissão insuficiente");
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção quando requisitante não é membro da organização")
+        void deveLancarExcecaoQuandoRequisitanteNaoEhMembro() {
+            UUID orgId = UUID.randomUUID();
+            UUID userId = UUID.randomUUID();
+            Organization org = org(orgId, UUID.randomUUID());
+
+            when(organizationRepository.findById(orgId)).thenReturn(Optional.of(org));
+            when(memberRepository.findByOrganizationIdAndUserId(orgId, userId)).thenReturn(Optional.empty());
+
+            UpdateOrganizationRequest request = new UpdateOrganizationRequest("Novo Nome", null, null);
+
+            assertThatThrownBy(() -> service.update(orgId, request, userId))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("Acesso negado");
         }
     }
 

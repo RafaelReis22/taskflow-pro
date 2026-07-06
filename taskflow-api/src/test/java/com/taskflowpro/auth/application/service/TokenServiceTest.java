@@ -178,6 +178,22 @@ class TokenServiceTest {
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("expirado");
         }
+
+        @Test
+        @DisplayName("deve lançar exceção quando usuário do token não é mais encontrado")
+        void deveLancarExcecaoQuandoUsuarioNaoEncontrado() {
+            String plainToken = TokenHashUtils.generateToken();
+            String tokenHash = TokenHashUtils.hash(plainToken);
+            User user = buildUser();
+            RefreshToken existingToken = validRefreshToken(user, tokenHash);
+
+            when(refreshTokenPort.findByTokenHash(tokenHash)).thenReturn(Optional.of(existingToken));
+            when(userRepository.findById(user.getId())).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> tokenService.rotateRefreshToken(plainToken, "127.0.0.1"))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("Usuário não encontrado");
+        }
     }
 
     @Nested
@@ -208,6 +224,37 @@ class TokenServiceTest {
         void deveIgnorarTokenNuloNoLogout() {
             tokenService.revokeRefreshToken(null, "127.0.0.1");
             verify(refreshTokenPort, times(0)).findByTokenHash(any());
+        }
+    }
+
+    @Nested
+    @DisplayName("revokeAllUserTokens()")
+    class RevokeAllUserTokens {
+
+        @Test
+        @DisplayName("deve revogar todos os refresh tokens do usuário")
+        void deveRevogarTodosOsTokens() {
+            UUID userId = UUID.randomUUID();
+
+            tokenService.revokeAllUserTokens(userId, "127.0.0.1");
+
+            verify(refreshTokenPort).revokeAllByUserId(userId, "logout");
+        }
+    }
+
+    @Nested
+    @DisplayName("validateAccessToken()")
+    class ValidateAccessToken {
+
+        @Test
+        @DisplayName("delega validação para o JwtTokenProvider")
+        void deveDelegarValidacaoParaOJwtTokenProvider() {
+            io.jsonwebtoken.Claims claims = org.mockito.Mockito.mock(io.jsonwebtoken.Claims.class);
+            when(jwtTokenProvider.validateToken("token-jwt")).thenReturn(claims);
+
+            io.jsonwebtoken.Claims result = tokenService.validateAccessToken("token-jwt");
+
+            assertThat(result).isSameAs(claims);
         }
     }
 

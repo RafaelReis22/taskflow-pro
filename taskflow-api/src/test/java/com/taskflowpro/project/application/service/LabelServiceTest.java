@@ -125,6 +125,145 @@ class LabelServiceTest {
 
             verify(labelRepository, never()).save(any());
         }
+
+        @Test
+        @DisplayName("deve lançar exceção quando projeto não existe")
+        void deveLancarExcecaoProjetoNaoExiste() {
+            UUID orgId = UUID.randomUUID();
+            UUID projectId = UUID.randomUUID();
+            UUID managerId = UUID.randomUUID();
+            when(projectRepository.findById(projectId)).thenReturn(Optional.empty());
+
+            LabelRequest request = new LabelRequest("Feature", null);
+
+            assertThatThrownBy(() -> service.createLabel(orgId, projectId, request, managerId))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessageContaining("Projeto não encontrado");
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção quando projeto não pertence à organização")
+        void deveLancarExcecaoProjetoDeOutraOrganizacao() {
+            UUID orgId = UUID.randomUUID();
+            UUID managerId = UUID.randomUUID();
+            Project project = project(UUID.randomUUID(), managerId);
+            when(projectRepository.findById(project.getId())).thenReturn(Optional.of(project));
+
+            LabelRequest request = new LabelRequest("Feature", null);
+
+            assertThatThrownBy(() -> service.createLabel(orgId, project.getId(), request, managerId))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessageContaining("organização");
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção quando requisitante não é membro do projeto")
+        void deveLancarExcecaoRequisitanteNaoEhMembro() {
+            UUID orgId = UUID.randomUUID();
+            UUID userId = UUID.randomUUID();
+            Project project = project(orgId, UUID.randomUUID());
+            when(projectRepository.findById(project.getId())).thenReturn(Optional.of(project));
+            when(projectMemberRepository.findByProjectIdAndUserId(project.getId(), userId))
+                .thenReturn(Optional.empty());
+
+            LabelRequest request = new LabelRequest("Feature", null);
+
+            assertThatThrownBy(() -> service.createLabel(orgId, project.getId(), request, userId))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("Acesso negado");
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção quando membro não tem papel MANAGER")
+        void deveLancarExcecaoSemPapelManager() {
+            UUID orgId = UUID.randomUUID();
+            UUID userId = UUID.randomUUID();
+            Project project = project(orgId, UUID.randomUUID());
+            ProjectMember member = memberOf(project, userId, ProjectMemberRole.MEMBER);
+            when(projectRepository.findById(project.getId())).thenReturn(Optional.of(project));
+            when(projectMemberRepository.findByProjectIdAndUserId(project.getId(), userId))
+                .thenReturn(Optional.of(member));
+
+            LabelRequest request = new LabelRequest("Feature", null);
+
+            assertThatThrownBy(() -> service.createLabel(orgId, project.getId(), request, userId))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("Permissão insuficiente");
+        }
+    }
+
+    @Nested
+    @DisplayName("updateLabel()")
+    class UpdateLabel {
+
+        @Test
+        @DisplayName("deve atualizar nome e cor da label")
+        void deveAtualizarNomeECor() {
+            UUID orgId = UUID.randomUUID();
+            UUID managerId = UUID.randomUUID();
+            Project project = project(orgId, managerId);
+            ProjectMember manager = memberOf(project, managerId, ProjectMemberRole.MANAGER);
+            Label label = label(project);
+
+            when(projectRepository.findById(project.getId())).thenReturn(Optional.of(project));
+            when(projectMemberRepository.findByProjectIdAndUserId(project.getId(), managerId))
+                .thenReturn(Optional.of(manager));
+            when(labelRepository.findByProjectIdAndId(project.getId(), label.getId()))
+                .thenReturn(Optional.of(label));
+            when(labelRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            LabelRequest request = new LabelRequest("Urgente", "#ff0000");
+            LabelResponse response = service.updateLabel(orgId, project.getId(), label.getId(), request, managerId);
+
+            assertThat(response.name()).isEqualTo("Urgente");
+            assertThat(response.color()).isEqualTo("#ff0000");
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção quando label não é encontrada")
+        void deveLancarExcecaoLabelNaoEncontrada() {
+            UUID orgId = UUID.randomUUID();
+            UUID managerId = UUID.randomUUID();
+            UUID labelId = UUID.randomUUID();
+            Project project = project(orgId, managerId);
+            ProjectMember manager = memberOf(project, managerId, ProjectMemberRole.MANAGER);
+
+            when(projectRepository.findById(project.getId())).thenReturn(Optional.of(project));
+            when(projectMemberRepository.findByProjectIdAndUserId(project.getId(), managerId))
+                .thenReturn(Optional.of(manager));
+            when(labelRepository.findByProjectIdAndId(project.getId(), labelId)).thenReturn(Optional.empty());
+
+            LabelRequest request = new LabelRequest("Urgente", null);
+
+            assertThatThrownBy(() -> service.updateLabel(orgId, project.getId(), labelId, request, managerId))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessageContaining("Label não encontrada");
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção quando novo nome já está em uso por outra label")
+        void deveLancarExcecaoNovoNomeDuplicado() {
+            UUID orgId = UUID.randomUUID();
+            UUID managerId = UUID.randomUUID();
+            Project project = project(orgId, managerId);
+            ProjectMember manager = memberOf(project, managerId, ProjectMemberRole.MANAGER);
+            Label label = label(project);
+
+            when(projectRepository.findById(project.getId())).thenReturn(Optional.of(project));
+            when(projectMemberRepository.findByProjectIdAndUserId(project.getId(), managerId))
+                .thenReturn(Optional.of(manager));
+            when(labelRepository.findByProjectIdAndId(project.getId(), label.getId()))
+                .thenReturn(Optional.of(label));
+            when(labelRepository.existsByProjectIdAndNameIgnoreCase(project.getId(), "Feature"))
+                .thenReturn(true);
+
+            LabelRequest request = new LabelRequest("Feature", null);
+
+            assertThatThrownBy(() ->
+                service.updateLabel(orgId, project.getId(), label.getId(), request, managerId))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("Já existe uma label");
+        }
     }
 
     @Nested
@@ -193,6 +332,22 @@ class LabelServiceTest {
 
             assertThat(result).hasSize(1);
             assertThat(result.get(0).name()).isEqualTo("Bug");
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção quando requisitante não é membro do projeto")
+        void deveLancarExcecaoRequisitanteNaoEhMembro() {
+            UUID orgId = UUID.randomUUID();
+            UUID userId = UUID.randomUUID();
+            Project project = project(orgId, UUID.randomUUID());
+
+            when(projectRepository.findById(project.getId())).thenReturn(Optional.of(project));
+            when(projectMemberRepository.existsByProjectIdAndUserId(project.getId(), userId))
+                .thenReturn(false);
+
+            assertThatThrownBy(() -> service.listLabels(orgId, project.getId(), userId))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("Acesso negado");
         }
     }
 
