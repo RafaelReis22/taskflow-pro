@@ -64,6 +64,7 @@ public class SecurityConfig {
         // código TOTP/backup, checado dentro do controller.
         "/api/v1/auth/mfa/verify",
         "/api/v1/invitations/preview",
+        "/api/v1/join/preview",
         "/actuator/health",
         "/actuator/health/**",
         "/actuator/info",

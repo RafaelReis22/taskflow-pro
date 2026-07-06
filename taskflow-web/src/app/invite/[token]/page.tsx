@@ -46,7 +46,7 @@ export default function InvitePage() {
   // verificação) conseguir voltar e aceitar sozinho.
   useEffect(() => {
     if (state === "ready" && !isLoadingUser && !user && token) {
-      savePendingInvite(token);
+      savePendingInvite("invite", token);
     }
   }, [state, isLoadingUser, user, token]);
 

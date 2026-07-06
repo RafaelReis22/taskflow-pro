@@ -8,6 +8,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 import { InviteMemberDialog } from "./InviteMemberDialog";
+import { OrgInviteLinkCard } from "./OrgInviteLinkCard";
 import { apiClient } from "@/lib/api/axios";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useOrgStore } from "@/store/org";
@@ -67,6 +68,8 @@ export function MembersView() {
           </Button>
         )}
       </div>
+
+      {canInvite && orgId && <OrgInviteLinkCard orgId={orgId} />}
 
       {isLoading ? (
         <div className="flex h-64 items-center justify-center">

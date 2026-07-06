@@ -105,13 +105,14 @@ export default function LoginPage() {
     }
   }
 
-  // Se a pessoa chegou aqui vindo de /invite/{token} sem conta (cadastro
-  // + verificação de e-mail no meio), volta pra lá em vez de cair no
-  // dashboard/onboarding como se não tivesse convite nenhum esperando.
+  // Se a pessoa chegou aqui vindo de /invite/{token} ou /join/{token}
+  // sem conta (cadastro + verificação de e-mail no meio), volta pra lá
+  // em vez de cair no dashboard/onboarding como se não tivesse convite
+  // nenhum esperando.
   function redirectAfterLogin() {
-    const pendingInviteToken = takePendingInvite();
-    if (pendingInviteToken) {
-      router.push(`/invite/${pendingInviteToken}`);
+    const pending = takePendingInvite();
+    if (pending) {
+      router.push(`/${pending.kind}/${pending.token}`);
     } else {
       router.push("/dashboard");
     }
