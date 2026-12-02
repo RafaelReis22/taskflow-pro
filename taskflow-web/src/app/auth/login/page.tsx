@@ -237,7 +237,7 @@ export default function LoginPage() {
             </Label>
             <Link
               href="/auth/forgot-password"
-              className="text-xs text-[var(--color-text-muted)] hover:text-[var(--color-accent)] underline-offset-4 hover:underline"
+              className="text-[13px] font-semibold text-[var(--color-accent)] underline-offset-4 hover:underline"
             >
               Esqueceu a senha?
             </Link>

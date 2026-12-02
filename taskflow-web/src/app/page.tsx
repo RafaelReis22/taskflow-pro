@@ -135,7 +135,7 @@ export default function LandingPage() {
             ))}
           </ul>
           <div className="ml-auto flex items-center gap-3">
-            <ThemeToggle />
+            <ThemeToggle className="border-white/30 text-white hover:bg-white/10 hover:text-white" />
             <Link href="/auth/login" className="px-2 text-[15px] text-white/90 hover:text-white">
               Entrar
             </Link>
