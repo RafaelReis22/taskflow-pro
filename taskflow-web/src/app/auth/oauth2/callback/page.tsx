@@ -30,8 +30,8 @@ export default function OAuthCallbackPage() {
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen gap-4">
-      <Loader2 className="animate-spin text-indigo-600" size={32} />
-      <p className="text-slate-500 text-sm">Autenticando com Google…</p>
+      <Loader2 className="animate-spin text-[var(--color-accent)]" size={32} />
+      <p className="text-sm text-[var(--color-text-muted)]">Autenticando com Google…</p>
     </div>
   );
 }
