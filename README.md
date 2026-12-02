@@ -30,6 +30,7 @@ SaaS empresarial de gerenciamento de projetos e tarefas, construído com **Java 
 ### Interface
 - Quadro no estilo Jira + Trello: estrutura de projeto (lateral, caminho, barra de progresso) com cartões em listas
 - Roxo como cor de destaque, neutros frios, fonte IBM Plex Sans; modo claro e escuro
+- Landing com faixa roxa e prévia do quadro; telas de autenticação divididas (formulário + painel roxo com cartões). Os cartões de exemplo usam o mesmo `TaskCardBody` do app, com dados em `components/marketing/sampleBoard.ts`
 - Tokens de cor em `taskflow-web/src/styles/globals.css` (prioridade, prazo e progresso têm tokens próprios)
 - Rótulos e cores de situação/prioridade/prazo centralizados em `taskflow-web/src/lib/task-display.ts`
 
