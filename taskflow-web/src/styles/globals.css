@@ -15,6 +15,9 @@
     --color-accent: #6e3fd6;
     --color-accent-hover: #5b34b8;
     --color-accent-soft: #f1ebff;
+    /* Faixa roxa da landing e painel do login (texto branco por cima) */
+    --color-band: #5b34b8;
+    --color-band-muted: #e4dcff;
     --color-destructive: #c9372c;
     --color-success: #1f845a;
     --color-warning: #c25100;
@@ -85,6 +88,8 @@
     --color-accent: #8b63ec;
     --color-accent-hover: #b89cf5;
     --color-accent-soft: #2f2447;
+    --color-band: #3d2688;
+    --color-band-muted: #cbbdf7;
     --color-destructive: #f87168;
     --color-success: #4bce97;
     --color-warning: #fea362;

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LogOut, UserCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Logo } from "@/components/brand/Logo";
 import { Avatar, avatarColor } from "@/components/ui/avatar";
 import { Tooltip, TooltipProvider } from "@/components/ui/tooltip";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
@@ -125,14 +126,8 @@ export function Sidebar() {
         className="flex h-full w-[240px] shrink-0 flex-col border-r border-[var(--color-border)] bg-[var(--color-surface)]"
         aria-label="Navegação principal"
       >
-        <div className="flex items-center gap-2.5 px-4 py-4">
-          <div className="flex size-7 shrink-0 gap-[3px] rounded-md bg-[var(--color-accent)] p-[5px]" aria-hidden="true">
-            <span className="flex-1 rounded-sm bg-white" />
-            <span className="h-3/5 flex-1 rounded-sm bg-white" />
-          </div>
-          <span className="truncate text-base font-bold tracking-tight text-[var(--color-accent)]">
-            TaskFlow Pro
-          </span>
+        <div className="px-4 py-4">
+          <Logo />
         </div>
 
         <div className="flex-1 overflow-y-auto px-2 pb-4">
