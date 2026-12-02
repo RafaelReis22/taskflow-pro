@@ -39,6 +39,13 @@ export function dueState(task: Pick<Task, "dueDate" | "status">, today: Date = n
   return isBefore(parseISO(task.dueDate), startOfDay(today)) ? "late" : "upcoming";
 }
 
+/** Cores do chip de prazo (cartão e painel de detalhe). */
+export const DUE_CHIP_CLASS: Record<Exclude<DueState, "none">, string> = {
+  late: "bg-[var(--color-due-late-bg)] text-[var(--color-due-late-fg)]",
+  done: "bg-[var(--color-due-done-bg)] text-[var(--color-due-done-fg)]",
+  upcoming: "bg-[var(--color-surface-raised)] text-[var(--color-text-muted)]",
+};
+
 /** Prazo curto para o cartão: "3 dez". */
 export function formatDueShort(dueDate: string): string {
   return format(parseISO(dueDate), "d MMM", { locale: ptBR }).replace(".", "");

@@ -5,7 +5,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { GripVertical } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
-import { PRIORITY_DISPLAY, dueState, formatDueShort } from "@/lib/task-display";
+import { DUE_CHIP_CLASS, PRIORITY_DISPLAY, dueState, formatDueShort } from "@/lib/task-display";
 import type { Task } from "@/lib/types";
 
 interface TaskCardProps {
@@ -16,12 +16,6 @@ interface TaskCardProps {
   selected?: boolean;
   onOpenDetail?: (task: Task) => void;
 }
-
-const dueChipClass = {
-  late: "bg-[var(--color-due-late-bg)] text-[var(--color-due-late-fg)]",
-  done: "bg-[var(--color-due-done-bg)] text-[var(--color-due-done-fg)]",
-  upcoming: "bg-[var(--color-surface-raised)] text-[var(--color-text-muted)]",
-} as const;
 
 const dueChipLabel = { late: "Atrasada, prazo", done: "Concluída, prazo", upcoming: "Prazo" } as const;
 
@@ -93,7 +87,7 @@ export function TaskCard({ task, overlay, selected, onOpenDetail }: TaskCardProp
 
         {due !== "none" && task.dueDate && (
           <span
-            className={cn("rounded px-1.5 py-0.5 text-xs font-semibold tabular-nums", dueChipClass[due])}
+            className={cn("rounded px-1.5 py-0.5 text-xs font-semibold tabular-nums", DUE_CHIP_CLASS[due])}
             aria-label={`${dueChipLabel[due]} ${formatDueShort(task.dueDate)}`}
           >
             {due === "done" && <span aria-hidden="true">✓ </span>}
