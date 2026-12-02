@@ -9,6 +9,7 @@ import { apiClient } from "@/lib/api/axios";
 import { Topbar } from "@/components/layout/Topbar";
 import { Check, Zap, Building2, ExternalLink, AlertCircle, Clock, FileText } from "lucide-react";
 import { PLANS } from "@/lib/plans";
+import type { SubscriptionSummary } from "@/lib/types";
 import { toast } from "sonner";
 import { trackEvent } from "@/lib/analytics";
 import { getErrorMessage } from "@/lib/utils";
@@ -18,17 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
-interface Subscription {
-  plan: "FREE" | "PRO" | "BUSINESS";
-  planDisplayName: string;
-  status: "ACTIVE" | "TRIALING" | "PAST_DUE" | "CANCELED" | "INCOMPLETE";
-  maxMembers: number;
-  maxProjects: number;
-  maxStorageBytes: number;
-  currentPeriodEnd: string | null;
-  trialEndsAt: string | null;
-  cancelScheduledAt: string | null;
-}
+type Subscription = SubscriptionSummary;
 
 const PLAN_RANK: Record<string, number> = { FREE: 0, PRO: 1, BUSINESS: 2 };
 

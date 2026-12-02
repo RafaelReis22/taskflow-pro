@@ -11,16 +11,9 @@ import { Badge } from "@/components/ui/badge";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { apiClient } from "@/lib/api/axios";
+import { useProjectMembers } from "@/hooks/useOrgData";
 import { getErrorMessage } from "@/lib/utils";
-
-interface ProjectMember {
-  id: string;
-  userId: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  role: "MANAGER" | "MEMBER" | "VIEWER";
-}
+import type { ProjectMember } from "@/lib/types";
 
 interface OrgMember {
   userId: string;
@@ -51,16 +44,7 @@ export function ProjectMembersDialog({ open, onClose, orgId, projectId }: Projec
   const [selectedRole, setSelectedRole] = useState<ProjectMember["role"]>("MEMBER");
   const [removeTarget, setRemoveTarget] = useState<ProjectMember | null>(null);
 
-  const { data: members, isLoading: loadingMembers } = useQuery({
-    queryKey: ["project-members", orgId, projectId],
-    queryFn: async () => {
-      const res = await apiClient.get<{ data: ProjectMember[] }>(
-        `/organizations/${orgId}/projects/${projectId}/members`
-      );
-      return res.data.data;
-    },
-    enabled: open,
-  });
+  const { data: members, isLoading: loadingMembers } = useProjectMembers(projectId, { enabled: open });
 
   const { data: orgMembers } = useQuery({
     queryKey: ["members", orgId],

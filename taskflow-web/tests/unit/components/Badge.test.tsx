@@ -21,7 +21,7 @@ describe("Badge", () => {
 describe("TaskStatusBadge", () => {
   const cases: Array<{ status: Parameters<typeof TaskStatusBadge>[0]["status"]; label: string }> = [
     { status: "TODO", label: "A fazer" },
-    { status: "IN_PROGRESS", label: "Em progresso" },
+    { status: "IN_PROGRESS", label: "Em andamento" },
     { status: "IN_REVIEW", label: "Em revisão" },
     { status: "DONE", label: "Concluído" },
   ];

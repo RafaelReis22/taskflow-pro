@@ -30,6 +30,15 @@ export interface Organization {
   createdAt: string;
 }
 
+export interface ProjectMember {
+  id: string;
+  userId: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: "MANAGER" | "MEMBER" | "VIEWER";
+}
+
 export interface Member {
   id: string;
   userId: string;
@@ -191,6 +200,20 @@ export interface Subscription {
   canceledAt: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Resumo do plano devolvido por GET /billing/subscription/{orgId}. */
+export interface SubscriptionSummary {
+  plan: PlanTier;
+  planDisplayName: string;
+  status: SubscriptionStatus;
+  /** -1 = ilimitado */
+  maxMembers: number;
+  maxProjects: number;
+  maxStorageBytes: number;
+  currentPeriodEnd: string | null;
+  trialEndsAt: string | null;
+  cancelScheduledAt: string | null;
 }
 
 // Tipo genérico de resposta de erro da API

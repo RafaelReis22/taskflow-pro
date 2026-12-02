@@ -6,6 +6,8 @@ const config: Config = {
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
+    // Classes montadas em helpers (ex.: DUE_CHIP_CLASS em lib/task-display)
+    "./src/lib/**/*.{ts,tsx}",
   ],
   theme: {
     extend: {
@@ -18,6 +20,7 @@ const config: Config = {
         accent: {
           DEFAULT: "var(--color-accent)",
           hover: "var(--color-accent-hover)",
+          soft: "var(--color-accent-soft)",
         },
         destructive: "var(--color-destructive)",
         success: "var(--color-success)",
@@ -36,6 +39,7 @@ const config: Config = {
         sm: "var(--shadow-sm)",
         md: "var(--shadow-md)",
         lg: "var(--shadow-lg)",
+        card: "var(--shadow-card)",
       },
       transitionDuration: {
         fast: "var(--duration-fast)",

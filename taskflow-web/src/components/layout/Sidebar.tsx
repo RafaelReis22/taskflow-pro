@@ -1,56 +1,106 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import {
-  LayoutDashboard,
-  FolderKanban,
-  CalendarDays,
-  Bell,
-  Settings,
-  Webhook,
-  Download,
-  Users,
-  CreditCard,
-  Shield,
-  LogOut,
-  ChevronRight,
-  Key,
-  Lock,
-  ShieldCheck,
-  UserCircle,
-  Building2,
-} from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { LogOut, UserCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Avatar } from "@/components/ui/avatar";
+import { Avatar, avatarColor } from "@/components/ui/avatar";
 import { Tooltip, TooltipProvider } from "@/components/ui/tooltip";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { useMembers, useProjects, useSubscription } from "@/hooks/useOrgData";
 import { useAuthStore } from "@/store/auth";
 import { useNotificationStore, useNotificationPolling } from "@/hooks/useNotificationPolling";
 import { apiClient } from "@/lib/api/axios";
-import { useRouter } from "next/navigation";
 
-const navItems = [
-  { href: "/dashboard", icon: LayoutDashboard, label: "Início", exact: true },
-  { href: "/dashboard/projects", icon: FolderKanban, label: "Projetos" },
-  { href: "/dashboard/calendar", icon: CalendarDays, label: "Calendário" },
-  { href: "/dashboard/notifications", icon: Bell, label: "Notificações", badge: true },
-  { href: "/dashboard/members", icon: Users, label: "Membros" },
-  { href: "/dashboard/settings", icon: Settings, label: "Configurações" },
-  { href: "/dashboard/settings/api-keys", icon: Key, label: "API Keys" },
-  { href: "/dashboard/webhooks", icon: Webhook, label: "Webhooks" },
-  { href: "/dashboard/exports", icon: Download, label: "Exportações" },
-  { href: "/dashboard/billing", icon: CreditCard, label: "Assinatura" },
-  { href: "/dashboard/privacy", icon: Shield, label: "Privacidade" },
+interface NavItem {
+  href: string;
+  label: string;
+  /** Só ativo na rota exata (sem subpáginas). */
+  exact?: boolean;
+  ownerOnly?: boolean;
+  badge?: boolean;
+}
+
+const sections: { title: string; items: NavItem[] }[] = [
+  {
+    title: "Planejamento",
+    items: [
+      { href: "/dashboard", label: "Início", exact: true },
+      { href: "/dashboard/projects", label: "Todos os projetos", exact: true },
+      { href: "/dashboard/calendar", label: "Calendário" },
+      { href: "/dashboard/notifications", label: "Notificações", badge: true },
+    ],
+  },
+  {
+    title: "Equipe",
+    items: [
+      { href: "/dashboard/members", label: "Membros" },
+      { href: "/dashboard/settings/security", label: "Segurança" },
+      { href: "/dashboard/settings/organization", label: "Organização", ownerOnly: true },
+      { href: "/dashboard/settings/sso", label: "SSO", ownerOnly: true },
+    ],
+  },
+  {
+    title: "Configurações",
+    items: [
+      { href: "/dashboard/settings", label: "Geral", exact: true },
+      { href: "/dashboard/settings/api-keys", label: "API Keys" },
+      { href: "/dashboard/webhooks", label: "Webhooks" },
+      { href: "/dashboard/exports", label: "Exportações" },
+      { href: "/dashboard/billing", label: "Assinatura" },
+      { href: "/dashboard/privacy", label: "Privacidade" },
+    ],
+  },
 ];
+
+const MAX_PROJECTS = 6;
+
+const linkClass = (active: boolean) =>
+  cn(
+    "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[15px] transition-colors duration-100",
+    active
+      ? "bg-[var(--color-surface-raised)] font-bold text-[var(--color-text)]"
+      : "text-[var(--color-text)] hover:bg-[var(--color-surface-raised)]"
+  );
+
+function SectionTitle({ children }: { children: React.ReactNode }) {
+  return (
+    <h2 className="px-2.5 pb-1 pt-5 text-[13px] font-semibold text-[var(--color-text-muted)] first:pt-1">
+      {children}
+    </h2>
+  );
+}
+
+function PlanCard() {
+  const { data: subscription } = useSubscription();
+  const { data: members } = useMembers();
+  if (!subscription || !members) return null;
+
+  const unlimited = subscription.maxMembers === -1;
+  const usage = unlimited
+    ? `${members.length} membro${members.length === 1 ? "" : "s"} · sem limite`
+    : `${members.length} de ${subscription.maxMembers} membros`;
+
+  return (
+    <Link
+      href="/dashboard/billing"
+      className="mx-3 mb-3 block rounded-xl bg-[var(--color-surface-raised)] px-3.5 py-3 hover:bg-[var(--color-border)] transition-colors"
+    >
+      <span className="block text-sm font-bold text-[var(--color-text)]">
+        Plano {subscription.planDisplayName}
+      </span>
+      <span className="block text-[13px] text-[var(--color-text-muted)]">{usage}</span>
+    </Link>
+  );
+}
 
 export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { user } = useCurrentUser();
-  const authUser = useAuthStore((s) => s.user);
-  const isOwner = authUser?.role === "OWNER";
+  const isOwner = useAuthStore((s) => s.user?.role === "OWNER");
   const unreadCount = useNotificationStore((s) => s.unreadCount);
+  const { data: projects = [] } = useProjects();
 
   useNotificationPolling();
 
@@ -64,134 +114,104 @@ export function Sidebar() {
   }
 
   function isActive(href: string, exact = false) {
-    if (exact) return pathname === href;
-    return pathname.startsWith(href);
+    return exact ? pathname === href : pathname.startsWith(href);
   }
+
+  const visibleProjects = projects.filter((p) => p.status !== "ARCHIVED");
 
   return (
     <TooltipProvider>
       <nav
-        className="flex h-full flex-col border-r border-[var(--color-border)] bg-[var(--color-surface)] w-[220px] shrink-0"
+        className="flex h-full w-[240px] shrink-0 flex-col border-r border-[var(--color-border)] bg-[var(--color-surface)]"
         aria-label="Navegação principal"
       >
-        {/* Logo */}
-        <div className="flex items-center gap-2.5 px-4 py-5 border-b border-[var(--color-border)]">
-          <div className="size-7 rounded-lg bg-[var(--color-accent)] flex items-center justify-center shrink-0">
-            <span className="text-xs font-bold text-white">TF</span>
+        <div className="flex items-center gap-2.5 px-4 py-4">
+          <div className="flex size-7 shrink-0 gap-[3px] rounded-md bg-[var(--color-accent)] p-[5px]" aria-hidden="true">
+            <span className="flex-1 rounded-sm bg-white" />
+            <span className="h-3/5 flex-1 rounded-sm bg-white" />
           </div>
-          <span className="font-semibold text-[var(--color-text)] text-sm tracking-tight truncate">
+          <span className="truncate text-base font-bold tracking-tight text-[var(--color-accent)]">
             TaskFlow Pro
           </span>
         </div>
 
-        {/* Nav links */}
-        <div className="flex-1 overflow-y-auto px-3 py-4 space-y-0.5">
-          {navItems.map(({ href, icon: Icon, label, exact, badge }) => {
-            const active = isActive(href, exact);
-            const showBadge = badge && unreadCount > 0;
-            return (
-              <Link
-                key={href}
-                href={href}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-100",
-                  active
-                    ? "bg-[var(--color-accent)]/10 text-[var(--color-accent)]"
-                    : "text-[var(--color-text-muted)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text)]"
-                )}
-              >
-                <span className="relative shrink-0">
-                  <Icon className="size-4" aria-hidden="true" />
-                  {showBadge && (
-                    <span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-red-500 text-[9px] font-bold text-white">
-                      {unreadCount > 9 ? "9+" : unreadCount}
-                    </span>
-                  )}
-                </span>
-                {label}
-                {active && (
-                  <ChevronRight className="ml-auto size-3 opacity-60" aria-hidden="true" />
-                )}
-              </Link>
-            );
-          })}
-          <Link
-            href="/dashboard/settings/security"
-            aria-current={pathname.startsWith("/dashboard/settings/security") ? "page" : undefined}
-            className={cn(
-              "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-100",
-              pathname.startsWith("/dashboard/settings/security")
-                ? "bg-[var(--color-accent)]/10 text-[var(--color-accent)]"
-                : "text-[var(--color-text-muted)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text)]"
-            )}
-          >
-            <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
-            Segurança
-            {pathname.startsWith("/dashboard/settings/security") && (
-              <ChevronRight className="ml-auto size-3 opacity-60" aria-hidden="true" />
-            )}
-          </Link>
-          {isOwner && (
+        <div className="flex-1 overflow-y-auto px-2 pb-4">
+          {sections.slice(0, 1).map((section) => (
+            <NavSection
+              key={section.title}
+              title={section.title}
+              items={section.items}
+              isActive={isActive}
+              unreadCount={unreadCount}
+              isOwner={isOwner}
+            />
+          ))}
+
+          {visibleProjects.length > 0 && (
             <>
-              <Link
-                href="/dashboard/settings/organization"
-                aria-current={pathname.startsWith("/dashboard/settings/organization") ? "page" : undefined}
-                className={cn(
-                  "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-100",
-                  pathname.startsWith("/dashboard/settings/organization")
-                    ? "bg-[var(--color-accent)]/10 text-[var(--color-accent)]"
-                    : "text-[var(--color-text-muted)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text)]"
-                )}
-              >
-                <Building2 className="size-4 shrink-0" aria-hidden="true" />
-                Organização
-                {pathname.startsWith("/dashboard/settings/organization") && (
-                  <ChevronRight className="ml-auto size-3 opacity-60" aria-hidden="true" />
-                )}
-              </Link>
-              <Link
-                href="/dashboard/settings/sso"
-                aria-current={pathname.startsWith("/dashboard/settings/sso") ? "page" : undefined}
-                className={cn(
-                  "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-100",
-                  pathname.startsWith("/dashboard/settings/sso")
-                    ? "bg-[var(--color-accent)]/10 text-[var(--color-accent)]"
-                    : "text-[var(--color-text-muted)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text)]"
-                )}
-              >
-                <Lock className="size-4 shrink-0" aria-hidden="true" />
-                SSO
-                {pathname.startsWith("/dashboard/settings/sso") && (
-                  <ChevronRight className="ml-auto size-3 opacity-60" aria-hidden="true" />
-                )}
-              </Link>
+              <SectionTitle>Projetos</SectionTitle>
+              <ul>
+                {visibleProjects.slice(0, MAX_PROJECTS).map((p) => {
+                  const href = `/dashboard/projects/${p.id}`;
+                  const active = isActive(href);
+                  return (
+                    <li key={p.id}>
+                      <Link href={href} aria-current={active ? "page" : undefined} className={linkClass(active)}>
+                        <span
+                          className="size-2.5 shrink-0 rounded-[3px]"
+                          style={{ backgroundColor: avatarColor(p.name) }}
+                          aria-hidden="true"
+                        />
+                        <span className="truncate">{p.name}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+              {visibleProjects.length > MAX_PROJECTS && (
+                <Link
+                  href="/dashboard/projects"
+                  className="block px-2.5 py-1.5 text-[13px] font-semibold text-[var(--color-accent)] hover:underline"
+                >
+                  Ver todos ({visibleProjects.length})
+                </Link>
+              )}
             </>
           )}
+
+          {sections.slice(1).map((section) => (
+            <NavSection
+              key={section.title}
+              title={section.title}
+              items={section.items}
+              isActive={isActive}
+              unreadCount={unreadCount}
+              isOwner={isOwner}
+            />
+          ))}
         </div>
 
-        {/* Perfil do usuário */}
+        <PlanCard />
+
         <div className="border-t border-[var(--color-border)] p-3">
-          <div className="flex items-center gap-3 rounded-lg px-2 py-2">
+          <div className="flex items-center gap-3 rounded-lg px-2 py-1.5">
             <Link href="/dashboard/profile" aria-label="Meu perfil">
               <Avatar src={user?.avatarUrl} name={user?.name} size="sm" />
             </Link>
-            <div className="flex-1 min-w-0">
+            <div className="min-w-0 flex-1">
               <Link
                 href="/dashboard/profile"
-                className="text-sm font-medium text-[var(--color-text)] truncate hover:text-[var(--color-accent)] transition-colors block"
+                className="block truncate text-sm font-semibold text-[var(--color-text)] hover:text-[var(--color-accent)]"
               >
                 {user?.name ?? "…"}
               </Link>
-              <p className="text-xs text-[var(--color-text-muted)] truncate">
-                {user?.email ?? ""}
-              </p>
+              <p className="truncate text-xs text-[var(--color-text-muted)]">{user?.email ?? ""}</p>
             </div>
-            <div className="flex gap-1">
+            <div className="flex gap-0.5">
               <Tooltip content="Perfil" side="right">
                 <Link
                   href="/dashboard/profile"
-                  className="shrink-0 p-1.5 rounded-md text-[var(--color-text-muted)] hover:text-[var(--color-accent)] hover:bg-[var(--color-surface-raised)] transition-colors"
+                  className="rounded-md p-1.5 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text)]"
                   aria-label="Meu perfil"
                 >
                   <UserCircle className="size-4" />
@@ -199,8 +219,9 @@ export function Sidebar() {
               </Tooltip>
               <Tooltip content="Sair" side="right">
                 <button
+                  type="button"
                   onClick={handleLogout}
-                  className="shrink-0 p-1.5 rounded-md text-[var(--color-text-muted)] hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950 transition-colors"
+                  className="rounded-md p-1.5 text-[var(--color-text-muted)] hover:bg-[var(--color-due-late-bg)] hover:text-[var(--color-due-late-fg)]"
                   aria-label="Sair"
                 >
                   <LogOut className="size-4" />
@@ -211,5 +232,47 @@ export function Sidebar() {
         </div>
       </nav>
     </TooltipProvider>
+  );
+}
+
+function NavSection({
+  title,
+  items,
+  isActive,
+  unreadCount,
+  isOwner,
+}: {
+  title: string;
+  items: NavItem[];
+  isActive: (href: string, exact?: boolean) => boolean;
+  unreadCount: number;
+  isOwner: boolean;
+}) {
+  return (
+    <>
+      <SectionTitle>{title}</SectionTitle>
+      <ul>
+        {items
+          .filter((item) => !item.ownerOnly || isOwner)
+          .map((item) => {
+            const active = isActive(item.href, item.exact);
+            return (
+              <li key={item.href}>
+                <Link href={item.href} aria-current={active ? "page" : undefined} className={linkClass(active)}>
+                  {item.label}
+                  {item.badge && unreadCount > 0 && (
+                    <span
+                      className="ml-auto rounded-full bg-[var(--color-accent)] px-1.5 text-[11px] font-bold leading-5 text-white"
+                      aria-label={`${unreadCount} não lidas`}
+                    >
+                      {unreadCount > 9 ? "9+" : unreadCount}
+                    </span>
+                  )}
+                </Link>
+              </li>
+            );
+          })}
+      </ul>
+    </>
   );
 }

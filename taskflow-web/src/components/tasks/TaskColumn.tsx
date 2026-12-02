@@ -5,13 +5,6 @@ import { Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { TaskStatus } from "@/lib/types";
 
-const columnColors: Record<TaskStatus, string> = {
-  TODO: "bg-slate-500",
-  IN_PROGRESS: "bg-blue-500",
-  IN_REVIEW: "bg-amber-500",
-  DONE: "bg-emerald-500",
-};
-
 interface TaskColumnProps {
   id: TaskStatus;
   label: string;
@@ -24,44 +17,38 @@ export function TaskColumn({ id, label, count, children, onAddTask }: TaskColumn
   const { setNodeRef, isOver } = useDroppable({ id });
 
   return (
-    <div className="flex flex-col w-72 shrink-0">
-      {/* Cabeçalho da coluna */}
-      <div className="flex items-center gap-2 mb-3">
-        <span
-          className={cn("size-2 rounded-full", columnColors[id])}
-          aria-hidden="true"
-        />
-        <h2 className="text-sm font-semibold text-[var(--color-text)]">
-          {label}
-        </h2>
-        <span className="ml-auto text-xs font-medium text-[var(--color-text-muted)] tabular-nums bg-[var(--color-surface-raised)] px-2 py-0.5 rounded-full">
-          {count}
-        </span>
+    <section
+      className="flex w-[272px] shrink-0 flex-col rounded-xl bg-[var(--color-surface-raised)] p-2"
+      aria-label={label}
+    >
+      <div className="flex items-center justify-between px-2 pb-2.5 pt-1">
+        <h2 className="text-sm font-bold text-[var(--color-text)]">{label}</h2>
+        <span className="text-xs font-bold tabular-nums text-[var(--color-text-muted)]">{count}</span>
       </div>
 
       {/* Área droppable */}
       <div
         ref={setNodeRef}
         className={cn(
-          "flex-1 flex flex-col gap-2 rounded-xl p-2 min-h-[400px] transition-colors duration-150",
-          "bg-[var(--color-surface-raised)] border border-[var(--color-border)]",
-          isOver && "border-[var(--color-accent)] bg-[var(--color-accent)]/5"
+          "flex min-h-[120px] flex-col gap-2 rounded-lg transition-colors duration-150",
+          isOver && "bg-[var(--color-accent-soft)] outline outline-2 outline-[var(--color-accent)]"
         )}
       >
         {children}
-
-        <button
-          onClick={onAddTask}
-          className={cn(
-            "flex items-center gap-2 w-full px-3 py-2 rounded-lg text-sm mt-1",
-            "text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface)] transition-colors"
-          )}
-          aria-label={`Adicionar tarefa em ${label}`}
-        >
-          <Plus className="size-3.5" aria-hidden="true" />
-          Adicionar
-        </button>
       </div>
-    </div>
+
+      <button
+        type="button"
+        onClick={onAddTask}
+        className={cn(
+          "mt-1.5 flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm font-semibold",
+          "text-[var(--color-text-muted)] hover:bg-[var(--color-border)] hover:text-[var(--color-text)] transition-colors"
+        )}
+        aria-label={`Adicionar tarefa em ${label}`}
+      >
+        <Plus className="size-4" aria-hidden="true" />
+        Adicionar um cartão
+      </button>
+    </section>
   );
 }

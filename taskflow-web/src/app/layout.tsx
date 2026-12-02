@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { IBM_Plex_Sans } from "next/font/google";
 import Script from "next/script";
 import { Toaster } from "sonner";
 import { Providers } from "@/components/layout/Providers";
@@ -13,10 +13,13 @@ import "@/styles/globals.css";
 // bloqueando o script. O ThemeProvider aplica a classe no mount (leve
 // flash aceitável) em vez disso.
 
-const inter = Inter({
+// IBM Plex Sans: legível em tamanhos pequenos (cartões, etiquetas de prazo)
+// e com cara de ferramenta de trabalho, sem o ar genérico da Inter.
+const plexSans = IBM_Plex_Sans({
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
-  variable: "--font-inter",
+  variable: "--font-plex",
 });
 
 export const metadata: Metadata = {
@@ -69,7 +72,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="pt-BR" className={inter.variable} suppressHydrationWarning>
+    <html lang="pt-BR" className={plexSans.variable} suppressHydrationWarning>
       <body className="min-h-screen bg-background text-foreground antialiased">
         <Providers>
           {children}

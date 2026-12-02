@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import {
   DndContext,
   DragEndEvent,
@@ -24,18 +24,15 @@ import { TaskCard } from "./TaskCard";
 import { TaskColumn } from "./TaskColumn";
 import { CreateTaskDialog } from "./CreateTaskDialog";
 import { TaskDetailSheet } from "./TaskDetailSheet";
+import { ProjectProgress } from "./ProjectProgress";
 import { apiClient } from "@/lib/api/axios";
 import { useOrgStore } from "@/store/org";
 import { getErrorMessage } from "@/lib/utils";
+import { STATUS_OPTIONS } from "@/lib/task-display";
 import { useActivityPanel } from "@/components/project/ActivityPanelContext";
 import type { Task, TaskStatus } from "@/lib/types";
 
-const COLUMNS: { id: TaskStatus; label: string }[] = [
-  { id: "TODO", label: "A fazer" },
-  { id: "IN_PROGRESS", label: "Em progresso" },
-  { id: "IN_REVIEW", label: "Em revisão" },
-  { id: "DONE", label: "Concluído" },
-];
+const COLUMNS = STATUS_OPTIONS;
 
 interface KanbanBoardClientProps {
   projectId: string;
@@ -46,18 +43,20 @@ export function KanbanBoardClient({ projectId }: KanbanBoardClientProps) {
   const qc = useQueryClient();
   const [activeTask, setActiveTask] = useState<Task | null>(null);
   const [createStatus, setCreateStatus] = useState<TaskStatus | null>(null);
-  const [detailTask, setDetailTask] = useState<Task | null>(null);
+  // Guarda só o id: a tarefa exibida vem sempre da lista atual, então o
+  // painel reflete na hora o que foi salvo ou arrastado.
+  const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
   const { open: activityOpen, toggle: toggleActivity } = useActivityPanel();
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
   );
 
   const { data: tasks = [], isLoading } = useQuery({
     queryKey: ["tasks", orgId, projectId],
     queryFn: async () => {
       const res = await apiClient.get<{ data: Task[] }>(
-        `/organizations/${orgId}/projects/${projectId}/tasks`
+        `/organizations/${orgId}/projects/${projectId}/tasks`,
       );
       return res.data.data;
     },
@@ -76,7 +75,7 @@ export function KanbanBoardClient({ projectId }: KanbanBoardClientProps) {
       // parciais — só os não-nulos são aplicados), não existe PATCH.
       await apiClient.put(
         `/organizations/${orgId}/projects/${projectId}/tasks/${taskId}`,
-        { status }
+        { status },
       );
     },
     onSuccess: () => {
@@ -109,7 +108,7 @@ export function KanbanBoardClient({ projectId }: KanbanBoardClientProps) {
     if (!task) return;
 
     // `over.id` pode ser um ID de coluna ou de outra tarefa
-    const targetStatus = COLUMNS.find((c) => c.id === over.id)?.id;
+    const targetStatus = COLUMNS.find((c) => c.value === over.id)?.value;
     const targetTask = tasks.find((t) => t.id === over.id);
     const newStatus = targetStatus ?? targetTask?.status;
 
@@ -117,12 +116,15 @@ export function KanbanBoardClient({ projectId }: KanbanBoardClientProps) {
       // Atualiza otimisticamente no cache
       qc.setQueryData<Task[]>(["tasks", orgId, projectId], (prev) =>
         (prev ?? []).map((t) =>
-          t.id === task.id ? { ...t, status: newStatus } : t
-        )
+          t.id === task.id ? { ...t, status: newStatus } : t,
+        ),
       );
       moveMutation.mutate({ taskId: task.id, status: newStatus });
     }
   }
+
+  const detailTask = tasks.find((t) => t.id === detailTaskId) ?? null;
+  const closeDetail = useCallback(() => setDetailTaskId(null), []);
 
   if (isLoading) {
     return (
@@ -134,10 +136,8 @@ export function KanbanBoardClient({ projectId }: KanbanBoardClientProps) {
 
   return (
     <div className="h-full flex flex-col">
-      <div className="flex items-center justify-between px-6 py-3 border-b border-[var(--color-border)]">
-        <p className="text-sm text-[var(--color-text-muted)]">
-          {tasks.length} tarefa{tasks.length !== 1 ? "s" : ""}
-        </p>
+      <div className="mx-6 mt-4 flex flex-wrap items-center gap-4 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3">
+        <ProjectProgress tasks={tasks} />
         <div className="flex items-center gap-2">
           <Button
             size="sm"
@@ -152,54 +152,64 @@ export function KanbanBoardClient({ projectId }: KanbanBoardClientProps) {
         </div>
       </div>
 
-      <div className="flex-1 overflow-x-auto">
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCorners}
-          onDragStart={handleDragStart}
-          onDragEnd={handleDragEnd}
-        >
-          <div className="flex h-full gap-4 p-6 min-w-max">
-            {COLUMNS.map((col) => {
-              const colTasks = tasksByStatus(col.id);
-              return (
-                <TaskColumn
-                  key={col.id}
-                  id={col.id}
-                  label={col.label}
-                  count={colTasks.length}
-                  onAddTask={() => setCreateStatus(col.id)}
-                >
-                  <SortableContext
-                    items={colTasks.map((t) => t.id)}
-                    strategy={verticalListSortingStrategy}
+      <div className="flex min-h-0 flex-1">
+        <div className="min-w-0 flex-1 overflow-x-auto">
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCorners}
+            onDragStart={handleDragStart}
+            onDragEnd={handleDragEnd}
+          >
+            <div className="flex min-w-max items-start gap-3 p-6">
+              {COLUMNS.map((col) => {
+                const colTasks = tasksByStatus(col.value);
+                return (
+                  <TaskColumn
+                    key={col.value}
+                    id={col.value}
+                    label={col.label}
+                    count={colTasks.length}
+                    onAddTask={() => setCreateStatus(col.value)}
                   >
-                    {colTasks.map((task) => (
-                      <TaskCard
-                        key={task.id}
-                        task={task}
-                        orgId={orgId!}
-                        projectId={projectId}
-                        onOpenDetail={setDetailTask}
-                      />
-                    ))}
-                  </SortableContext>
-                </TaskColumn>
-              );
-            })}
-          </div>
+                    <SortableContext
+                      items={colTasks.map((t) => t.id)}
+                      strategy={verticalListSortingStrategy}
+                    >
+                      {colTasks.map((task) => (
+                        <TaskCard
+                          key={task.id}
+                          task={task}
+                          orgId={orgId!}
+                          projectId={projectId}
+                          selected={task.id === detailTaskId}
+                          onOpenDetail={(t) => setDetailTaskId(t.id)}
+                        />
+                      ))}
+                    </SortableContext>
+                  </TaskColumn>
+                );
+              })}
+            </div>
 
-          <DragOverlay>
-            {activeTask && (
-              <TaskCard
-                task={activeTask}
-                orgId={orgId!}
-                projectId={projectId}
-                overlay
-              />
-            )}
-          </DragOverlay>
-        </DndContext>
+            <DragOverlay>
+              {activeTask && (
+                <TaskCard
+                  task={activeTask}
+                  orgId={orgId!}
+                  projectId={projectId}
+                  overlay
+                />
+              )}
+            </DragOverlay>
+          </DndContext>
+        </div>
+
+        <TaskDetailSheet
+          task={detailTask}
+          orgId={orgId!}
+          projectId={projectId}
+          onClose={closeDetail}
+        />
       </div>
 
       {createStatus && (
@@ -211,13 +221,6 @@ export function KanbanBoardClient({ projectId }: KanbanBoardClientProps) {
           onClose={() => setCreateStatus(null)}
         />
       )}
-
-      <TaskDetailSheet
-        task={detailTask}
-        orgId={orgId!}
-        projectId={projectId}
-        onClose={() => setDetailTask(null)}
-      />
     </div>
   );
 }

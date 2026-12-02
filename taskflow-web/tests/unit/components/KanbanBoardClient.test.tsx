@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { KanbanBoardClient } from "@/components/tasks/KanbanBoardClient";
 import { ActivityPanelProvider } from "@/components/project/ActivityPanelContext";
@@ -99,7 +100,7 @@ describe("KanbanBoardClient", () => {
 
     await waitFor(() => {
       expect(screen.getByText("A fazer")).toBeInTheDocument();
-      expect(screen.getByText("Em progresso")).toBeInTheDocument();
+      expect(screen.getByText("Em andamento")).toBeInTheDocument();
       expect(screen.getByText("Em revisão")).toBeInTheDocument();
       expect(screen.getByText("Concluído")).toBeInTheDocument();
     });
@@ -129,5 +130,26 @@ describe("KanbanBoardClient", () => {
     await screen.findByText("A fazer");
     const botoes = screen.getAllByRole("button", { name: /adicionar tarefa em/i });
     expect(botoes).toHaveLength(4);
+  });
+
+  it("mostra o progresso do projeto", async () => {
+    mockGet.mockResolvedValue({ data: { data: [tarefaTodo, tarefaDone] } });
+    render(<KanbanBoardClient projectId="proj-1" />, { wrapper });
+
+    expect(await screen.findByText("1 de 2 concluídas")).toBeInTheDocument();
+  });
+
+  it("abre o painel de detalhe ao clicar no cartão e fecha pelo botão", async () => {
+    mockGet.mockImplementation((url: string) =>
+      Promise.resolve({ data: { data: url.endsWith("/tasks") ? [tarefaTodo] : [] } })
+    );
+    render(<KanbanBoardClient projectId="proj-1" />, { wrapper });
+
+    await userEvent.click(await screen.findByRole("article", { name: "Tarefa A fazer" }));
+    const painel = await screen.findByRole("complementary", { name: "Detalhes da tarefa" });
+    expect(painel).toHaveTextContent("Sem responsável");
+
+    await userEvent.click(screen.getByRole("button", { name: "Fechar detalhes" }));
+    expect(screen.queryByRole("complementary", { name: "Detalhes da tarefa" })).not.toBeInTheDocument();
   });
 });

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { UserPlus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";
@@ -9,11 +8,11 @@ import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 import { InviteMemberDialog } from "./InviteMemberDialog";
 import { OrgInviteLinkCard } from "./OrgInviteLinkCard";
-import { apiClient } from "@/lib/api/axios";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useOrgStore } from "@/store/org";
+import { useMembers } from "@/hooks/useOrgData";
 import { formatDate } from "@/lib/utils";
-import type { Member, UserRole } from "@/lib/types";
+import type { UserRole } from "@/lib/types";
 
 const roleConfig: Record<UserRole, { label: string; variant: "success" | "info" | "muted" }> = {
   OWNER: { label: "Proprietário", variant: "success" },
@@ -28,16 +27,7 @@ export function MembersView() {
   const orgId = useOrgStore((s) => s.currentOrg?.id);
   const [inviteOpen, setInviteOpen] = useState(false);
 
-  const { data: members = [], isLoading } = useQuery({
-    queryKey: ["members", orgId],
-    queryFn: async () => {
-      const res = await apiClient.get<{ data: Member[] }>(
-        `/organizations/${orgId}/members`
-      );
-      return res.data.data;
-    },
-    enabled: !!orgId,
-  });
+  const { data: members = [], isLoading } = useMembers();
 
   // O papel do usuário na organização (OWNER/ADMIN/MEMBER/VIEWER) não vem no
   // login nem em /users/me/profile — só existe na lista de membros. "role"

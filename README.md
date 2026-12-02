@@ -27,6 +27,12 @@ SaaS empresarial de gerenciamento de projetos e tarefas, construído com **Java 
 | TanStack Query | — |
 | Zustand | — |
 
+### Interface
+- Quadro no estilo Jira + Trello: estrutura de projeto (lateral, caminho, barra de progresso) com cartões em listas
+- Roxo como cor de destaque, neutros frios, fonte IBM Plex Sans; modo claro e escuro
+- Tokens de cor em `taskflow-web/src/styles/globals.css` (prioridade, prazo e progresso têm tokens próprios)
+- Rótulos e cores de situação/prioridade/prazo centralizados em `taskflow-web/src/lib/task-display.ts`
+
 ### Qualidade & Segurança
 - JUnit 5 + Mockito + Testcontainers
 - JaCoCo (cobertura mínima 80%)
