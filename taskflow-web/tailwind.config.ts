@@ -6,6 +6,8 @@ const config: Config = {
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
+    // Classes montadas em helpers (ex.: DUE_CHIP_CLASS em lib/task-display)
+    "./src/lib/**/*.{ts,tsx}",
   ],
   theme: {
     extend: {
