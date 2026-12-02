@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -24,6 +24,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { apiClient } from "@/lib/api/axios";
 import { useOrgStore } from "@/store/org";
+import { useProjects } from "@/hooks/useOrgData";
 import { getErrorMessage, formatDate, slugify } from "@/lib/utils";
 import type { Project } from "@/lib/types";
 
@@ -38,16 +39,7 @@ export function ProjectsView() {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
 
-  const { data, isLoading } = useQuery({
-    queryKey: ["projects", orgId],
-    queryFn: async () => {
-      const res = await apiClient.get<{ data: Project[] }>(
-        `/organizations/${orgId}/projects`
-      );
-      return res.data.data;
-    },
-    enabled: !!orgId,
-  });
+  const { data, isLoading } = useProjects();
 
   const {
     register,

@@ -9,8 +9,9 @@ import { Spinner } from "@/components/ui/spinner";
 import { apiClient } from "@/lib/api/axios";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useOrgStore } from "@/store/org";
+import { useProjects } from "@/hooks/useOrgData";
 import { formatRelative } from "@/lib/utils";
-import type { Project, Task } from "@/lib/types";
+import type { Task } from "@/lib/types";
 
 interface StatsCardProps {
   icon: React.ElementType;
@@ -57,16 +58,7 @@ export function DashboardOverview() {
   const currentOrg = useOrgStore((s) => s.currentOrg);
   const orgId = currentOrg?.id;
 
-  const { data: projects, isLoading: loadingProjects } = useQuery({
-    queryKey: ["projects", orgId],
-    queryFn: async () => {
-      const res = await apiClient.get<{ data: Project[] }>(
-        `/organizations/${orgId}/projects`
-      );
-      return res.data.data;
-    },
-    enabled: !!orgId,
-  });
+  const { data: projects, isLoading: loadingProjects } = useProjects();
 
   const { data: myTasks, isLoading: loadingTasks } = useQuery({
     queryKey: ["tasks", "my", orgId],
