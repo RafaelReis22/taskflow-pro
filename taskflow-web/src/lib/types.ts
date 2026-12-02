@@ -30,6 +30,15 @@ export interface Organization {
   createdAt: string;
 }
 
+export interface ProjectMember {
+  id: string;
+  userId: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: "MANAGER" | "MEMBER" | "VIEWER";
+}
+
 export interface Member {
   id: string;
   userId: string;

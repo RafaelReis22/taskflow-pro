@@ -3,7 +3,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,15 +11,10 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { apiClient } from "@/lib/api/axios";
+import { useProjectMembers } from "@/hooks/useOrgData";
 import { getErrorMessage } from "@/lib/utils";
 import { PRIORITY_OPTIONS, STATUS_LABEL } from "@/lib/task-display";
 import type { Task, TaskStatus } from "@/lib/types";
-
-interface ProjectMember {
-  userId: string;
-  firstName: string;
-  lastName: string;
-}
 
 const schema = z.object({
   title: z.string().min(2, "Título muito curto").max(200),
@@ -55,16 +50,7 @@ export function CreateTaskDialog({
     formState: { errors, isSubmitting },
   } = useForm<FormData>({ resolver: zodResolver(schema) });
 
-  const { data: members } = useQuery({
-    queryKey: ["project-members", orgId, projectId],
-    queryFn: async () => {
-      const res = await apiClient.get<{ data: ProjectMember[] }>(
-        `/organizations/${orgId}/projects/${projectId}/members`
-      );
-      return res.data.data;
-    },
-    enabled: open,
-  });
+  const { data: members } = useProjectMembers(projectId, { enabled: open });
 
   const mutation = useMutation({
     mutationFn: async (body: FormData) => {

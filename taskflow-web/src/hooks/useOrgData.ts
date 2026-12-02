@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api/axios";
 import { useOrgStore } from "@/store/org";
-import type { Member, Project, SubscriptionSummary } from "@/lib/types";
+import type { Member, Project, ProjectMember, SubscriptionSummary } from "@/lib/types";
 
 /** Queries da organização atual compartilhadas entre telas. As chaves são
  * as mesmas que as mutações já invalidam (["projects", orgId],
@@ -42,5 +42,21 @@ export function useSubscription() {
     },
     enabled: !!orgId,
     staleTime: 5 * 60 * 1000,
+  });
+}
+
+/** Membros de um projeto. `enabled` deixa diálogos buscarem só quando
+ * abertos; a chave é a mesma que adicionar/remover membro invalida. */
+export function useProjectMembers(projectId: string, { enabled = true }: { enabled?: boolean } = {}) {
+  const orgId = useOrgStore((s) => s.currentOrg?.id);
+  return useQuery({
+    queryKey: ["project-members", orgId, projectId],
+    queryFn: async () => {
+      const res = await apiClient.get<{ data: ProjectMember[] }>(
+        `/organizations/${orgId}/projects/${projectId}/members`
+      );
+      return res.data.data;
+    },
+    enabled: !!orgId && enabled,
   });
 }

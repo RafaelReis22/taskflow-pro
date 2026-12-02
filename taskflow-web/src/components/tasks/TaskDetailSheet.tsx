@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Pencil, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { TaskComments } from "./TaskComments";
 import { TaskAttachments } from "./TaskAttachments";
 import { apiClient } from "@/lib/api/axios";
+import { useProjectMembers } from "@/hooks/useOrgData";
 import { cn, getErrorMessage } from "@/lib/utils";
 import {
   DUE_CHIP_CLASS,
@@ -25,12 +26,6 @@ import {
   formatDueShort,
 } from "@/lib/task-display";
 import type { Task } from "@/lib/types";
-
-interface ProjectMember {
-  userId: string;
-  firstName: string;
-  lastName: string;
-}
 
 const schema = z.object({
   title: z.string().min(2, "Título muito curto").max(200),
@@ -67,16 +62,7 @@ export function TaskDetailSheet({ task, orgId, projectId, onClose }: TaskDetailS
     formState: { errors, isSubmitting, isDirty },
   } = useForm<FormData>({ resolver: zodResolver(schema) });
 
-  const { data: members } = useQuery({
-    queryKey: ["project-members", orgId, projectId],
-    queryFn: async () => {
-      const res = await apiClient.get<{ data: ProjectMember[] }>(
-        `/organizations/${orgId}/projects/${projectId}/members`
-      );
-      return res.data.data;
-    },
-    enabled: !!task,
-  });
+  const { data: members } = useProjectMembers(projectId, { enabled: !!task });
 
   // Trocou de tarefa: sai do modo de edição e leva o foco pro painel.
   useEffect(() => {
