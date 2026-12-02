@@ -18,6 +18,17 @@ export const STATUS_LABEL: Record<TaskStatus, string> = {
   DONE: "Concluído",
 };
 
+/** Na ordem das colunas do quadro e dos selects de formulário. */
+export const STATUS_OPTIONS = (["TODO", "IN_PROGRESS", "IN_REVIEW", "DONE"] as const).map((value) => ({
+  value,
+  label: STATUS_LABEL[value],
+}));
+
+export const PRIORITY_OPTIONS = (["LOW", "MEDIUM", "HIGH", "URGENT"] as const).map((value) => ({
+  value,
+  label: PRIORITY_DISPLAY[value].label,
+}));
+
 export type DueState = "none" | "late" | "done" | "upcoming";
 
 /** Situação do prazo: concluída vence qualquer data; atrasada é prazo

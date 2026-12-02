@@ -12,7 +12,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { apiClient } from "@/lib/api/axios";
 import { getErrorMessage } from "@/lib/utils";
-import type { Task, TaskStatus, TaskPriority } from "@/lib/types";
+import { PRIORITY_OPTIONS, STATUS_LABEL } from "@/lib/task-display";
+import type { Task, TaskStatus } from "@/lib/types";
 
 interface ProjectMember {
   userId: string;
@@ -37,12 +38,6 @@ interface CreateTaskDialogProps {
   onClose: () => void;
 }
 
-const priorityOptions: { value: TaskPriority; label: string }[] = [
-  { value: "LOW", label: "Baixa" },
-  { value: "MEDIUM", label: "Média" },
-  { value: "HIGH", label: "Alta" },
-  { value: "URGENT", label: "Urgente" },
-];
 
 export function CreateTaskDialog({
   open,
@@ -92,18 +87,11 @@ export function CreateTaskDialog({
     onError: (err) => toast.error(getErrorMessage(err)),
   });
 
-  const statusLabels: Record<TaskStatus, string> = {
-    TODO: "A fazer",
-    IN_PROGRESS: "Em progresso",
-    IN_REVIEW: "Em revisão",
-    DONE: "Concluído",
-  };
-
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent
         title="Nova tarefa"
-        description={`Adicionando em: ${statusLabels[defaultStatus]}`}
+        description={`Adicionando em: ${STATUS_LABEL[defaultStatus]}`}
       >
         <form onSubmit={handleSubmit((d) => mutation.mutateAsync(d))} className="space-y-4">
           <div className="space-y-1.5">
@@ -135,7 +123,7 @@ export function CreateTaskDialog({
                 {...register("priority")}
                 className="flex h-10 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-2 text-sm text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
               >
-                {priorityOptions.map((opt) => (
+                {PRIORITY_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
                     {opt.label}
                   </option>

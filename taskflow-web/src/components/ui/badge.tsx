@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import type { TaskStatus, TaskPriority, ProjectStatus } from "@/lib/types";
+import { PRIORITY_DISPLAY, STATUS_LABEL } from "@/lib/task-display";
 
 type BadgeVariant =
   | "default"
@@ -45,27 +46,25 @@ export function Badge({ children, variant = "default", className, dot }: BadgePr
 // Helpers para badges de domínio
 
 export function TaskStatusBadge({ status }: { status: TaskStatus }) {
-  const map: Record<TaskStatus, { label: string; variant: BadgeVariant }> = {
-    TODO: { label: "A fazer", variant: "muted" },
-    IN_PROGRESS: { label: "Em progresso", variant: "info" },
-    IN_REVIEW: { label: "Em revisão", variant: "warning" },
-    DONE: { label: "Concluído", variant: "success" },
+  const variants: Record<TaskStatus, BadgeVariant> = {
+    TODO: "muted",
+    IN_PROGRESS: "info",
+    IN_REVIEW: "warning",
+    DONE: "success",
   };
-  const { label, variant } = map[status];
-  return <Badge variant={variant}>{label}</Badge>;
+  return <Badge variant={variants[status]}>{STATUS_LABEL[status]}</Badge>;
 }
 
 export function TaskPriorityBadge({ priority }: { priority: TaskPriority }) {
-  const map: Record<TaskPriority, { label: string; variant: BadgeVariant }> = {
-    LOW: { label: "Baixa", variant: "muted" },
-    MEDIUM: { label: "Média", variant: "info" },
-    HIGH: { label: "Alta", variant: "warning" },
-    URGENT: { label: "Urgente", variant: "error" },
+  const variants: Record<TaskPriority, BadgeVariant> = {
+    LOW: "muted",
+    MEDIUM: "info",
+    HIGH: "warning",
+    URGENT: "error",
   };
-  const { label, variant } = map[priority];
   return (
-    <Badge variant={variant} dot>
-      {label}
+    <Badge variant={variants[priority]} dot>
+      {PRIORITY_DISPLAY[priority].label}
     </Badge>
   );
 }

@@ -15,7 +15,8 @@ import { TaskComments } from "./TaskComments";
 import { TaskAttachments } from "./TaskAttachments";
 import { apiClient } from "@/lib/api/axios";
 import { getErrorMessage } from "@/lib/utils";
-import type { Task, TaskStatus, TaskPriority } from "@/lib/types";
+import { PRIORITY_OPTIONS, STATUS_OPTIONS } from "@/lib/task-display";
+import type { Task } from "@/lib/types";
 
 interface ProjectMember {
   userId: string;
@@ -33,19 +34,6 @@ const schema = z.object({
 });
 type FormData = z.infer<typeof schema>;
 
-const statusOptions: { value: TaskStatus; label: string }[] = [
-  { value: "TODO", label: "A fazer" },
-  { value: "IN_PROGRESS", label: "Em progresso" },
-  { value: "IN_REVIEW", label: "Em revisão" },
-  { value: "DONE", label: "Concluído" },
-];
-
-const priorityOptions: { value: TaskPriority; label: string }[] = [
-  { value: "LOW", label: "Baixa" },
-  { value: "MEDIUM", label: "Média" },
-  { value: "HIGH", label: "Alta" },
-  { value: "URGENT", label: "Urgente" },
-];
 
 const selectClass =
   "flex h-10 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-2 text-sm text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]";
@@ -163,7 +151,7 @@ export function TaskDetailSheet({ task, orgId, projectId, onClose }: TaskDetailS
                 <div className="space-y-1.5">
                   <Label htmlFor="detail-status">Status</Label>
                   <select id="detail-status" {...register("status")} className={selectClass}>
-                    {statusOptions.map((o) => (
+                    {STATUS_OPTIONS.map((o) => (
                       <option key={o.value} value={o.value}>
                         {o.label}
                       </option>
@@ -174,7 +162,7 @@ export function TaskDetailSheet({ task, orgId, projectId, onClose }: TaskDetailS
                 <div className="space-y-1.5">
                   <Label htmlFor="detail-priority">Prioridade</Label>
                   <select id="detail-priority" {...register("priority")} className={selectClass}>
-                    {priorityOptions.map((o) => (
+                    {PRIORITY_OPTIONS.map((o) => (
                       <option key={o.value} value={o.value}>
                         {o.label}
                       </option>

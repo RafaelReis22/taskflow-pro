@@ -27,15 +27,11 @@ import { TaskDetailSheet } from "./TaskDetailSheet";
 import { apiClient } from "@/lib/api/axios";
 import { useOrgStore } from "@/store/org";
 import { getErrorMessage } from "@/lib/utils";
+import { STATUS_OPTIONS } from "@/lib/task-display";
 import { useActivityPanel } from "@/components/project/ActivityPanelContext";
 import type { Task, TaskStatus } from "@/lib/types";
 
-const COLUMNS: { id: TaskStatus; label: string }[] = [
-  { id: "TODO", label: "A fazer" },
-  { id: "IN_PROGRESS", label: "Em progresso" },
-  { id: "IN_REVIEW", label: "Em revisão" },
-  { id: "DONE", label: "Concluído" },
-];
+const COLUMNS = STATUS_OPTIONS;
 
 interface KanbanBoardClientProps {
   projectId: string;
@@ -109,7 +105,7 @@ export function KanbanBoardClient({ projectId }: KanbanBoardClientProps) {
     if (!task) return;
 
     // `over.id` pode ser um ID de coluna ou de outra tarefa
-    const targetStatus = COLUMNS.find((c) => c.id === over.id)?.id;
+    const targetStatus = COLUMNS.find((c) => c.value === over.id)?.value;
     const targetTask = tasks.find((t) => t.id === over.id);
     const newStatus = targetStatus ?? targetTask?.status;
 
@@ -161,14 +157,14 @@ export function KanbanBoardClient({ projectId }: KanbanBoardClientProps) {
         >
           <div className="flex h-full gap-4 p-6 min-w-max">
             {COLUMNS.map((col) => {
-              const colTasks = tasksByStatus(col.id);
+              const colTasks = tasksByStatus(col.value);
               return (
                 <TaskColumn
-                  key={col.id}
-                  id={col.id}
+                  key={col.value}
+                  id={col.value}
                   label={col.label}
                   count={colTasks.length}
-                  onAddTask={() => setCreateStatus(col.id)}
+                  onAddTask={() => setCreateStatus(col.value)}
                 >
                   <SortableContext
                     items={colTasks.map((t) => t.id)}

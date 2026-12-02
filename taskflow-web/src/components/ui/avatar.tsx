@@ -28,13 +28,13 @@ export function normalizeAvatarSrc(src?: string | null): string | undefined {
 // Cada pessoa ganha sempre a mesma cor (derivada do nome), pra ser
 // reconhecível de relance nos cartões do quadro. Tons escuros o bastante
 // pra iniciais brancas passarem em contraste AA.
-const AVATAR_COLORS = ["#1f845a", "#0c66e4", "#c25100", "#6e3fd6", "#227d9b", "#ae4787"];
+const AVATAR_COLORS: readonly [string, ...string[]] = ["#1f845a", "#0c66e4", "#c25100", "#6e3fd6", "#227d9b", "#ae4787"];
 
 export function avatarColor(name?: string): string {
   if (!name) return AVATAR_COLORS[0];
   let hash = 0;
   for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-  return AVATAR_COLORS[hash % AVATAR_COLORS.length];
+  return AVATAR_COLORS[hash % AVATAR_COLORS.length] ?? AVATAR_COLORS[0];
 }
 
 export function Avatar({ src, name, size = "md", className }: AvatarProps) {

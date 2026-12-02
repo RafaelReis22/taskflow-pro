@@ -99,7 +99,7 @@ describe("KanbanBoardClient", () => {
 
     await waitFor(() => {
       expect(screen.getByText("A fazer")).toBeInTheDocument();
-      expect(screen.getByText("Em progresso")).toBeInTheDocument();
+      expect(screen.getByText("Em andamento")).toBeInTheDocument();
       expect(screen.getByText("Em revisão")).toBeInTheDocument();
       expect(screen.getByText("Concluído")).toBeInTheDocument();
     });
