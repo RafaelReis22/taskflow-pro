@@ -18,6 +18,7 @@ const config: Config = {
         accent: {
           DEFAULT: "var(--color-accent)",
           hover: "var(--color-accent-hover)",
+          soft: "var(--color-accent-soft)",
         },
         destructive: "var(--color-destructive)",
         success: "var(--color-success)",
@@ -36,6 +37,7 @@ const config: Config = {
         sm: "var(--shadow-sm)",
         md: "var(--shadow-md)",
         lg: "var(--shadow-lg)",
+        card: "var(--shadow-card)",
       },
       transitionDuration: {
         fast: "var(--duration-fast)",
