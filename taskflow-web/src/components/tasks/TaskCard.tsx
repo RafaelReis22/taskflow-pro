@@ -2,10 +2,10 @@
 
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Calendar, GripVertical } from "lucide-react";
-import { cn, formatDate } from "@/lib/utils";
+import { GripVertical } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
-import { TaskPriorityBadge } from "@/components/ui/badge";
+import { PRIORITY_DISPLAY, dueState, formatDueShort } from "@/lib/task-display";
 import type { Task } from "@/lib/types";
 
 interface TaskCardProps {
@@ -13,87 +13,108 @@ interface TaskCardProps {
   orgId: string;
   projectId: string;
   overlay?: boolean;
+  selected?: boolean;
   onOpenDetail?: (task: Task) => void;
 }
 
-export function TaskCard({ task, overlay, onOpenDetail }: TaskCardProps) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: task.id });
+const dueChipClass = {
+  late: "bg-[var(--color-due-late-bg)] text-[var(--color-due-late-fg)]",
+  done: "bg-[var(--color-due-done-bg)] text-[var(--color-due-done-fg)]",
+  upcoming: "bg-[var(--color-surface-raised)] text-[var(--color-text-muted)]",
+} as const;
 
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-  };
+const dueChipLabel = { late: "Atrasada, prazo", done: "Concluída, prazo", upcoming: "Prazo" } as const;
+
+export function TaskCard({ task, overlay, selected, onOpenDetail }: TaskCardProps) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: task.id,
+  });
+
+  const priority = PRIORITY_DISPLAY[task.priority];
+  const due = dueState(task);
+  const isDone = task.status === "DONE";
+  const canOpen = !overlay && !!onOpenDetail;
+
+  function open() {
+    if (!isDragging && canOpen) onOpenDetail?.(task);
+  }
 
   return (
     <article
       ref={setNodeRef}
-      style={style}
-      onClick={() => !isDragging && !overlay && onOpenDetail?.(task)}
-      className={cn(
-        "group relative rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3.5",
-        "shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow-base)] hover:border-[var(--color-text-muted)]",
-        "transition-all duration-100",
-        !overlay && onOpenDetail && "cursor-pointer",
-        !overlay && !onOpenDetail && "cursor-default",
-        isDragging && "opacity-40 ring-2 ring-[var(--color-accent)]",
-        overlay && "rotate-2 opacity-95 shadow-[var(--shadow-lg)] cursor-grabbing"
-      )}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      onClick={open}
+      onKeyDown={(e) => {
+        if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          open();
+        }
+      }}
+      tabIndex={canOpen ? 0 : undefined}
       aria-label={task.title}
+      className={cn(
+        "group relative rounded-md border bg-[var(--color-surface)] px-3.5 py-3 shadow-card",
+        "transition-[border-color,box-shadow] duration-100",
+        selected
+          ? "border-[var(--color-accent)] ring-1 ring-[var(--color-accent)]"
+          : "border-[var(--color-border)] hover:border-[var(--color-text-muted)]",
+        canOpen ? "cursor-pointer" : "cursor-default",
+        isDragging && "opacity-40",
+        overlay && "rotate-2 shadow-lg cursor-grabbing"
+      )}
     >
-      {/* Drag handle */}
       <button
+        type="button"
         className={cn(
-          "absolute left-1 top-1/2 -translate-y-1/2 p-1 rounded opacity-0 group-hover:opacity-100",
-          "text-[var(--color-text-muted)] hover:text-[var(--color-text)] cursor-grab active:cursor-grabbing",
-          "transition-opacity duration-100 focus-visible:opacity-100"
+          "absolute right-1.5 top-1.5 rounded p-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
+          "text-[var(--color-text-muted)] hover:bg-[var(--color-surface-raised)] cursor-grab active:cursor-grabbing"
         )}
         aria-label="Arrastar tarefa"
+        onClick={(e) => e.stopPropagation()}
         {...attributes}
         {...listeners}
       >
         <GripVertical className="size-3.5" aria-hidden="true" />
       </button>
 
-      <div className="pl-4 space-y-2">
-        <p className="text-sm font-medium text-[var(--color-text)] leading-snug line-clamp-2">
-          {task.title}
-        </p>
+      <p
+        className={cn(
+          "pr-5 text-[15px] leading-snug line-clamp-3",
+          isDone ? "text-[var(--color-text-muted)] line-through" : "text-[var(--color-text)]"
+        )}
+      >
+        {task.title}
+      </p>
 
-        {task.description && (
-          <p className="text-xs text-[var(--color-text-muted)] line-clamp-2">
-            {task.description}
-          </p>
+      <div className="mt-3 flex items-center gap-2.5">
+        <span className="text-[13px] font-semibold" style={{ color: priority.color }}>
+          <span aria-hidden="true">{priority.icon}</span> {priority.label}
+        </span>
+
+        {due !== "none" && task.dueDate && (
+          <span
+            className={cn("rounded px-1.5 py-0.5 text-xs font-semibold tabular-nums", dueChipClass[due])}
+            aria-label={`${dueChipLabel[due]} ${formatDueShort(task.dueDate)}`}
+          >
+            {due === "done" && <span aria-hidden="true">✓ </span>}
+            {formatDueShort(task.dueDate)}
+          </span>
         )}
 
-        <div className="flex items-center gap-2 flex-wrap">
-          <TaskPriorityBadge priority={task.priority} />
-          {task.dueDate && (
-            <span className="flex items-center gap-1 text-xs text-[var(--color-text-muted)]">
-              <Calendar className="size-3" aria-hidden="true" />
-              {formatDate(task.dueDate)}
+        <span className="ml-auto">
+          {task.assignee ? (
+            <span title={task.assignee.name} aria-label={`Responsável: ${task.assignee.name}`} role="img">
+              <Avatar src={task.assignee.avatarUrl} name={task.assignee.name} size="sm" />
             </span>
-          )}
-        </div>
-
-        {task.assignee && (
-          <div className="flex items-center gap-1.5">
-            <Avatar
-              src={task.assignee.avatarUrl}
-              name={task.assignee.name}
-              size="xs"
+          ) : (
+            <span
+              role="img"
+              aria-label="Sem responsável"
+              title="Sem responsável"
+              className="block size-8 rounded-full border border-dashed border-[var(--color-text-muted)]"
             />
-            <span className="text-xs text-[var(--color-text-muted)]">
-              {task.assignee.name}
-            </span>
-          </div>
-        )}
+          )}
+        </span>
       </div>
     </article>
   );

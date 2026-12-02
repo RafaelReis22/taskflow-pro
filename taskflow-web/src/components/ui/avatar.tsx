@@ -25,6 +25,18 @@ export function normalizeAvatarSrc(src?: string | null): string | undefined {
   return src.startsWith("/api/v1/") ? src.replace("/api/v1/", "/api/") : src;
 }
 
+// Cada pessoa ganha sempre a mesma cor (derivada do nome), pra ser
+// reconhecível de relance nos cartões do quadro. Tons escuros o bastante
+// pra iniciais brancas passarem em contraste AA.
+const AVATAR_COLORS = ["#1f845a", "#0c66e4", "#c25100", "#6e3fd6", "#227d9b", "#ae4787"];
+
+export function avatarColor(name?: string): string {
+  if (!name) return AVATAR_COLORS[0];
+  let hash = 0;
+  for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  return AVATAR_COLORS[hash % AVATAR_COLORS.length];
+}
+
 export function Avatar({ src, name, size = "md", className }: AvatarProps) {
   const fallbackInitials = name ? initials(name) : "?";
   const normalizedSrc = normalizeAvatarSrc(src);
@@ -46,9 +58,9 @@ export function Avatar({ src, name, size = "md", className }: AvatarProps) {
       )}
       <AvatarPrimitive.Fallback
         className={cn(
-          "flex h-full w-full items-center justify-center rounded-full font-semibold",
-          "bg-[var(--color-accent)] text-white"
+          "flex h-full w-full items-center justify-center rounded-full font-semibold text-white"
         )}
+        style={{ backgroundColor: avatarColor(name) }}
       >
         {fallbackInitials}
       </AvatarPrimitive.Fallback>

@@ -39,18 +39,29 @@ describe("TaskCard", () => {
     expect(screen.getByText("Implementar autenticação")).toBeInTheDocument();
   });
 
-  it("exibe badge de prioridade Alta", () => {
+  it("exibe a prioridade Alta como texto", () => {
     render(
       <TaskCard task={baseTask} orgId="org-1" projectId="proj-1" />
     );
     expect(screen.getByText("Alta")).toBeInTheDocument();
   });
 
-  it("exibe prazo quando presente", () => {
+  it("exibe prazo curto quando presente", () => {
     // Usa meio-dia UTC para evitar mudança de dia em fusos negativos
-    const task: Task = { ...baseTask, dueDate: "2026-12-31T12:00:00Z" };
+    const task: Task = { ...baseTask, dueDate: "2099-12-31T12:00:00Z" };
     render(<TaskCard task={task} orgId="org-1" projectId="proj-1" />);
-    expect(screen.getByText("31/12/2026")).toBeInTheDocument();
+    expect(screen.getByLabelText("Prazo 31 dez")).toBeInTheDocument();
+  });
+
+  it("marca prazo vencido como atrasado", () => {
+    const task: Task = { ...baseTask, dueDate: "2020-01-10T12:00:00Z" };
+    render(<TaskCard task={task} orgId="org-1" projectId="proj-1" />);
+    expect(screen.getByLabelText("Atrasada, prazo 10 jan")).toBeInTheDocument();
+  });
+
+  it("mostra quando não há responsável", () => {
+    render(<TaskCard task={baseTask} orgId="org-1" projectId="proj-1" />);
+    expect(screen.getByLabelText("Sem responsável")).toBeInTheDocument();
   });
 
   it("exibe assignee quando presente", () => {
@@ -59,7 +70,7 @@ describe("TaskCard", () => {
       assignee: { id: "u-1", name: "Ana Silva", avatarUrl: null },
     };
     render(<TaskCard task={task} orgId="org-1" projectId="proj-1" />);
-    expect(screen.getByText("Ana Silva")).toBeInTheDocument();
+    expect(screen.getByLabelText("Responsável: Ana Silva")).toBeInTheDocument();
   });
 
   it("chama onOpenDetail ao clicar no card", async () => {
@@ -73,6 +84,16 @@ describe("TaskCard", () => {
       />
     );
     await userEvent.click(screen.getByRole("article"));
+    expect(onOpenDetail).toHaveBeenCalledWith(baseTask);
+  });
+
+  it("abre o detalhe pelo teclado", async () => {
+    const onOpenDetail = jest.fn();
+    render(
+      <TaskCard task={baseTask} orgId="org-1" projectId="proj-1" onOpenDetail={onOpenDetail} />
+    );
+    screen.getByRole("article").focus();
+    await userEvent.keyboard("{Enter}");
     expect(onOpenDetail).toHaveBeenCalledWith(baseTask);
   });
 
